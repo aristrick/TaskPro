@@ -1,6 +1,6 @@
 # TaskPro
 ## Instalasi baru
-1. Supabase → SQL Editor: jalankan `database.sql` (sudah memuat migrasi 01–15), lalu `16_migration.sql` sampai `22_migration.sql` (urut; 20 dan 21 untuk pembatalan check-in dan jam radius, 22 untuk Tracking Go). Tabel lengkap dan cara mengecek versi: `docs/VERSI-DATABASE.md`.
+1. Supabase → SQL Editor: jalankan `database.sql` (sudah memuat migrasi 01–15), lalu `16_migration.sql` sampai `24_migration.sql` (urut; 20 dan 21 untuk pembatalan check-in dan jam radius, 22 untuk Tracking Go, 23 saklar cetak struk, 24 outlet ganda antar rayon). Tabel lengkap dan cara mengecek versi: `docs/VERSI-DATABASE.md`.
 2. Authentication → Users → Add user `mdm01@taskpro.app` (Auto Confirm), lalu jalankan `seed_mdm.sql`.
 3. `.env.example` → `.env.local`, isi 3 nilai (Project Settings → API). Jangan di-commit.
 4. `npm install` → `npm run dev`. Login `MDM01`.
@@ -96,3 +96,6 @@ Impor dan ekspor memakai ExcelJS (`lib/excel.ts`), menggantikan paket `xlsx` yan
 
 ## Logo dan animasi loading
 Logo dilacak dari berkas resmi `TaskPro_Logo.png` menjadi vektor (`lib/logo.ts`, jangan diedit tangan) dan dipakai lewat komponen `Logo` (`components/Logo.tsx`). Detail berkas, warna, dan cara mengganti logo: `docs/LOGO.md`.
+
+## Migrasi 24 (jalankan `24_migration.sql` sekali, setelah 19)
+**Outlet ganda antar rayon**: satu outlet bisa masuk ke beberapa rayon di Schedule (tombol *Outlet dari rayon lain*) dan di HP frontliner, dengan tanda Ganda dan warna per rayon. Satu outlet tetap satu baris sehingga riwayat penjualannya utuh. Lihat `docs/SCHEDULE.md`.

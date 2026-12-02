@@ -37,6 +37,7 @@ export function buatMock(opsi: { role?: string } = {}) {
     { id: 'v-2', checkin_at: sekarang, checkout_at: sekarang, effective: false, cabang: { nama: 'Pulogadung', tz: 'Asia/Jakarta' }, fl: { user_id: '0300-TMTB02', nama: 'Budi Santoso' }, outlets: { name: 'Toko Berkah Jaya', code: 'OUT-2' }, sales: [] }]
   const s = {
     me, outlets, produk, frontliners, projects, akunCabang, visitAdmin, aktifIds: ['u-fl-1'] as string[], outletMasuk: [] as Record<string, unknown>[][], akunPanggilan: [] as { method: string; body: Record<string, unknown> }[], sesiPanggilan: [] as Record<string, unknown>[], tolakHapus: '' as string, fokus: ['pr-1'], kunjungan: [] as Kunjungan[], online: true, passwordBenar: 'rahasia',
+    ganda: [] as { outlet_id: number; rayon: number; created_by: string | null }[], tanpaGanda: false,   // outlet ganda (migrasi 24); tanpaGanda = migrasi belum dijalankan
     jadwal: [] as { id: string; frontliner_id: string; minggu: number; hari: number; rayon: number }[], posisi: { minggu: 2, hari: 3 }, awalSiklus: null as string | null, kunciJadwal: false,
     rpc: [] as { fn: string; args: any }[], stokDibawa: 50, cetakAktif: true, tolakSaveSales: '' as string, tanpaFungsiTertunda: false,
     aktif: () => s.kunjungan.find(v => !v.checkout_at) || null,
@@ -110,6 +111,15 @@ function rpc(m: Mock, fn: string, a: any, route: Route) {
       if (!v || v.checkout_at) return galat(route, 'Kunjungan tidak aktif.')
       v.checkout_at = a.p_at; v.at_klien = a.p_at; return json(route, null)
     }
+    case 'outlet_rayon_tambah': {
+      if (m.tanpaGanda) return json(route, { code: 'PGRST202', message: 'Could not find the function public.outlet_rayon_tambah(p_outlets, p_rayon) in the schema cache', details: null, hint: null }, 404)
+      let n = 0
+      for (const id of a.p_outlets as number[]) { const o = m.outlets.find(x => x.id === id); if (o && o.rayon !== a.p_rayon && !m.ganda.some(g => g.outlet_id === id && g.rayon === a.p_rayon)) { m.ganda.push({ outlet_id: id, rayon: a.p_rayon, created_by: m.me.id }); n++ } }
+      return json(route, n)
+    }
+    case 'outlet_rayon_lepas': {
+      const sebelum = m.ganda.length; m.ganda = m.ganda.filter(g => !((a.p_outlets as number[]).includes(g.outlet_id) && g.rayon === a.p_rayon)); return json(route, sebelum - m.ganda.length)
+    }
     default: return galat(route, `RPC ${fn} belum ditiru`, 'E2E00')
   }
 }
@@ -123,7 +133,16 @@ function tabel(m: Mock, nama: string, u: URL) {
     case 'outlets': {
       const r = u.searchParams.get('rayon')
       const dalam = r?.startsWith('in.(') ? r.slice(4, -1).split(',').map(Number) : null
-      return m.outlets.filter(o => !r || (dalam ? dalam.includes(o.rayon) : r === `eq.${o.rayon}`))
+      const sel = u.searchParams.get('select') || '', id = u.searchParams.get('id'), ids = id?.startsWith('in.(') ? id.slice(4, -1).split(',').map(Number) : null
+      if (sel.includes('outlet_rayon_tambahan') && m.tanpaGanda) return { code: 'PGRST200', message: 'Could not find a relationship between outlets and outlet_rayon_tambahan' }
+      const dgn = (o: (typeof m.outlets)[number]) => (sel.includes('outlet_rayon_tambahan') ? { ...o, outlet_rayon_tambahan: m.ganda.filter(g => g.outlet_id === o.id).map(g => ({ rayon: g.rayon })) } : o)
+      return m.outlets.filter(o => (ids ? ids.includes(o.id) : !r || (dalam ? dalam.includes(o.rayon) : r === `eq.${o.rayon}`))).map(dgn)
+    }
+    case 'outlet_rayon_tambahan': {
+      if (m.tanpaGanda) return { code: '42P01', message: 'relation "public.outlet_rayon_tambahan" does not exist' }
+      const r = u.searchParams.get('rayon'), dalam = r?.startsWith('in.(') ? r.slice(4, -1).split(',').map(Number) : null
+      return m.ganda.filter(g => !r || (dalam ? dalam.includes(g.rayon) : r === `eq.${g.rayon}`))
+        .map(g => ({ ...g, outlets: m.outlets.find(o => o.id === g.outlet_id) }))
     }
     case 'schedule_taskforce': { const f = (u.searchParams.get('frontliner_id') || '').replace('eq.', ''); return m.jadwal.filter(x => !f || x.frontliner_id === f) }
     case 'products': return m.produk
@@ -168,7 +187,7 @@ export async function pasang(page: Page, m: Mock, opsi: { masuk?: boolean } = { 
       if (t === 'project_focus' && req.method() === 'DELETE') { const id = (u.searchParams.get('product_id') || '').replace('eq.', ''); m.fokus = m.fokus.filter(x => x !== id) }
       return route.fulfill({ status: req.method() === 'POST' ? 201 : 204, headers: CORS })
     }
-    if (p.startsWith('/rest/v1/')) return json(route, tabel(m, p.split('/').pop()!, u))
+    if (p.startsWith('/rest/v1/')) { const t = tabel(m, p.split('/').pop()!, u); return json(route, t, !Array.isArray(t) && t && typeof (t as { code?: unknown }).code === 'string' ? 404 : 200) }   // objek ber-code = galat PostgREST
     return route.fulfill({ status: 404, headers: CORS, body: 'e2e: tidak ditiru' })
   })
 }

@@ -6,6 +6,8 @@ import { SkelRows } from '../Loaders'
 import { useDialog } from '../Dialog'
 import { buzz, fmt, meters, ringkasAlamat } from '../../lib/hp'
 import RayonSheet from './RayonSheet'
+import OutletLainSheet from './OutletLainSheet'
+import RayonTag from '../schedule/RayonTag'
 import PullRefresh from './PullRefresh'
 import { kodeRayon, labelHari, ringkasRayon, type JadwalHariIni } from '../../lib/jadwal'
 import type { Me, Outlet, Posisi } from '../../lib/types'
@@ -23,6 +25,7 @@ export default function OutletList({ me, rayon, setRayon, rows, loading, visited
   const [menu, setMenu] = useState(false)
   const [closingMenu, setClosingMenu] = useState(false)
   const [sheetRayon, setSheetRayon] = useState(false)
+  const [sheetLain, setSheetLain] = useState(false)   // sheet "Outlet dari rayon lain"
   const [savedId, setSavedId] = useState<number | null>(null)
   const closeMenu = () => { setClosingMenu(true); setTimeout(() => { setMenu(false); setClosingMenu(false) }, 200) }
   // Mode Edit Outlet: warna status bar ikut merah
@@ -38,6 +41,8 @@ export default function OutletList({ me, rayon, setRayon, rows, loading, visited
   const namaRayon = terkunci ? (rayonJadwal.length ? ringkasRayon(rayonJadwal) : 'Tidak ada jadwal') : kodeRayon(rayon)
   const selesai = rows.length > 0 && done === rows.length, sudahSelesai = useRef(false)
   useEffect(() => { if (selesai && !sudahSelesai.current) { sudahSelesai.current = true; buzz(40) } if (!selesai) sudahSelesai.current = false }, [selesai])   // getar singkat sekali saat semua outlet selesai
+  const tujuanLain = terkunci ? rayonJadwal : [rayon]   // rayon yang boleh menerima outlet dari rayon lain (jadwal terkunci: hanya rayon hari ini)
+  const bisaLain = !editMode && !luring && tujuanLain.length > 0
   const saranJadwal = !terkunci && rayonJadwal.length > 0 && !rayonJadwal.includes(rayon) ? rayonJadwal[0] : null   // petunjuk saja: tidak mengubah pilihan sendiri
 
   return (<>
@@ -49,7 +54,8 @@ export default function OutletList({ me, rayon, setRayon, rows, loading, visited
       <a onClick={() => { closeMenu(); getPos(); onReload(true); buzz(10) }}><Icon name="refresh" size={20} /> Perbarui lokasi</a>
       <a onClick={() => { closeMenu(); dlg.alert({ title: 'TaskPro', message: 'Aplikasi kunjungan dan penjualan Taskforce.' }) }}><Icon name="info" size={20} /> About</a></div></div>}
     {sheetRayon && <RayonSheet rayon={rayon} jadwal={rayonJadwal} perRayon={perRayon} onPilih={r => { setRayon(r); localStorage.setItem('rayon', String(r)); buzz(10) }} onClose={() => setSheetRayon(false)} />}
-    <PullRefresh aktif={!editMode && !form && !sheetRayon} onRefresh={() => { getPos(); onReload(true); buzz(10) }} />
+    {sheetLain && tujuanLain.length > 0 && <OutletLainSheet me={me} targets={tujuanLain} onClose={() => setSheetLain(false)} onChanged={() => onReload(true)} onToast={onToast} />}
+    <PullRefresh aktif={!editMode && !form && !sheetRayon && !sheetLain} onRefresh={() => { getPos(); onReload(true); buzz(10) }} />
     <div className={`ph-head light ${editMode ? 'editing' : ''}`}>
       <div className="hrow">
         <button className="icon" aria-label="Menu" onClick={() => setMenu(true)}><Icon name="dots" /></button>
@@ -70,16 +76,19 @@ export default function OutletList({ me, rayon, setRayon, rows, loading, visited
     {!editMode && saranJadwal && <div className="jadwal-hint light"><Icon name="info" size={14} /> Jadwal hari ini {ringkasRayon(rayonJadwal)}
       <button type="button" onClick={() => { setRayon(saranJadwal); localStorage.setItem('rayon', String(saranJadwal)) }}>Pakai {kodeRayon(saranJadwal)}</button></div>}
     {bar}
+    {bisaLain && <button type="button" className="lain-btn" onClick={() => setSheetLain(true)}><Icon name="plus" size={18} /> Outlet dari rayon lain</button>}
     {err && <p className="err" role="alert" style={{ padding: '8px 16px', margin: 0 }}>{err}</p>}
     {loading ? <SkelRows n={6} /> : list.length === 0 && luring ? <div className="empty"><b>Daftar outlet butuh sinyal</b><p className="muted">Check-in baru bisa dilakukan setelah sinyal kembali. Check-out yang tersimpan di HP akan terkirim otomatis.</p></div>
       : terkunci && rayonJadwal.length === 0 ? <div className="empty"><b>Tidak ada jadwal kunjungan hari ini</b><p className="muted">Jadwal Anda dikunci oleh admin dan hari ini tidak ada rayon yang dijadwalkan. Hubungi MDS atau MDM jika ini keliru.</p></div>
       : list.length === 0 ? <div className="empty"><b>Belum ada outlet di rayon {namaRayon}</b><p className="muted">{terkunci ? 'Hubungi MDS atau MDM untuk menambahkan outlet di rayon jadwal Anda.' : 'Pilih rayon lain, atau tambah outlet baru dengan tombol + di kanan bawah.'}</p></div>
       : list.map((r, i) => {
         const dekat = r.lat != null && r.d != null && r.d <= 50
-        return <div className={`item ${r.lat == null ? 'nolat-row' : ''} ${savedId === r.id ? 'flash' : ''}`} style={{ ['--i' as string]: Math.min(i, 10) }} key={r.id} onClick={() => !busy && (editMode ? setForm(r) : onMasuk(r))}>
+        const rs = r.rayons || [], ganda = rs.length > 1
+        return <div className={`item ${r.lat == null ? 'nolat-row' : ''} ${ganda ? 'ganda' : ''} ${savedId === r.id ? 'flash' : ''}`} style={{ ['--i' as string]: Math.min(i, 10) }} key={r.id} onClick={() => !busy && (editMode ? setForm(r) : onMasuk(r))}>
           <div className={`dist ${r.lat == null ? 'nolat' : dekat ? 'near' : ''}`} title={r.lat == null ? 'Lokasi outlet belum ada' : undefined}>{busyId === r.id ? <span className="spinner" /> : r.lat == null ? <Icon name="alert" size={24} /> : r.d == null ? '?' : fmt(r.d)}</div>
           <div className="grow"><b className="oname">{r.name}</b>{visited.has(r.id) && <span className="badge ok"><Icon name="check" size={12} /> SUDAH</span>}
             <div className="addr" title={r.address}>{ringkasAlamat(r.address)}</div>
+            {ganda && <div className="rtags ganda-tags"><span className="ganda-lbl">Ganda</span>{rs.map(x => <RayonTag key={x} r={x} aktif={terkunci ? rayonJadwal.includes(x) : x === rayon} />)}</div>}
             {r.lat == null && <div className="nolat-msg"><Icon name="alert" size={14} /> Lokasi outlet belum ada</div>}</div>
           {editMode ? <span className="rowact edit" aria-hidden="true"><Icon name="edit" size={18} /></span>
             : dekat ? <button type="button" className="masuk" disabled={busy} onClick={e => { e.stopPropagation(); onMasuk(r) }}>Masuk</button>

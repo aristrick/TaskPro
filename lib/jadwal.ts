@@ -23,17 +23,37 @@ export const hariTerisi = (rows: Baris[], minggu: number) => new Set(rows.filter
 export const letakRayon = (rows: Baris[], rayon: number) => rows.filter(x => x.rayon === rayon).sort((a, b) => a.minggu - b.minggu || a.hari - b.hari)
 
 // Outlet per rayon, dari daftar outlet satu frontliner.
-export type OutletJadwal = { id: number; ext_id: string | null; name: string; address: string; rayon: number | null }
+// `rayon` = rayon utama (kolom outlets.rayon). `tambahan` = rayon lain tempat outlet yang SAMA juga dikunjungi (outlet ganda, migrasi 24).
+export type OutletJadwal = { id: number; ext_id: string | null; name: string; address: string; rayon: number | null; tambahan?: number[] }
+
+// Gabungan rayon utama dan rayon tambahan: terurut, tanpa kembar. Rayon tambahan yang sama dengan rayon utama diabaikan.
+export function gabungRayon(utama: number | null | undefined, tambahan?: ReadonlyArray<number | { rayon: number }> | null): number[] {
+  const t = (tambahan || []).map(x => (typeof x === 'number' ? x : x?.rayon))
+  return [...new Set([...(utama ? [utama] : []), ...t].filter(r => Number.isInteger(r) && r >= 1 && r <= 24))].sort((a, b) => a - b)
+}
+// Semua rayon sebuah outlet. Lebih dari satu = outlet ganda.
+export const semuaRayon = (o: Pick<OutletJadwal, 'rayon' | 'tambahan'>) => gabungRayon(o.rayon, o.tambahan)
+export const adalahGanda = (o: Pick<OutletJadwal, 'rayon' | 'tambahan'>) => semuaRayon(o).length > 1
+// Rayon tambahan outlet ini yang sedang tampil pada sebuah hari (rayon-rayon hari itu). Hanya inilah yang bisa dilepas dari hari tersebut:
+// rayon utama adalah data outlet itu sendiri dan diubah lewat halaman Outlet.
+export const tambahanDiHari = (o: Pick<OutletJadwal, 'rayon' | 'tambahan'>, rayonHari: number[]) =>
+  semuaRayon(o).filter(r => r !== o.rayon && rayonHari.includes(r))
+// Rona (0–359) tetap untuk tiap rayon. Sudut emas 137,5 membuat rayon bernomor berdekatan tetap berbeda warna.
+// Warna selalu didampingi kode teks (R03), jadi tidak pernah menjadi satu-satunya penanda.
+export const ronaRayon = (r: number) => Math.round((r * 137.508) % 360)
+
 export const perRayon = (outlets: OutletJadwal[]) => {
   const m = new Map<number, OutletJadwal[]>()
-  for (const o of outlets) if (o.rayon) m.set(o.rayon, [...(m.get(o.rayon) || []), o])
+  for (const o of outlets) for (const r of semuaRayon(o)) { const l = m.get(r); if (l) l.push(o); else m.set(r, [o]) }
   return m
 }
 // Outlet pada satu hari = gabungan outlet semua rayon hari itu, lalu disaring teks (nama, Outlet ID, alamat). Urut per rayon lalu nama.
+// Outlet ganda yang rayonnya sama-sama jatuh pada hari itu hanya muncul sekali. `ganda` = jumlah outlet ganda (sebelum disaring teks).
 export function outletHari(rayons: number[], per: Map<number, OutletJadwal[]>, q = '') {
-  const k = q.trim().toLowerCase()
+  const k = q.trim().toLowerCase(), lihat = new Set<number>()
   const semua = [...rayons].sort((a, b) => a - b).flatMap(r => (per.get(r) || []).slice().sort((a, b) => a.name.localeCompare(b.name)))
-  return { total: semua.length, tampil: k ? semua.filter(o => `${o.name} ${o.ext_id || ''} ${o.address}`.toLowerCase().includes(k)) : semua }
+    .filter(o => { if (lihat.has(o.id)) return false; lihat.add(o.id); return true })
+  return { total: semua.length, ganda: semua.filter(adalahGanda).length, tampil: k ? semua.filter(o => `${o.name} ${o.ext_id || ''} ${o.address}`.toLowerCase().includes(k)) : semua }
 }
 
 // Hasil rpc('jadwal_hari_ini') dibaca dengan hati-hati: bentuk yang tidak dikenal dianggap tidak ada jadwal (tidak mengunci siapa pun).

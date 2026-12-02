@@ -4,7 +4,7 @@ Satu sumber kebenaran agar tidak ragu mana yang perlu dijalankan.
 
 ## Aturan singkat
 
-- **Instalasi baru:** jalankan `database.sql`, lalu `16_migration.sql` sampai `23_migration.sql`. File `database.sql` **sudah memuat migrasi 03 sampai 15** (diperiksa otomatis terhadap isi tiap file migrasi), jadi 03 sampai 15 tidak perlu dijalankan lagi.
+- **Instalasi baru:** jalankan `database.sql`, lalu `16_migration.sql` sampai `24_migration.sql`. File `database.sql` **sudah memuat migrasi 03 sampai 15** (diperiksa otomatis terhadap isi tiap file migrasi), jadi 03 sampai 15 tidak perlu dijalankan lagi.
 - **Database yang sudah berjalan:** jalankan hanya migrasi yang belum terpasang, urut dari yang terkecil. Gunakan kolom "Cek terpasang" di bawah untuk memastikan; hasilnya `true` berarti sudah ada.
 - Semua migrasi aman dijalankan ulang dan hanya menambah (tidak menghapus atau mengubah data). Migrasi 16 tidak mengubah apa pun yang sudah ada.
 - `06b_ubah_data_lama.sql` bersifat **opsional** dan **mengubah data lama** (format kode outlet). Jalankan hanya jika memang ingin memigrasi kode outlet lama, setelah 06 dan sebelum menambah outlet baru.
@@ -35,6 +35,7 @@ Satu sumber kebenaran agar tidak ragu mana yang perlu dijalankan.
 | 21 | Jam berlaku aturan radius 50 m | tidak | `select exists(select 1 from settings where key='radius_jam');` |
 | 22 | Tracking Go: Back Tracking, OTJ, Riwayat | tidak | `select to_regproc('public.backtrack_simpan') is not null;` |
 | 23 | Saklar cetak struk frontliner (khusus MDM) | tidak | `select exists(select 1 from settings where key='cetak_aktif');` |
+| 24 | Outlet ganda: satu outlet di beberapa rayon (Schedule dan HP) | tidak | `select to_regproc('public.outlet_rayon_tambah') is not null;` |
 
 ## Migrasi 16 (opsional, disarankan untuk frontliner di area sinyal lemah)
 
@@ -64,3 +65,12 @@ Menambah tabel `backtrack_konfirmasi` dan `otj_penilaian`, serta fungsi `backtra
 ## Migrasi 23 (saklar cetak struk, khusus MDM)
 
 Menambah satu baris `cetak_aktif` di tabel `settings` (bawaan aktif). MDM mematikannya dari **Aturan & Sistem > Cetak struk penjualan frontliner**: tawaran cetak setelah check-out, menu *Printer dan struk*, dan *Cetak ulang struk terakhir* hilang di semua HP frontliner. Penjualan dan check-out tidak berubah. Tanpa migrasi ini aplikasi tetap jalan (cetak dianggap aktif), tetapi saklar tidak bisa disimpan. Perubahan tercatat di Jejak Audit.
+
+## Migrasi 24 (outlet ganda antar rayon, jalankan setelah 19)
+
+Menambah tabel `outlet_rayon_tambahan` serta fungsi `outlet_rayon_tambah` dan `outlet_rayon_lepas`. Satu outlet tetap **satu baris** (Outlet ID unik dan riwayat penjualannya tidak terpecah); `outlets.rayon` tetap rayon utama, dan rayon lain dicatat di tabel baru. Tidak ada data lama yang diubah.
+
+- **Satu hal yang diganti:** fungsi pemicu `visits_cek_jadwal` (dari migrasi 19) agar check-in di outlet ganda diterima untuk frontliner yang jadwalnya dikunci. Untuk outlet biasa perilakunya sama persis.
+- **Wewenang:** MDM semua outlet; RMDM dan MDS outlet di cabang wewenangnya; frontliner hanya outletnya sendiri. Jadwal terkunci: frontliner hanya boleh menambah ke rayon jadwal hari ini, dan hanya melepas rayon yang ia tambahkan sendiri. Tercatat di Jejak Audit (`OUTLET_RAYON_TAMBAH`, `OUTLET_RAYON_LEPAS`).
+- **Tanpa migrasi 24:** aplikasi tetap berjalan seperti biasa; tombol *Outlet dari rayon lain* di Schedule memberi petunjuk menjalankan migrasi, dan di HP daftar outlet tampil tanpa tanda ganda.
+

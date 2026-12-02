@@ -159,3 +159,28 @@ Z30 MDS: skor di luar 0-100 disimpan kosong: true
 Z31 MDS membaca OTJ: 3
 Z32 TL membaca OTJ bawahannya saja (bukan frontliner TL lain): 2
 Z34 skor OTJ tetap: 100,kosong
+Y1 MDS menambah Wr Ganda ke R03: 1 outlet
+Y2 menambah lagi (tidak digandakan): 0 outlet
+Y3 menambah ke rayon utamanya sendiri R01 (dilewati): 0 outlet
+Y5 daftar kosong: 0 outlet
+Y7 MDM menambah Wr Ganda ke R05: 1 outlet
+Y8 MDM menambah dua outlet sekaligus ke R07: 2 outlet
+Y9 baris rayon tambahan: 4 (Wr Ganda: R03, R05, R07; Wr Biasa: R07)
+Y10 F1 menambah outlet miliknya ke R01: 1 outlet
+Y13 F1 melihat rayon tambahan outletnya: 5
+Y14 F1 melepas rayon yang dibuat admin (tidak berlaku): 0 outlet
+Y15 F1 melepas rayon yang ia buat sendiri: 1 outlet
+Y17 F2 tidak melihat rayon tambahan outlet F1: 0
+Y18 MDS melepas rayon yang dibuat MDM: 2 outlet
+Y19 melepas yang tidak ada: 0 outlet
+Y20 sisa: Wr Ganda/R3, Wr Ganda/R5
+Y22 terkunci: menambah ke rayon jadwal hari ini R03: 1 outlet
+Y23 check-in outlet R01 yang juga R03 saat jadwal R03 diterima: 1
+Y24 check-in outlet R02 yang ditambah ke R03 diterima: 1
+Y26 terkunci: F1 melepas rayon tambahan yang ia buat: 1 outlet
+Y29 outlet sementara ditambah ke R10: 1 outlet
+Y30 outlet dihapus, rayon tambahannya ikut terhapus: 0
+Y31 audit tambah/lepas: OUTLET_RAYON_LEPAS 3, OUTLET_RAYON_TAMBAH 6
+Y32 anon tidak boleh memanggil fungsi: true
+Y33 authenticated boleh: true
+Y34 pemicu check-in tetap tertutup untuk authenticated: true

@@ -11,6 +11,20 @@ Butuh **`19_migration.sql`**. Tanpa itu halaman menampilkan pesan "Fitur Schedul
 3. Tombol **+** pada hari kosong membuka dialog pilih rayon: tombol cepat R01 sampai R24, ringkasan jumlah outlet rayon itu, dan peringatan jika rayon yang sama sudah dijadwalkan di hari lain (tidak dilarang). Tombol pensil mengganti rayon, tombol **Hapus** mengosongkan hari. Semua perubahan memberi tombol **Urungkan**.
 4. Kartu yang sudah berisi menampilkan rayon, jumlah outlet aktif, dan daftar outlet dengan **Outlet ID di sebelah nama** (bisa dicari dan digulir).
 
+## Outlet ganda (butuh `24_migration.sql`)
+
+Satu outlet (Outlet ID sama) bisa dikunjungi di lebih dari satu rayon, misalnya untuk dikunjungi lagi karena ada pesanan. Outlet tetap **satu outlet**: Outlet ID, riwayat kunjungan, dan penjualannya tidak terpecah. Rayon aslinya (kolom Rayon di halaman Outlet) menjadi rayon utama, dan rayon lain dicatat sebagai rayon tambahan.
+
+**Admin (halaman Schedule):**
+1. Buka sebuah hari yang sudah punya rayon, tekan **Outlet dari rayon lain**.
+2. Pilih rayon tujuan (jika hari itu punya beberapa rayon), saring dengan *Ambil dari* atau kolom cari, centang outlet, lalu **Tambahkan**. Ada tombol **Urungkan**.
+3. Di tabel outlet, outlet ganda diberi tanda **Ganda**, garis oranye, dan chip warna untuk **semua** rayonnya. Chip yang terisi penuh adalah rayon hari itu. Tombol **Saring: Ganda** menampilkan outlet ganda saja, dan ubin hari menunjukkan jumlah gandanya.
+4. **Lepas** muncul hanya untuk rayon tambahan. Rayon utama diubah lewat halaman Outlet.
+
+**HP frontliner:** tombol **Outlet dari rayon lain** di atas daftar membuka pencarian outlet milik frontliner itu (nama atau Outlet ID). Outlet yang ditambahkan masuk ke rayon yang sedang dibuka dan diberi tanda **Ganda** dengan chip warna tiap rayonnya (juga tampil di dialog check-in). Tab *Sudah ditambahkan* menampilkan yang ditambah frontliner dan bisa dilepas olehnya; yang ditambah admin hanya bisa dilepas admin. Jika jadwal **dikunci**, outlet hanya bisa dimasukkan ke rayon jadwal hari ini, dan check-in di outlet ganda diterima selama salah satu rayonnya adalah rayon jadwal hari ini.
+
+Satu outlet ganda yang rayonnya sama-sama jatuh pada satu hari hanya dihitung dan ditampilkan sekali. Warna selalu didampingi kode teks (R03), jadi bukan satu-satunya penanda.
+
 ## Kunci schedule (khusus MDM dan RMDM)
 
 Saklar **Kunci schedule** pada kartu info. Jika aktif, di HP frontliner itu:
@@ -43,9 +57,10 @@ Contoh Oktober 2026 (Senin pertama = 5): 1–3 Okt = Minggu 4; 5–10 Okt = Ming
 |---|---|
 | `schedule_rayon` | satu baris = satu hari (frontliner, minggu 1–4, hari 1–6, rayon 1–24), unik per frontliner dan hari |
 | `schedule_status` | status kunci per frontliner |
+| `outlet_rayon_tambahan` | rayon tambahan sebuah outlet (outlet ganda, migrasi 24): satu baris = satu outlet di satu rayon tambahan |
 
 Perubahan jadwal tercatat otomatis di `audit_log` (INSERT/UPDATE/DELETE pada `schedule_rayon`), dan perubahan kunci tercatat sebagai `SCHEDULE_KUNCI` atau `SCHEDULE_BUKA`. Kedua tabel baru, tidak menyentuh tabel lama.
 
 ## Pengujian
 
-`tests/sql/97_v19_test.sql` (hak akses, batas nilai, satu hari satu rayon, lingkup RMDM/MDS, audit), `tests/unit/schedule.test.ts` (aturan minggu), `tests/e2e/schedule.spec.ts` (halaman admin dan layar HP), serta pemeriksaan aksesibilitas di `tests/e2e/aksesibilitas.spec.ts`.
+`tests/sql/97_v19_test.sql` (hak akses, batas nilai, satu hari satu rayon, lingkup RMDM/MDS, audit), `tests/unit/schedule.test.ts` (aturan minggu), `tests/e2e/schedule.spec.ts` (halaman admin dan layar HP), `tests/sql/99_v24_test.sql` (outlet ganda: wewenang, kunci jadwal, check-in, audit), `tests/unit/ganda-ui.test.ts`, serta pemeriksaan aksesibilitas di `tests/e2e/aksesibilitas.spec.ts`.

@@ -6,10 +6,11 @@ import { startOfDay } from '../../lib/rekap'
 import { kirimSemua, muat, type Hasil } from '../../lib/outbox'
 import type { Kunjungan, Me, Outlet, Posisi, Produk, StokMap } from '../../lib/types'
 import type { Snap } from '../../lib/snapshot'
-import { bacaJadwalHariIni, type JadwalHariIni } from '../../lib/jadwal'
+import { bacaJadwalHariIni, gabungRayon, type JadwalHariIni } from '../../lib/jadwal'
 
 export type Qty = Record<string, number>
 const draftKey = (id: string) => `taskpro-draft-${id}`
+const SEL_GANDA = '*,outlet_rayon_tambahan(rayon)'
 export { draftKey }
 
 // Izin dan posisi GPS.
@@ -64,13 +65,29 @@ export function useOutlets(me: Me | null, visitId: string | undefined, tz: strin
     if (kunciRayon && !kunciRayon.length) { setRows([]); setLoading(false); return }   // terkunci dan hari ini tanpa jadwal
     // dibaca berhalaman (1000 per permintaan) agar rayon besar tidak terpotong diam-diam
     ;(async () => {
-      let all: Outlet[] = []
-      for (let f = 0; ; f += 1000) {
-        const q = supabase.from('outlets').select('*').eq('kode_md', me.user_id).eq('status', 'AKTIF')
-        const { data } = await (kunciRayon ? q.in('rayon', kunciRayon) : q.eq('rayon', rayon)).order('id').range(f, f + 999)
-        all = all.concat((data || []) as Outlet[]); if (!data || data.length < 1000) break
+      const daftar = kunciRayon ?? [rayon]
+      // Outlet ganda (migrasi 24): tiap outlet ikut membawa rayon tambahannya. Jika tabelnya belum ada, bacaan ini gagal dan dipakai bacaan lama.
+      const baca = async (sel: string) => {
+        let all: Outlet[] = [], gagal = false
+        for (let f = 0; ; f += 1000) {
+          const q = supabase.from('outlets').select(sel).eq('kode_md', me.user_id).eq('status', 'AKTIF')
+          const { data, error } = await (kunciRayon ? q.in('rayon', kunciRayon) : q.eq('rayon', rayon)).order('id').range(f, f + 999)
+          if (error) { gagal = true; break }
+          all = all.concat((data || []) as unknown as Outlet[]); if (!data || data.length < 1000) break
+        }
+        return { all, gagal }
       }
-      setRows(all); setLoading(false)
+      const awal = await baca(SEL_GANDA)
+      let all = awal.all
+      if (awal.gagal) { setRows((await baca('*')).all); setLoading(false); return }
+      // outlet dari rayon lain yang dimasukkan ke rayon yang sedang dibuka
+      const { data: ex } = await supabase.from('outlet_rayon_tambahan').select('outlet_id').in('rayon', daftar)
+      const ada = new Set(all.map(o => o.id)), ids = [...new Set((ex || []).map((x: { outlet_id: number }) => x.outlet_id))].filter(id => !ada.has(id))
+      for (let i = 0; i < ids.length; i += 150) {
+        const { data } = await supabase.from('outlets').select(SEL_GANDA).eq('kode_md', me.user_id).eq('status', 'AKTIF').in('id', ids.slice(i, i + 150))
+        all = all.concat((data || []) as unknown as Outlet[])
+      }
+      setRows(all.map(({ outlet_rayon_tambahan: t, ...o }) => ({ ...o, rayons: gabungRayon(o.rayon, t as { rayon: number }[] | null) } as Outlet))); setLoading(false)
     })()
   }, [me, rayon, kunci])
   useEffect(() => { load() }, [load])

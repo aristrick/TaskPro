@@ -55,3 +55,35 @@ test('hari yang dibuka otomatis: hari ini bila minggu berjalan, jika tidak hari 
   assert.equal(hariAwal(rows, 2, { minggu: 2, hari: 7 }), 1)      // hari ini Minggu (tanpa jadwal): jangan memilih hari 7
   assert.equal(hariAwal(rows, 1, null), 1)
 })
+
+// ---- Outlet ganda: satu outlet (Outlet ID sama) berada di beberapa rayon ----
+import { adalahGanda, gabungRayon, ronaRayon, semuaRayon, tambahanDiHari } from '../../lib/jadwal'
+const og = (id: number, name: string, rayon: number | null, tambahan: number[] = [], ext_id: string | null = null): OutletJadwal => ({ id, ext_id, name, address: 'jl. x', rayon, tambahan })
+
+test('gabungRayon: utama + tambahan, terurut, tanpa kembar, nilai tidak sah dibuang', () => {
+  assert.deepEqual(gabungRayon(3, [1, 3, 1]), [1, 3])                       // tambahan yang sama dengan rayon utama tidak menggandakan
+  assert.deepEqual(gabungRayon(15, [{ rayon: 3 }, { rayon: 1 }]), [1, 3, 15]) // bentuk baris dari database ({rayon})
+  assert.deepEqual(gabungRayon(null, [5]), [5]); assert.deepEqual(gabungRayon(undefined, undefined), [])
+  assert.deepEqual(gabungRayon(2, [0, 25, 1.5, NaN]), [2])                  // di luar 1–24 atau bukan bilangan bulat diabaikan
+})
+test('outlet ganda: dikenali dari lebih dari satu rayon; rayon tambahan yang bisa dilepas hanya yang tampil pada hari itu', () => {
+  const a = og(1, 'Wr Mariyanah', 1, [3], '000910000'), b = og(2, 'Wr Biasa', 2)
+  assert.equal(adalahGanda(a), true); assert.equal(adalahGanda(b), false); assert.deepEqual(semuaRayon(a), [1, 3])
+  assert.deepEqual(tambahanDiHari(a, [3]), [3])      // hari yang berisi R03: R03 adalah rayon tambahan, boleh dilepas dari hari itu
+  assert.deepEqual(tambahanDiHari(a, [1]), [])       // hari yang berisi R01: itu rayon utama, tidak bisa dilepas dari sini
+  assert.deepEqual(tambahanDiHari(a, [1, 3]), [3]); assert.deepEqual(tambahanDiHari(b, [2]), [])
+})
+test('perRayon: outlet ganda muncul di semua rayonnya; satu hari dengan dua rayon yang sama-sama memuatnya tidak menggandakan', () => {
+  const per = perRayon([og(1, 'Wr Mariyanah', 1, [3], '000910000'), og(2, 'Toko A', 1), og(3, 'Toko B', 3), og(4, 'Tanpa rayon', null)])
+  assert.deepEqual(per.get(1)!.map(x => x.name), ['Wr Mariyanah', 'Toko A']); assert.deepEqual(per.get(3)!.map(x => x.name), ['Wr Mariyanah', 'Toko B'])
+  const r3 = outletHari([3], per); assert.equal(r3.total, 2); assert.equal(r3.ganda, 1)
+  const dua = outletHari([1, 3], per)                  // hari berisi R01 dan R03: Wr Mariyanah ada di keduanya, tetapi dihitung sekali
+  assert.equal(dua.total, 3); assert.equal(dua.ganda, 1); assert.deepEqual(dua.tampil.map(x => x.name), ['Toko A', 'Wr Mariyanah', 'Toko B'])
+  assert.equal(outletHari([1], per, '910').tampil.length, 1)            // dicari lewat Outlet ID
+  assert.equal(outletHari([1], per, 'zzz').ganda, 1)                    // jumlah ganda tidak ikut berubah karena pencarian
+})
+test('rona rayon: tetap, 0–359, dan 24 rayon semuanya berbeda', () => {
+  const rona = Array.from({ length: 24 }, (_, i) => ronaRayon(i + 1))
+  assert.ok(rona.every(x => Number.isInteger(x) && x >= 0 && x < 360)); assert.equal(new Set(rona).size, 24)
+  assert.equal(ronaRayon(3), ronaRayon(3))
+})

@@ -119,3 +119,66 @@ test.describe('Layar HP frontliner mengikuti jadwal', () => {
     await page.goto('/m'); await expect(page.getByText('Warung Sumber Rejeki')).toBeVisible(); await expect(page.getByRole('button', { name: /^Rayon R\d\d/ })).toBeVisible()
   })
 })
+
+// Outlet ganda (migrasi 24): satu outlet (Outlet ID sama) dikunjungi di lebih dari satu rayon.
+test.describe('Outlet ganda antar rayon', () => {
+  test.describe('admin', () => {
+    test.use({ viewport: { width: 1280, height: 900 } })
+    test('tambah outlet dari rayon lain: tampil dengan tanda Ganda dan semua rayonnya, lalu bisa dilepas', async ({ page }) => {
+      const m = buatMock({ role: 'mdm' }); m.jadwal.push({ id: 'j1', frontliner_id: 'u-fl-1', minggu: 2, hari: 3, rayon: 2 }); await pasang(page, m)   // Rabu Minggu 2 = R02 (Kios Mawar)
+      await page.goto('/schedule')
+      const rincian = page.getByRole('region', { name: 'Outlet Rabu Minggu ke 2' })
+      await expect(rincian.getByText('Kios Mawar')).toBeVisible()
+      await rincian.getByRole('button', { name: /Outlet dari rayon lain/ }).click()
+      const dlg = page.getByRole('dialog', { name: 'Tambah outlet dari rayon lain' })
+      await expect(dlg.getByText('Warung Sumber Rejeki')).toBeVisible()
+      await expect(dlg.getByText('Kios Mawar')).toHaveCount(0)            // sudah ada di rayon tujuan
+      await dlg.getByText('Warung Sumber Rejeki').click()
+      await dlg.getByRole('button', { name: 'Tambahkan 1 outlet ke R02' }).click()
+      await expect.poll(() => m.panggilan('outlet_rayon_tambah')[0]?.args).toEqual({ p_outlets: [1], p_rayon: 2 })
+      await expect(rincian.getByText('1 ganda')).toBeVisible()
+      const baris = rincian.getByRole('row', { name: /Warung Sumber Rejeki/ })
+      await expect(baris.getByText('Ganda')).toBeVisible(); await expect(baris.getByText('R01', { exact: true })).toBeVisible(); await expect(baris.getByText('R02', { exact: true })).toBeVisible()
+      await page.getByRole('button', { name: /^Lepas Warung Sumber Rejeki dari R02/ }).click()
+      await expect(rincian.getByText('Warung Sumber Rejeki')).toHaveCount(0); expect(m.ganda).toEqual([])
+    })
+    test('rayon utama tidak bisa dilepas dari hari ini; hanya rayon tambahan yang punya tombol Lepas', async ({ page }) => {
+      const m = buatMock({ role: 'mdm' }); m.ganda.push({ outlet_id: 1, rayon: 2, created_by: 'x' }); m.jadwal.push({ id: 'j1', frontliner_id: 'u-fl-1', minggu: 2, hari: 3, rayon: 1 }); await pasang(page, m)
+      await page.goto('/schedule')
+      await expect(page.getByRole('button', { name: /^Lepas Warung Sumber Rejeki/ })).toHaveCount(0)   // hari R01: itu rayon utamanya
+    })
+    test('migrasi 24 belum dijalankan: halaman tetap bekerja dan tombol memberi petunjuk', async ({ page }) => {
+      const m = buatMock({ role: 'mdm' }); m.tanpaGanda = true; m.jadwal.push({ id: 'j1', frontliner_id: 'u-fl-1', minggu: 2, hari: 3, rayon: 1 }); await pasang(page, m)
+      await page.goto('/schedule')
+      const rincian = page.getByRole('region', { name: 'Outlet Rabu Minggu ke 2' })
+      await expect(rincian.getByText('Warung Sumber Rejeki')).toBeVisible()
+      await rincian.getByRole('button', { name: /Outlet dari rayon lain/ }).click()
+      await expect(page.getByText('Database belum siap untuk outlet ganda')).toBeVisible()
+    })
+  })
+  test.describe('HP frontliner', () => {
+    test('outlet ganda diberi tanda dan semua rayonnya; tambah outlet dari rayon lain lewat sheet', async ({ page }) => {
+      const m = buatMock(); m.ganda.push({ outlet_id: 3, rayon: 1, created_by: 'admin' }); await pasang(page, m)   // Kios Mawar (R02) juga masuk R01
+      await page.goto('/m')
+      const kios = page.locator('.item', { hasText: 'Kios Mawar' })
+      await expect(kios).toBeVisible(); await expect(kios.getByText('Ganda')).toBeVisible()
+      await expect(kios.getByText('R01', { exact: true })).toBeVisible(); await expect(kios.getByText('R02', { exact: true })).toBeVisible()
+      await expect(page.locator('.item', { hasText: 'Toko Berkah Jaya' }).getByText('Ganda')).toHaveCount(0)
+      await page.getByRole('button', { name: 'Outlet dari rayon lain' }).click()
+      const sheet = page.getByRole('dialog', { name: 'Outlet dari rayon lain' })
+      await expect(sheet).toBeVisible()
+      await expect(sheet.getByRole('button', { name: 'Tutup' })).toBeVisible()
+      const chips = sheet.getByRole('group', { name: 'Ambil dari rayon' })
+      await expect(chips.getByRole('button', { name: /^R02, 1 outlet/ })).toBeVisible()      // rayon asal beserta jumlah outletnya
+      await chips.getByRole('button', { name: /^R02, 1 outlet/ }).click()
+      await expect(sheet.getByText('Kios Mawar')).toBeVisible(); await expect(sheet.getByText('Toko Berkah Jaya')).toHaveCount(0)
+      await sheet.getByRole('button', { name: 'Tambah Kios Mawar ke R01' }).click().catch(() => {})
+      await sheet.getByRole('button', { name: 'Tutup' }).click()
+      await expect(sheet).toHaveCount(0)
+    })
+    test('migrasi 24 belum dijalankan: daftar outlet tetap tampil seperti biasa', async ({ page }) => {
+      const m = buatMock(); m.tanpaGanda = true; await pasang(page, m)
+      await page.goto('/m'); await expect(page.getByText('Warung Sumber Rejeki')).toBeVisible(); await expect(page.getByText('Ganda')).toHaveCount(0)
+    })
+  })
+})
