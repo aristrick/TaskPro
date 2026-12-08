@@ -1265,11 +1265,10 @@ h1,h2,h3{text-wrap:balance}
 .dialog.checkin .dbtns{flex:none}
 
 /* ===== Outlet ganda (migrasi 24): tag rayon berwarna, tabel outlet Schedule, dialog admin, dan sheet HP =====
-   Warna tiap rayon memakai --rh (rona 0–359, dari lib/jadwal ronaRayon). Teks selalu ada, jadi warna bukan satu-satunya penanda.
-   Kontras diperiksa: chip pucat >= 6,6:1, chip terisi (aktif) >= 5,0:1. */
+   Semua rayon satu gaya (navy tema TaskPro): biasa = latar navy muda, aktif = navy penuh. Pembeda antar rayon adalah kodenya (R03), bukan warna. */
 .rtag{display:inline-flex;align-items:center;padding:1px 8px;border-radius:6px;font-size:12px;font-weight:700;letter-spacing:.02em;line-height:1.5;white-space:nowrap;font-variant-numeric:tabular-nums;
-  background:hsl(var(--rh) 78% 91%);color:hsl(var(--rh) 62% 22%);border:1px solid hsl(var(--rh) 55% 74%)}
-.rtag.aktif{background:hsl(var(--rh) 60% 28%);color:#fff;border-color:hsl(var(--rh) 60% 28%)}
+  background:var(--navy-100);color:var(--navy);border:1px solid #CBD6EE}
+.rtag.aktif{background:var(--navy);color:#fff;border-color:var(--navy)}
 .sc-rtags,.rtags{display:inline-flex;flex-wrap:wrap;gap:4px;align-items:center}
 
 /* Ubin hari: jumlah outlet ganda */
@@ -1286,7 +1285,7 @@ h1,h2,h3{text-wrap:balance}
 .sc-seg button[aria-pressed="true"],.sc-seg button[aria-pressed="true"]:hover:not(:disabled){background:var(--navy);color:#fff}
 .sc-addout{display:inline-flex;align-items:center;gap:6px;min-height:44px;background:#fff}
 .sc-legend{margin:0 0 12px;padding:8px 12px;border-radius:10px;background:#FFF8E6;border:1px solid #F3DDA3;color:#5E4300;font-size:13.5px}
-.sc-gd{display:inline-block;padding:1px 8px;border-radius:6px;background:#FFE7B0;color:#5E4300;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+.sc-gd{display:inline-block;padding:1px 8px;border-radius:6px;background:#DDF4F2;color:#0E7C78;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
 
 /* Tabel outlet (menggantikan kisi tiga kolom) */
 .sc-tblwrap{margin:0 -4px}
@@ -1345,7 +1344,7 @@ h1,h2,h3{text-wrap:balance}
 .item.ganda{background:#FFFCF3;box-shadow:inset 4px 0 0 #E8890C}
 .item.ganda:active{background:#FFF3D6}
 .ganda-tags{margin-top:6px}
-.ganda-lbl{display:inline-block;padding:1px 8px;border-radius:6px;background:#FFE7B0;color:#5E4300;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.ganda-lbl{display:inline-block;padding:1px 8px;border-radius:6px;background:#DDF4F2;color:#0E7C78;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
 .ci-ganda{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 10px;font-size:14px}
 
 /* Sheet "Outlet dari rayon lain" (HP): judul + X dan kontrol tetap di atas, hanya daftar yang menggulir */
@@ -1378,7 +1377,7 @@ h1,h2,h3{text-wrap:balance}
 .olain-grid button{min-height:48px;padding:4px 2px;flex-direction:column;gap:0;border-radius:12px;background:var(--bg);color:var(--navy);border:1px solid transparent;box-shadow:none;line-height:1.2}
 .olain-grid button:hover:not(:disabled){background:var(--navy-100)}
 .olain-grid button b{display:inline-flex;align-items:center;gap:5px;font-size:14px}
-.olain-grid button b i{width:8px;height:8px;border-radius:50%;background:hsl(var(--rh) 62% 48%)}
+.olain-grid button b i{width:8px;height:8px;border-radius:50%;background:var(--navy)}
 .olain-grid button small{font-size:11px;font-weight:600;color:var(--muted)}
 .olain-grid button.all{grid-column:1/-1;flex-direction:row;gap:8px;min-height:44px;font-size:14px}
 .olain-grid button.on,.olain-grid button.on:hover:not(:disabled){background:var(--teal-700);color:#fff}

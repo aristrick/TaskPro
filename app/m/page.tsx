@@ -31,7 +31,7 @@ import { antre, adaUntuk, galatJaringan, muat, type Hasil } from '../../lib/outb
 import { hapusSnap, muatSnap, simpanSnap, type Snap } from '../../lib/snapshot'
 import type { Kunjungan, Me, Outlet } from '../../lib/types'
 
-const VISIT_SEL = 'id,outlet_id,checkin_at,project_id,outlets(name,address,lat,long)'
+const VISIT_SEL = 'id,outlet_id,checkin_at,project_id,outlets(name,address,code,lat,long)'
 
 export default function Frontliner() {
   const router = useRouter(), dlg = useDialog()
@@ -53,6 +53,7 @@ export default function Frontliner() {
   const [konfirmasi, setKonfirmasi] = useState<Outlet | null>(null)   // outlet yang sedang dikonfirmasi untuk check-in (dialog dengan tombol salin)
   const [cetakOn, setCetakOn] = useState(true)                       // saklar MDM: false = semua fitur cetak struk frontliner dimatikan
   const [loadErr, setLoadErr] = useState('')
+  const [cabangAlamat, setCabangAlamat] = useState('')          // alamat cabang frontliner, untuk kop struk
   const [tz, setTz] = useState('Asia/Jakarta')                // zona waktu cabang frontliner (WIB/WITA/WIT)
   const [pref, setPref] = useState<Pref>(prefBawaan())        // pengaturan printer (tersimpan di perangkat)
   const [struk, setStruk] = useState<Struk | null>(null)      // struk yang sedang ditawarkan untuk dicetak
@@ -133,7 +134,7 @@ export default function Frontliner() {
     const lihat = () => { if (document.visibilityState === 'visible') baca() }
     document.addEventListener('visibilitychange', lihat); return () => document.removeEventListener('visibilitychange', lihat)
   }, [me?.id])   // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (me?.cabang_id) supabase.from('cabang').select('tz').eq('id', me.cabang_id).maybeSingle().then(({ data }) => { if (data?.tz) setTz(data.tz) }) }, [me?.id])   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (me?.cabang_id) supabase.from('cabang').select('tz,alamat').eq('id', me.cabang_id).maybeSingle().then(({ data }) => { if (data?.tz) setTz(data.tz); if (data?.alamat) setCabangAlamat(data.alamat) }) }, [me?.id])   // eslint-disable-line react-hooks/exhaustive-deps
 
   // Salinan kunjungan berjalan (untuk membuka aplikasi tanpa sinyal). Dihapus saat tidak ada kunjungan berjalan.
   useEffect(() => {
@@ -194,7 +195,7 @@ export default function Frontliner() {
     const sisa = sisaDetik(visit.checkin_at, ctx.minCo)
     if (sisa > 0) { setErr(`Check-out baru bisa dilakukan ${ctx.minCo} menit setelah check-in. Tunggu ${mmss(sisa)} lagi.`); return }
     // Struk disusun sekarang, selagi daftar produk dan jumlahnya masih ada (keadaan direset setelah check-out)
-    const baru = susunStruk({ judul: pref.judul, footer: pref.footer, visit, me, produk: ctx.products, qty, tz })
+    const baru = susunStruk({ judul: pref.judul, footer: pref.footer, visit, me, produk: ctx.products, qty, tz, cabang: cabangAlamat })
     const items = ctx.products.filter(x => qty[x.id] > 0).map(x => ({ product_id: x.id, qty: qty[x.id] }))
     const at = new Date().toISOString()   // waktu check-out sebenarnya (dipakai jika harus diantrekan)
     setBusy(true); setErr('')
@@ -247,7 +248,7 @@ export default function Frontliner() {
   return (
     <div className={`phone ${anim}`}>
       <CheckinDialog outlet={konfirmasi} onBatal={() => setKonfirmasi(null)} onLanjut={mulaiCheckin} />
-      {cetakOn && struk && !prefOpen && <ReceiptDialog struk={struk} pref={pref} onClose={() => setStruk(null)} onDone={() => { setStruk(null); say('Struk selesai') }} onSettings={() => setPrefOpen(true)} />}
+      {cetakOn && struk && !prefOpen && <ReceiptDialog struk={struk} pref={pref} onClose={() => setStruk(null)} onDone={() => { if (struk) { simpanTerakhir(struk); setTerakhir(struk) } setStruk(null); say('Struk selesai') }} onSettings={() => setPrefOpen(true)} />}
       {cetakOn && prefOpen && <PrinterSettings pref={pref} onChange={setPref} onClose={() => setPrefOpen(false)} onToast={say} />}
       {overlays}
       {tab === 'sell'
@@ -263,7 +264,7 @@ export default function Frontliner() {
           </>}
       {tab === 'rekap' && <RekapTab rk={rk} sel={sel} sub={sub} tz={tz} onPick={x => { setSub('fwd'); setSel(x) }} />}
       {tab === 'profile' && <ProfileTab nama={me.nama} userId={me.user_id} stokSum={stokSum} rayonHariIni={jd.jadwal?.rayon?.length ? ringkasRayon(jd.jadwal.rayon) : null} kunjunganHariIni={o.visited.size} penjualanHariIni={hariIni} onStok={() => setStokOpen(true)} onLogout={keluarAkun} cetak={cetakOn} onPrinter={() => setPrefOpen(true)}
-        onReprint={() => { const s = muatTerakhir(); if (s) setStruk(s) }}
+        onReprint={() => { const s = muatTerakhir(); if (s) setStruk({ ...s, cabang: s.cabang || cabangAlamat || undefined, cetakan: (s.cetakan || 1) + 1 }) }}   // cetak ulang: "Cetakan ke 2", dst.
         printerInfo={`${pref.metode === 'bt' ? 'Printer Bluetooth' : pref.metode === 'rawbt' ? 'RawBT' : 'Dialog cetak sistem'} · ${pref.lebar === 32 ? '58' : '80'} mm`}
         strukInfo={terakhir ? `${terakhir.outlet} · ${terakhir.waktu}` : null} />}
       <div className="tabbar">

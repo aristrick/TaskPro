@@ -17,6 +17,7 @@
     "@types/react": "^19.3.0",
     "exceljs": "^4.4.0",
     "next": "^15.5.26",
+    "qrcode-generator": "^2.0.4",
     "react": "^19.3.0",
     "react-dom": "^19.3.0"
   },

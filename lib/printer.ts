@@ -1,3 +1,4 @@
+import { qrSvg } from './qr'
 import { balikUrutan, barisStruk, escpos, rawbtUrl, type Baris, type Struk } from './escpos'
 
 // Tiga cara mencetak ke printer portable. Tidak ada yang bisa mencakup semua perangkat:
@@ -12,9 +13,15 @@ export const dukungBluetooth = () => typeof navigator !== 'undefined' && 'blueto
 export const adaAndroid = () => typeof navigator !== 'undefined' && /android/i.test(navigator.userAgent)
 export const adaIOS = () => typeof navigator !== 'undefined' && /iphone|ipad|ipod/i.test(navigator.userAgent)
 export const metodeAwal = (): Metode => (dukungBluetooth() ? 'bt' : adaAndroid() ? 'rawbt' : 'system')
-export const prefBawaan = (): Pref => ({ metode: metodeAwal(), lebar: 32, tanya: true, judul: 'STRUK PENJUALAN', footer: 'Terima kasih', btNama: '', balik: true })
+export const prefBawaan = (): Pref => ({ metode: metodeAwal(), lebar: 32, tanya: true, judul: 'FAKTUR PENJUALAN', footer: '', btNama: '', balik: true })
 
-export function muatPref(): Pref { try { return { ...prefBawaan(), ...JSON.parse(localStorage.getItem(KUNCI) || '{}') } } catch { return prefBawaan() } }
+export function muatPref(): Pref {
+  try {
+    const p = { ...prefBawaan(), ...JSON.parse(localStorage.getItem(KUNCI) || '{}') } as Pref
+    if (p.judul === 'STRUK PENJUALAN') p.judul = 'FAKTUR PENJUALAN'; if (p.footer === 'Terima kasih') p.footer = ''   // nilai bawaan lama
+    return p
+  } catch { return prefBawaan() }
+}
 export function simpanPref(p: Pref) { try { localStorage.setItem(KUNCI, JSON.stringify(p)) } catch { /* abaikan */ } }
 export function simpanTerakhir(s: Struk) { try { localStorage.setItem(TERAKHIR, JSON.stringify(s)) } catch { /* abaikan */ } }
 export function muatTerakhir(): Struk | null { try { const x = localStorage.getItem(TERAKHIR); return x ? JSON.parse(x) : null } catch { return null } }
@@ -52,15 +59,30 @@ async function cetakBt(data: Uint8Array) {
   }
 }
 
-// ---------- Dialog cetak sistem ----------
+// ---------- Dialog cetak sistem (juga dipakai untuk "Simpan sebagai PDF" di PC/laptop) ----------
+// Semua baris ada di satu kotak selebar `lebar` karakter (satuan ch pada font monospace), jadi teks kiri, tengah, dan kanan sejajar
+// di kertas 58/80 mm maupun di halaman A4 saat disimpan PDF (kotak diletakkan di tengah halaman). Ukuran font dihitung dari lebar
+// area cetak supaya 32/48 kolom pas di kertas thermal (Courier: lebar huruf = 0,6 x ukuran font).
 const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;')
-function cetakSistem(B: Baris[], lebar: number) {
+export function htmlSistem(B: Baris[], lebar: number, judul = 'Faktur Penjualan') {
+  const mm = lebar === 32 ? 58 : 80, margin = 2, fontMm = ((mm - margin * 2) / (lebar * 0.6)).toFixed(3)
+  return `<html><head><meta charset="utf-8"><title>${esc(judul)}</title><style>
+      @page{size:${mm}mm auto;margin:${margin}mm}
+      html,body{margin:0;padding:0;background:#fff;color:#000}
+      .s{width:${lebar}ch;margin:0 auto;font:${fontMm}mm/1.3 "Courier New",Courier,monospace;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+      .s div{white-space:pre;min-height:1.3em}
+      .s .big{transform:scaleY(1.8);transform-origin:0 0;margin-bottom:1.04em;font-weight:700}
+      .s .qr{display:flex;justify-content:center;padding:1mm 0}
+      .s .qr svg{width:26mm;height:26mm}
+    </style></head><body><div class="s">` +
+    B.map(x => x.qr ? `<div class="qr">${qrSvg(x.t)}</div>`
+      : `<div class="${x.big ? 'big' : ''}" style="text-align:${x.c ? 'center' : 'left'};font-weight:${x.b || x.big ? 700 : 400}">${esc(x.t) || '&nbsp;'}</div>`).join('') + '</div></body></html>'
+}
+function cetakSistem(B: Baris[], lebar: number, judul?: string) {
   return new Promise<void>((ok, gagal) => {
-    const mm = lebar === 32 ? 58 : 80, f = document.createElement('iframe')
+    const f = document.createElement('iframe')
     f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0'; document.body.appendChild(f)
-    const d = f.contentWindow!.document; d.open()
-    d.write(`<html><head><meta charset="utf-8"><style>@page{size:${mm}mm auto;margin:2mm}body{margin:0;font:12px/1.3 "Courier New",monospace}div{white-space:pre}</style></head><body>` +
-      B.map(x => `<div style="text-align:${x.c ? 'center' : 'left'};font-weight:${x.b ? 700 : 400}">${esc(x.t) || '&nbsp;'}</div>`).join('') + '</body></html>'); d.close()
+    const d = f.contentWindow!.document; d.open(); d.write(htmlSistem(B, lebar, judul)); d.close()
     setTimeout(() => { try { f.contentWindow!.focus(); f.contentWindow!.print(); ok() } catch (e) { gagal(e) } setTimeout(() => f.remove(), 4000) }, 200)
   })
 }
@@ -72,7 +94,7 @@ export async function cetak(s: Struk, p: Pref) {
     if (!adaAndroid()) throw new Error('RawBT hanya untuk Android. Pilih metode lain di Profile > Printer & struk.')
     location.href = rawbtUrl(escpos(R)); return
   }
-  return cetakSistem(B, p.lebar)
+  return cetakSistem(B, p.lebar, `Faktur ${s.nomor}`)
 }
-export const strukContoh = (p: Pref): Struk => ({ judul: p.judul, footer: p.footer, nomor: 'TES00001', waktu: new Date().toLocaleString('id-ID'), outlet: 'Warung Contoh', alamat: 'Jl. Contoh No. 1, Jakarta',
-  frontliner: 'Nama Sales', userId: '0000-XXXX01', items: [{ nama: 'PRODUK CONTOH 100ML', qty: 2, harga: 8000 }, { nama: 'PRODUK LAIN', qty: 1, harga: 3300 }], total: 19300 })
+export const strukContoh = (p: Pref): Struk => ({ judul: p.judul, footer: p.footer, nomor: 'TES00001', waktu: '27-10-2026 / 16:00', outlet: 'Warung Contoh', alamat: 'Jl. Contoh No. 1, Jakarta', kodePelanggan: '0000-00000000',
+  frontliner: 'Nama Sales', userId: '0000-XXXX01', items: [{ nama: 'PRODUK CONTOH 100ML', qty: 2, harga: 8000, satuan: 'Pcs' }, { nama: 'PRODUK LAIN', qty: 1, harga: 3300, satuan: 'Pcs' }], total: 19300 })

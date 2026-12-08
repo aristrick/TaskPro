@@ -6,7 +6,7 @@ export type Me = {
 export type Outlet = { id: number; name: string; address: string; lat: number | null; long: number | null; kode_md?: string; rayon?: number; status?: string; rayons?: number[]; [kolom: string]: unknown }   // rayons: rayon utama + rayon tambahan (outlet ganda); lebih dari satu = ganda
 export type Kunjungan = {
   id: string; outlet_id: number; checkin_at: string; project_id: string | null
-  outlets: { name: string; address: string; lat: number | null; long: number | null } | null
+  outlets: { name: string; address: string; code?: string | null; lat: number | null; long: number | null } | null
 }
 export type Produk = { id: string; product: string; brand?: string | null; price: number | string; active?: boolean }
 export type StokMap = Record<string, { dibawa: number; terjual: number }>
