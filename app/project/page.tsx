@@ -1,129 +1,127 @@
 'use client'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { SkelRows } from '../../components/Loaders'
 import TipBantuan from '../../components/ui/TipBantuan'
 import Shell from '../../components/Shell'
 import Icon from '../../components/Icon'
 import { supabase } from '../../lib/supabase'
 import { useDialog } from '../../components/Dialog'
-import { useUndo } from '../../components/UndoToast'
 import PageHead from '../../components/PageHead'
 import Empty from '../../components/Empty'
-import ProjectCard, { type Fl, type Prod, type Proj } from '../../components/project/ProjectCard'
+import ProjectRow, { type Fl, type Prod, type Proj } from '../../components/project/ProjectRow'
+import ProjectDialog, { type Awal, type Kirim } from '../../components/project/ProjectDialog'
 import { inisial } from '../../components/mds/AkunCard'
+import { biayaDariDb, totalBiaya, type BiayaDb } from '../../lib/project'
 
 type Cab = { id: string; kode: string; nama: string }
-type Fokus = { project_id: string; product_id: string }
-// Project = nama yang tampil di kolom "Project" pada Excel Kunjungan dan Selling. Satu frontliner hanya di satu project.
+type ProjC = Proj & { cabang_id: string }
+type Biaya = BiayaDb & { project_id: string; frontliner_id: string }
+type Buka = { proj: Proj | null; omzet: Record<string, number> | null }
+
+// Project = nama yang tampil di kolom "Project" pada Excel Kunjungan dan Selling. Satu SDM (frontliner) hanya di satu project.
+// Daftar hanya menampilkan nama project; seluruh keterangan (SDM, biaya, produk, fokus) ada di popup saat project diklik.
 function Project() {
-  const dlg = useDialog(), undo = useUndo()
+  const dlg = useDialog()
   const [cabang, setCabang] = useState<Cab[]>([])
   const [cid, setCid] = useState('')
-  const [projects, setProjects] = useState<(Proj & { cabang_id: string })[]>([])
-  const [fls, setFls] = useState<(Fl & { cabang_id: string })[]>([])
-  const [prods, setProds] = useState<Prod[]>([])
-  const [focus, setFocus] = useState<Fokus[]>([])
+  const [projects, setProjects] = useState<ProjC[]>([])
+  const [fls, setFls] = useState<Fl[]>([])
+  const [katalog, setKatalog] = useState<Prod[]>([])
+  const [focus, setFocus] = useState<{ project_id: string; product_id: string }[]>([])
+  const [pprod, setPprod] = useState<{ project_id: string; product_id: string }[]>([])
+  const [biaya, setBiaya] = useState<Biaya[]>([])
   const [ready, setReady] = useState(false)
-  const [name, setName] = useState('')
+  const [siap26, setSiap26] = useState(true)       // false bila migrasi 26 belum dijalankan
+  const [buka, setBuka] = useState<Buka | null>(null)
+  const [ok, setOk] = useState('')
   const [err, setErr] = useState('')
 
   async function load() {
-    const [{ data: p }, { data: f }, { data: pr }, { data: fo }] = await Promise.all([
+    const [{ data: p }, { data: f }, { data: pr }, { data: fo }, { data: pp, error: e26 }, { data: bi }] = await Promise.all([
       supabase.from('projects').select('id,name,cabang_id').order('name'),
       supabase.from('profiles').select('id,user_id,nama,cabang_id,project_id').eq('role', 'frontliner').order('user_id'),
-      supabase.from('products').select('id,product').eq('active', true).order('product'),
-      supabase.from('project_focus').select('project_id,product_id')])
-    setProjects(p || []); setFls(f || []); setProds(pr || []); setFocus(fo || []); setReady(true)
+      supabase.from('products').select('id,product,brand,price,active').order('product'),
+      supabase.from('project_focus').select('project_id,product_id'),
+      supabase.from('project_products').select('project_id,product_id'),
+      supabase.from('project_biaya').select('project_id,frontliner_id,gaji,uang_bensin,uang_makan,sewa_motor,insentif')])
+    setSiap26(!e26)
+    setProjects(p || []); setFls(f || []); setKatalog(pr || []); setFocus(fo || []); setPprod(pp || []); setBiaya(bi || []); setReady(true)
   }
   useEffect(() => {
     supabase.from('cabang').select('id,kode,nama').order('kode').then(({ data }) => { setCabang(data || []); if (data?.length) setCid(data[0].id) })
     load()
   }, [])
 
+  const cab = cabang.find(c => c.id === cid)
   const inCab = projects.filter(p => p.cabang_id === cid)
   const flCab = fls.filter(f => f.cabang_id === cid)
   const free = flCab.filter(f => !f.project_id)
-  const pname = (id: string) => projects.find(x => x.id === id)?.name
+  const produkLain = useMemo(() => { const m: Record<string, string[]> = {}; for (const x of pprod) (m[x.project_id] ||= []).push(x.product_id); return m }, [pprod])
+  const totalProject = (id: string) => biaya.filter(b => b.project_id === id).reduce((a, b) => a + totalBiaya(biayaDariDb(b)), 0)
 
-  async function buat() {
-    if (!name.trim()) return setErr('Nama project wajib diisi')
-    const { error } = await supabase.from('projects').insert({ cabang_id: cid, name: name.trim() })
-    setErr(error ? (error.code === '23505' ? 'Nama project ini sudah ada di cabang ini' : error.message) : '')
-    if (!error) { setName(''); load() }
+  // Popup terbuka setelah omzet per SDM dimuat (untuk cost ratio). Gagal memuat bukan alasan menahan popup.
+  async function bukaProject(p: Proj | null) {
+    setOk(''); setErr('')
+    let omzet: Record<string, number> | null = null
+    if (p) {
+      const { data, error } = await supabase.rpc('project_cost_ratio', { p_project: p.id })
+      if (!error) omzet = Object.fromEntries((data || []).map((x: { frontliner_id: string; omzet: number | string }) => [x.frontliner_id, Number(x.omzet) || 0]))
+    }
+    setBuka({ proj: p, omzet })
   }
-  async function ganti(p: Proj) {
-    const v = await dlg.form({ title: 'Ganti nama project', okText: 'Simpan', fields: [{ key: 'name', label: 'Nama project', value: p.name }] })
-    if (!v) return
-    if (!v.name.trim()) return void dlg.alert({ title: 'Nama kosong', message: 'Nama project wajib diisi.', tone: 'danger', icon: 'close' })
-    const { error } = await supabase.from('projects').update({ name: v.name.trim() }).eq('id', p.id)
-    if (error) await dlg.alert({ title: 'Gagal menyimpan', message: error.code === '23505' ? 'Nama project ini sudah ada di cabang ini.' : error.message, tone: 'danger', icon: 'close' })
-    load()
+  const awal = (p: Proj | null): Awal => !p ? { nama: '', sdm: [], produk: [], fokus: [] } : {
+    nama: p.name,
+    sdm: flCab.filter(f => f.project_id === p.id).map(f => ({ id: f.id, biaya: biayaDariDb(biaya.find(b => b.project_id === p.id && b.frontliner_id === f.id)) })),
+    produk: pprod.filter(x => x.project_id === p.id).map(x => x.product_id),
+    fokus: focus.filter(x => x.project_id === p.id).map(x => x.product_id) }
+
+  async function simpan(p: Proj | null, k: Kirim): Promise<string | null> {
+    const { error } = await supabase.rpc('project_simpan', { p_project: p?.id ?? null, p_cabang: cid, ...k })
+    if (error) return error.message
+    await load(); setBuka(null); setOk(p ? `Project "${k.p_name}" disimpan.` : `Project "${k.p_name}" dibuat.`)
+    return null
   }
   async function hapus(p: Proj) {
-    if (!(await dlg.confirm({ title: 'Hapus project?', tone: 'danger', okText: 'Hapus', message: <><b>{p.name}</b> akan dihapus dan semua anggotanya dilepas.</> }))) return
+    if (!(await dlg.confirm({ title: 'Hapus project?', tone: 'danger', okText: 'Hapus', message: <><b>{p.name}</b> akan dihapus, semua SDM dilepas, dan biaya SDM di project ini ikut terhapus.</> }))) return
     const { error } = await supabase.from('projects').delete().eq('id', p.id)
-    if (error) await dlg.alert({ title: 'Project tidak bisa dihapus', tone: 'danger', icon: 'close',
-      message: error.code === '23503' ? 'Project ini sudah tercatat pada data kunjungan. Ganti namanya saja agar riwayat tetap utuh.' : error.message })
-    load()
-  }
-  async function tambahFokus(pid: string, prod: string) {
-    const { error } = await supabase.from('project_focus').insert({ project_id: pid, product_id: prod })
-    setErr(error ? error.message : ''); load()
-  }
-  async function lepasFokus(pid: string, prod: string) { await supabase.from('project_focus').delete().eq('project_id', pid).eq('product_id', prod); load() }
-  async function salinFokus(from: string, to: string) {
-    const rows = focus.filter(x => x.project_id === from).map(x => ({ project_id: to, product_id: x.product_id }))
-    if (!rows.length) return void dlg.alert({ title: 'Tidak ada yang disalin', message: 'Project sumber belum punya produk fokus.', icon: 'info' })
-    const { error } = await supabase.from('project_focus').upsert(rows, { onConflict: 'project_id,product_id', ignoreDuplicates: true })
-    setErr(error ? error.message : ''); load()
-  }
-  async function anggota(fid: string, pid: string | null) {
-    const { error } = await supabase.rpc('project_set_member', { p_frontliner: fid, p_project: pid })
-    setErr(error ? error.message : ''); load(); return !error
-  }
-  // Aksi yang bisa dibalik memberi tombol Urungkan, bukan dialog konfirmasi.
-  async function pindahAnggota(fid: string, pid: string | null, dari: Proj) {
-    const f = fls.find(x => x.id === fid), sebelum: string | null = f?.project_id ?? null
-    if (!(await anggota(fid, pid))) return
-    undo.tampil(pid ? `${f?.nama} dimasukkan ke ${pname(pid)}.` : `${f?.nama} dikeluarkan dari ${dari?.name}.`, () => anggota(fid, sebelum))
-  }
-  async function lepasFokusUndo(p: Proj, prod: string) {
-    await lepasFokus(p.id, prod)
-    undo.tampil(`${prods.find(x => x.id === prod)?.product} dilepas dari fokus ${p.name}.`, () => tambahFokus(p.id, prod))
+    if (error) return void dlg.alert({ title: 'Project tidak bisa dihapus', tone: 'danger', icon: 'close',
+      message: error.code === '23503' ? 'Project ini sudah tercatat pada data kunjungan. Ganti namanya saja (buka project, ubah nama) agar riwayat tetap utuh.' : error.message })
+    setBuka(null); await load(); setOk(`Project "${p.name}" dihapus.`)
   }
 
   return (<>
-    <PageHead title="Project" desc="Kelompokkan frontliner ke dalam project dan tentukan produk fokusnya.">
+    <PageHead title="Project" desc="Buat project, tentukan SDM, biaya, dan produknya. Klik nama project untuk melihat semua keterangannya.">
       {cabang.length > 1 && <label className="fld-inline cabpick"><span className="label">Cabang</span>
         <select value={cid} onChange={e => setCid(e.target.value)}>{cabang.map(c => <option key={c.id} value={c.id}>{c.kode} {c.nama}</option>)}</select></label>}
+      <button onClick={() => bukaProject(null)} disabled={!cid || !siap26}><Icon name="plus" size={18} /> Buat project</button>
     </PageHead>
     <TipBantuan id="project" judul="Bagaimana project bekerja?"><ul>
         <li>Nama project dipakai untuk kolom <b>Project</b> pada Excel Kunjungan dan Selling.</li>
-        <li>Tiap project punya <b>produk fokus</b> sendiri, berlaku untuk semua frontliner di dalamnya. Satu frontliner hanya bisa di satu project.</li>
-        <li>Project dan fokus dicatat saat transaksi, jadi riwayat lama tidak berubah jika frontliner pindah project atau fokus diganti.</li>
+        <li>Satu SDM hanya bisa di <b>satu project</b>, dan hanya SDM dari cabang yang sama. Untuk memindahkan, keluarkan dulu dari project asalnya.</li>
+        <li>Tiap project punya <b>daftar produk sendiri</b> yang dipilih dari katalog MDM/RMDM. SDM hanya bisa menjual produk project-nya.</li>
+        <li><b>Gaji, uang bensin, uang makan, sewa motor, dan insentif</b> hanya terlihat oleh MDS, RMDM, dan MDM. Dari situ dihitung <b>cost ratio</b> (biaya dibagi omzet) per SDM.</li>
+        <li>Project dan fokus dicatat saat transaksi, jadi riwayat lama tidak berubah jika SDM pindah project atau fokus diganti.</li>
       </ul></TipBantuan>
 
-    <section className="card projnew" aria-label="Buat project baru">
-      <label className="fld" style={{ margin: 0 }}><span className="label">Project baru{cabang.length === 1 && cid ? ` · ${cabang[0].kode} ${cabang[0].nama}` : ''}</span>
-        <div className="projnewrow">
-          <input placeholder="mis. Taskforce Beverage Pulogadung Sep 2026" value={name} onChange={e => setName(e.target.value)} onKeyDown={e => e.key === 'Enter' && buat()} aria-invalid={!!err} />
-          <button onClick={buat}><Icon name="plus" size={18} /> Buat project</button></div></label>
-      {err && <p className="err" role="alert" style={{ margin: '8px 0 0', fontSize: 14 }}>{err}</p>}
-    </section>
+    {!siap26 && <section className="warnbox" role="alert"><h4><Icon name="alert" size={18} /> Database belum diperbarui</h4>
+      <p style={{ margin: 0 }}>Fitur produk dan biaya per project butuh <b>26_migration.sql</b>. Jalankan di Supabase &gt; SQL Editor, lalu muat ulang halaman ini.</p></section>}
+    {ok && <div className="notice ok" role="status"><Icon name="check" size={16} /> {ok}</div>}
+    {err && <p className="err" role="alert">{err}</p>}
 
     {!ready && <SkelRows n={3} />}
-    {ready && cid && inCab.length === 0 && <Empty icon="folder" title="Belum ada project di cabang ini">Buat project pertama di atas, lalu masukkan frontliner dan pilih produk fokusnya.</Empty>}
-    <div className="projlist">{inCab.map(p => {
-      const mem = flCab.filter(f => f.project_id === p.id), other = flCab.filter(f => f.project_id !== p.id)
-      const fo = focus.filter(x => x.project_id === p.id).map(x => x.product_id)
-      return <ProjectCard key={p.id} p={p} anggota={mem} lainnya={other} fokus={fo} prods={prods} sumber={inCab.filter(x => x.id !== p.id)} namaProject={pname}
-        onGanti={() => ganti(p)} onHapus={() => hapus(p)} onAnggota={(fid, pid) => pindahAnggota(fid, pid, p)} onTambahFokus={x => tambahFokus(p.id, x)} onLepasFokus={x => lepasFokusUndo(p, x)} onSalin={from => salinFokus(from, p.id)} />
-    })}</div>
+    {ready && cid && inCab.length === 0 && <Empty icon="folder" title="Belum ada project di cabang ini">Klik <b>Buat project</b>, isi nama, SDM, biaya, dan produknya, lalu konfirmasi.</Empty>}
+    {inCab.length > 0 && <ul className="projlist2" aria-label={`Project cabang ${cab?.kode || ''}`}>{inCab.map(p => <ProjectRow key={p.id} p={p}
+      sdm={flCab.filter(f => f.project_id === p.id).length} produk={(produkLain[p.id] || []).length} fokus={focus.filter(x => x.project_id === p.id).length}
+      totalBiaya={totalProject(p.id)} onBuka={() => bukaProject(p)} />)}</ul>}
+
     {cid && free.length > 0 && <section className="warnbox" aria-label="Frontliner belum masuk project">
       <h4><Icon name="alert" size={18} /> {free.length} frontliner belum masuk project</h4>
       <ul className="lrows">{free.map(f => <li className="lrow" key={f.id}><span className="lrow-ic" aria-hidden="true">{inisial(f.nama)}</span><span className="lrow-tx"><b>{f.nama}</b><small>{f.user_id}</small></span></li>)}</ul>
-      <p>Kolom Project di Excel untuk frontliner ini akan berisi nama default (TASKFORCE BEVERAGE + nama cabang). Masukkan lewat kartu project di atas.</p></section>}
-    {undo.node}
+      <p>Kolom Project di Excel untuk frontliner ini berisi nama default (TASKFORCE BEVERAGE + nama cabang), dan mereka masih bisa menjual semua produk aktif. Masukkan lewat Buat project atau buka detail project.</p></section>}
+
+    {buka && cab && <ProjectDialog key={buka.proj?.id || 'baru'} proj={buka.proj} kode={cab.kode} fls={fls} cabangId={cid} katalog={katalog} awal={awal(buka.proj)} omzet={buka.omzet}
+      lain={inCab.filter(x => x.id !== buka.proj?.id)} produkLain={produkLain}
+      onSimpan={k => simpan(buka.proj, k)} onHapus={buka.proj ? () => hapus(buka.proj!) : undefined} onTutup={() => setBuka(null)} />}
   </>)
 }
 export default function Page() { return <Shell roles={['mds', 'mdm', 'rmdm']}><Project /></Shell> }

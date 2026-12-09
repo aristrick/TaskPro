@@ -97,3 +97,13 @@ test('cetak aktif (bawaan): menu printer dan cetak ulang ada di Profile', async 
   await pasang(page, buatMock()); await page.goto('/m'); await page.getByRole('button', { name: 'Profile' }).click()
   await expect(page.getByText('Printer dan struk')).toBeVisible(); await expect(page.getByText('Cetak ulang struk terakhir')).toBeVisible()
 })
+
+test('produk di layar jual hanya yang dibawa project frontliner (migrasi 26), dan biaya tidak pernah tampil', async ({ page }) => {
+  const m = buatMock(); m.produkProject['proj-1'] = ['pr-1', 'pr-3']; await pasang(page, m)
+  await page.goto('/m'); await expect(page.getByText('Warung Sumber Rejeki')).toBeVisible()
+  await page.getByText('Warung Sumber Rejeki').click()
+  await page.getByRole('dialog', { name: 'Check-in di outlet ini?' }).getByRole('button', { name: 'Check-in', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Tambah BONTEH MATCHA' })).toBeVisible(); await expect(page.getByRole('button', { name: 'Tambah SAYANG LIQUID 20ML' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Tambah BONTEH TEH TARIK' })).toHaveCount(0)                       // tidak ada di daftar produk project ini
+  await expect(page.getByText(/Gaji|Uang bensin|Uang makan|Sewa motor|Insentif|Cost ratio/)).toHaveCount(0)
+})

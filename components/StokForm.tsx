@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { SkelRows } from './Loaders'
 import { supabase } from '../lib/supabase'
+import { produkProject } from '../lib/produk'
 import { useDialog } from './Dialog'
 import Icon from './Icon'
 import SwipeHandle from './ui/SwipeHandle'
@@ -18,11 +19,13 @@ export default function StokForm({ onClose, onSaved, focusIds }: { onClose: () =
   const [busy, setBusy] = useState(false); const [err, setErr] = useState(''); const [out, setOut] = useState(false); const [ready, setReady] = useState(false)
 
   async function load() {
-    const [{ data: p }, { data: s, error }] = await Promise.all([
-      supabase.from('products').select('*').eq('active', true).order('product'),
+    const { data: { session } } = await supabase.auth.getSession()
+    const { data: prof } = session ? await supabase.from('profiles').select('project_id').eq('id', session.user.id).maybeSingle() : { data: null }
+    const [p, { data: s, error }] = await Promise.all([
+      produkProject(prof?.project_id),                    // hanya produk project frontliner ini
       supabase.rpc('stok_hari_ini')])
     if (error) setErr('Fitur stok belum aktif di server (jalankan 09_migration.sql).')
-    setProducts((p || []).sort((a: any, b: any) => +focusIds.has(b.id) - +focusIds.has(a.id))); setSt(Object.fromEntries((s || []).map((x: any) => [x.product_id, { dibawa: x.dibawa, terjual: x.terjual }]))); setReady(true)
+    setProducts(p.sort((a: any, b: any) => +focusIds.has(b.id) - +focusIds.has(a.id))); setSt(Object.fromEntries((s || []).map((x: any) => [x.product_id, { dibawa: x.dibawa, terjual: x.terjual }]))); setReady(true)
   }
   useEffect(() => { load() }, [])
   const close = () => { setOut(true); setTimeout(onClose, 220) }

@@ -4,7 +4,7 @@ Satu sumber kebenaran agar tidak ragu mana yang perlu dijalankan.
 
 ## Aturan singkat
 
-- **Instalasi baru:** jalankan `database.sql`, lalu `16_migration.sql` sampai `24_migration.sql`. File `database.sql` **sudah memuat migrasi 03 sampai 15** (diperiksa otomatis terhadap isi tiap file migrasi), jadi 03 sampai 15 tidak perlu dijalankan lagi.
+- **Instalasi baru:** jalankan `database.sql`, lalu `16_migration.sql` sampai `26_migration.sql`. File `database.sql` **sudah memuat migrasi 03 sampai 15** (diperiksa otomatis terhadap isi tiap file migrasi), jadi 03 sampai 15 tidak perlu dijalankan lagi.
 - **Database yang sudah berjalan:** jalankan hanya migrasi yang belum terpasang, urut dari yang terkecil. Gunakan kolom "Cek terpasang" di bawah untuk memastikan; hasilnya `true` berarti sudah ada.
 - Semua migrasi aman dijalankan ulang dan hanya menambah (tidak menghapus atau mengubah data). Migrasi 16 tidak mengubah apa pun yang sudah ada.
 - `06b_ubah_data_lama.sql` bersifat **opsional** dan **mengubah data lama** (format kode outlet). Jalankan hanya jika memang ingin memigrasi kode outlet lama, setelah 06 dan sebelum menambah outlet baru.
@@ -36,6 +36,8 @@ Satu sumber kebenaran agar tidak ragu mana yang perlu dijalankan.
 | 22 | Tracking Go: Back Tracking, OTJ, Riwayat | tidak | `select to_regproc('public.backtrack_simpan') is not null;` |
 | 23 | Saklar cetak struk frontliner (khusus MDM) | tidak | `select exists(select 1 from settings where key='cetak_aktif');` |
 | 24 | Outlet ganda: satu outlet di beberapa rayon (Schedule dan HP) | tidak | `select to_regproc('public.outlet_rayon_tambah') is not null;` |
+| 25 | Nomor faktur berurutan per cabang | tidak | `select exists(select 1 from information_schema.columns where table_name='visits' and column_name='no_faktur');` |
+| 26 | Produk per project, biaya per SDM (cost ratio), katalog produk hanya MDM/RMDM, SDM satu project | tidak | `select to_regproc('public.project_simpan') is not null;` |
 
 ## Migrasi 16 (opsional, disarankan untuk frontliner di area sinyal lemah)
 
@@ -77,3 +79,14 @@ Menambah tabel `outlet_rayon_tambahan` serta fungsi `outlet_rayon_tambah` dan `o
 ## Migrasi 25 (nomor faktur berurutan)
 
 Menambah kolom `cabang.faktur_seq`, `cabang.faktur_prefix`, `cabang.faktur_seri` dan `visits.no_faktur` (unik), serta pemicu yang memberi nomor `101178799_0007602.1001` pada setiap kunjungan baru. Kunjungan lama diberi nomor berurutan menurut waktu check-in per cabang. Tidak mengubah penjualan. Tanpa migrasi ini aplikasi tetap berjalan dan struk memakai nomor cadangan dari ID kunjungan.
+
+## Migrasi 26 (produk per project, biaya per SDM, katalog hanya MDM/RMDM)
+
+Menambah tabel `project_products` (produk yang dibawa tiap project) dan `project_biaya` (gaji, uang bensin, uang makan, sewa motor, insentif per SDM per project), serta fungsi `project_simpan` dan `project_cost_ratio`. Mengganti `project_set_member`, `save_sales`, dan `stok_tambah`. Tidak menghapus data penjualan atau riwayat. Detail pemakaian: `docs/PROJECT.md`.
+
+- **Katalog produk hanya MDM dan RMDM.** Kebijakan tulis tabel `products` tidak lagi mengizinkan MDS. MDS hanya memilih produk dari katalog untuk project-nya, jadi nama produk sama di semua cabang.
+- **Produk per project.** Project yang sudah ada otomatis diberi semua produk aktif (perilaku lama tidak berubah) ditambah produk fokusnya; MDS lalu merapikan daftar per project. Produk fokus wajib bagian dari produk project (kunci asing), dan melepas produk dari project ikut melepas fokusnya. `save_sales` dan `stok_tambah` menolak produk di luar project frontliner. Frontliner yang belum masuk project tetap memakai semua produk aktif selama masa peralihan.
+- **Biaya per SDM bersifat rahasia.** Hanya MDM, RMDM, dan MDS (cabang wewenangnya) yang bisa membaca `project_biaya`. Frontliner, TL, dan Kormot tidak. Tabel ini tidak punya kebijakan tulis: perubahan hanya lewat `project_simpan` (satu transaksi, dicatat di Jejak Audit).
+- **SDM hanya di satu project.** `project_set_member` dan `project_simpan` menolak SDM yang sudah ada di project lain; keluarkan dulu dari project asalnya. SDM juga harus dari cabang yang sama dengan project. Mengeluarkan SDM menghapus biayanya di project itu.
+- **Cost ratio** = total biaya SDM dibagi omzet penjualan SDM itu pada kunjungan yang tercatat di project (`project_cost_ratio`, opsional dibatasi tanggal menurut zona waktu cabang).
+- **Tanpa migrasi 26:** HP frontliner tetap berjalan (memakai semua produk aktif). Halaman Project menampilkan petunjuk menjalankan migrasi dan tombol Buat project nonaktif.

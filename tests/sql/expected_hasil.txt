@@ -191,3 +191,29 @@ U4 tiga kunjungan baru dapat nomor urut berikutnya tanpa lompat: true
 U5 penghitung cabang sama dengan nomor terbesar: true
 U6 cabang baru: nomor pertama berawalan kodenya dan urutan 1: true
 U7 awalan dan seri khusus, urutan lanjut: true
+B2 harga P1 setelah MDS mencoba mengubah (harus tetap 1000): 1000
+B3 MDM menambah produk katalog: berhasil
+B4 project dibuat: anggota=2, produk=2, fokus=1, biaya=2
+B5 total biaya F1 (harus 6000): 6000
+B6 MDS cabang sendiri membaca biaya: 2
+B7 MDM membaca biaya: 2
+B8 MDS cabang lain membaca biaya (harus 0): 0
+B9 TL membaca biaya (harus 0): 0
+B10 frontliner membaca biaya (harus 0): 0
+B13 frontliner mengubah biaya langsung, baris berubah (harus 0): 0
+B13b MDS mengubah biaya langsung lewat tabel, baris berubah (harus 0; wajib lewat project_simpan): 0
+B13c biaya F1 tetap 6000: 6000
+B15 Proyek B tidak tersimpan setengah jalan (harus 0): 0
+B19 cabang 0400 punya project sendiri dengan produk berbeda: produk=P2
+B21b Proyek A utuh setelah penolakan (anggota 2, produk 2): 2, 2
+B22 frontliner melihat produk project-nya: P1,P3
+B25 penjualan produk project tersimpan: 3
+B26 omzet / biaya / ratio F1 (3000 / 6000 / 2.0000): 3000 / 6000 / 2.0000
+B27 ratio F2 tanpa penjualan kosong: kosong, biaya 2000
+B28 rentang tanggal kemarin tidak memuat penjualan hari ini (omzet 0): 0
+B30 setelah ubah: nama=Proyek A2, anggota=1, F2 project=kosong, biaya=1, produk=1, fokus=0
+B31 biaya F1 diperbarui (harus 9000): 9000
+B32 F2 kini bebas dan bisa dimasukkan ke project lain: true
+B33 riwayat penjualan tetap ada walau produknya dilepas dari project: 1
+B34 frontliner tanpa project tetap bisa membawa stok produk apa saja: 5
+B35 perubahan biaya tercatat di audit: true

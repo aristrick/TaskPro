@@ -1,13 +1,13 @@
 # TaskPro
 ## Instalasi baru
-1. Supabase → SQL Editor: jalankan `database.sql` (sudah memuat migrasi 01–15), lalu `16_migration.sql` sampai `25_migration.sql` (urut; 20 dan 21 untuk pembatalan check-in dan jam radius, 22 untuk Tracking Go, 23 saklar cetak struk, 24 outlet ganda antar rayon, 25 nomor faktur berurutan). Tabel lengkap dan cara mengecek versi: `docs/VERSI-DATABASE.md`.
+1. Supabase → SQL Editor: jalankan `database.sql` (sudah memuat migrasi 01–15), lalu `16_migration.sql` sampai `26_migration.sql` (urut; 20 dan 21 untuk pembatalan check-in dan jam radius, 22 untuk Tracking Go, 23 saklar cetak struk, 24 outlet ganda antar rayon, 25 nomor faktur berurutan, 26 produk dan biaya per project). Tabel lengkap dan cara mengecek versi: `docs/VERSI-DATABASE.md`.
 2. Authentication → Users → Add user `mdm01@taskpro.app` (Auto Confirm), lalu jalankan `seed_mdm.sql`.
 3. `.env.example` → `.env.local`, isi 3 nilai (Project Settings → API). Jangan di-commit.
 4. `npm install` → `npm run dev`. Login `MDM01`.
 ## Database yang sudah berjalan
 Jalankan hanya migrasi yang belum terpasang, urut dari yang terkecil. Cara mengeceknya ada di `docs/VERSI-DATABASE.md`. Catatan lama per migrasi: migrasi 14 (batas minimal check-out per frontliner): jalankan `14_migration.sql`. Migrasi 11 (produk fokus per project): jalankan `11_migration.sql`. Migrasi 10 (Project): jalankan `10_migration.sql`. Jalankan hanya migrasi yang belum: `06_migration.sql`, `07_migration.sql`, lalu **`08_migration.sql`** (MDS 1 cabang + sesi perangkat/logout paksa; jika ada MDS yang memegang >1 cabang, hanya cabang berkode terkecil yang dipertahankan) (Outlet ID 9 angka acak untuk semua outlet). Opsional `06b_ubah_data_lama.sql`: ubah kode outlet hasil import lama ke format baru.
 ## Urutan pemakaian
-MDM: Cabang → MDS & RMDM. MDS: Frontliner (TL/Kormot dulu, lalu Frontliner) → Outlet > Import DMP → Produk. Frontliner: buka di HP.
+MDM: Cabang → MDS & RMDM → Produk (katalog; hanya MDM/RMDM yang membuat nama produk). MDS: Frontliner (TL/Kormot dulu, lalu Frontliner) → Outlet > Import DMP → Project (isi SDM, biaya, dan produk project dari katalog). Frontliner: buka di HP.
 ## Deploy (GitHub + Vercel)
 1. Buat repo GitHub, push folder ini (`.env.local` sudah masuk .gitignore).
 2. vercel.com → Add New Project → pilih repo. Framework Next.js terdeteksi otomatis.
@@ -99,3 +99,11 @@ Logo dilacak dari berkas resmi `TaskPro_Logo.png` menjadi vektor (`lib/logo.ts`,
 
 ## Migrasi 24 (jalankan `24_migration.sql` sekali, setelah 19)
 **Outlet ganda antar rayon**: satu outlet bisa masuk ke beberapa rayon di Schedule (tombol *Outlet dari rayon lain*) dan di HP frontliner, dengan tanda Ganda dan warna per rayon. Satu outlet tetap satu baris sehingga riwayat penjualannya utuh. Lihat `docs/SCHEDULE.md`.
+
+## Project: produk dan biaya per SDM (jalankan `26_migration.sql` sekali)
+- **Katalog produk** (menu Produk) hanya bisa dibuat/diubah/dihapus oleh **MDM dan RMDM**, supaya nama produk sama di semua cabang. MDS hanya melihat katalog.
+- **Menu Project** menampilkan daftar nama project. Klik nama (atau **Buat project**) untuk membuka popup berisi nama project, SDM beserta **gaji, uang bensin, uang makan, sewa motor, insentif**, produk project (pilih dari katalog), dan produk fokus. Project baru selalu meminta konfirmasi sebelum dibuat.
+- Tiap project punya **daftar produk sendiri**, jadi tiap cabang bisa membawa produk berbeda. Frontliner hanya melihat dan menjual produk project-nya.
+- **Satu SDM satu project** dan hanya dari cabang yang sama; SDM yang sudah di project lain tidak muncul di daftar tambah.
+- **Biaya hanya terlihat oleh MDS, RMDM, dan MDM** (dijaga di database). Frontliner, TL, dan Kormot tidak bisa melihatnya. **Cost ratio** = biaya / omzet per SDM, tampil di popup project.
+- Penjelasan lengkap: `docs/PROJECT.md`.

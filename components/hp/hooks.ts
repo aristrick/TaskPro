@@ -2,6 +2,7 @@
 // Hook untuk layar frontliner (/m). Dipisah dari halaman agar tiap bagian punya satu tanggung jawab dan bisa dibaca sendiri.
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
+import { produkProject } from '../../lib/produk'
 import { startOfDay } from '../../lib/rekap'
 import { kirimSemua, muat, type Hasil } from '../../lib/outbox'
 import type { Kunjungan, Me, Outlet, Posisi, Produk, StokMap } from '../../lib/types'
@@ -166,7 +167,13 @@ export function useKonteks(me: Me | null, visit: Kunjungan | null, cadangan?: Sn
     if (!visit || !me) return
     if (cadangan) { setProducts(cadangan.products); setSiap(true); return }                    // mode offline: pakai salinan, tanpa menunggu jaringan
     setSiap(false)
-    supabase.from('products').select('*').eq('active', true).order('product').then(({ data, error }) => { setProducts(error ? [] : (data || []) as Produk[]); setSiap(true) })
+    // Produk mengikuti project: yang tercatat saat check-in (sama dengan yang dicek server saat menyimpan penjualan), atau project sekarang bila belum ada.
+    ;(async () => {
+      let pid = visit.project_id
+      if (!pid) { const { data } = await supabase.from('profiles').select('project_id').eq('id', me.id).maybeSingle(); pid = data?.project_id }
+      const daftar = await produkProject(pid)
+      setProducts(daftar); setSiap(true)
+    })()
     supabase.from('visits').select('sales(product_id,qty)').eq('outlet_id', visit.outlet_id).eq('frontliner_id', me.id).not('checkout_at', 'is', null)
       .order('checkin_at', { ascending: false }).limit(1).then(({ data }) => setLast(Object.fromEntries(((data?.[0] as { sales?: { product_id: string; qty: number }[] })?.sales || []).map(x => [x.product_id, x.qty]))))
   }, [visit?.id])   // eslint-disable-line react-hooks/exhaustive-deps

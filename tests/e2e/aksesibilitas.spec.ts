@@ -30,7 +30,7 @@ test.describe('admin (desktop)', () => {
   })
   test('formulir tambah akun dan kolom pencarian bertipe combobox', async ({ page }) => {
     await pasang(page, buatMock({ role: 'mdm' })); await page.goto('/frontliner'); await page.getByRole('button', { name: 'Tambah akun' }).click(); await periksa(page, 'formulir tambah akun')
-    await page.goto('/project'); await page.getByRole('combobox', { name: 'Tambah frontliner' }).click(); await expect(page.getByRole('listbox')).toBeVisible(); await periksa(page, 'combobox terbuka')
+    await page.goto('/project'); await page.getByRole('button', { name: 'Buat project' }).click(); await page.getByRole('combobox', { name: 'Tambah SDM' }).click(); await expect(page.getByRole('listbox')).toBeVisible(); await periksa(page, 'combobox terbuka di popup project')
   })
   test('import DMP: hasil pemeriksaan format yang salah, dan yang sesuai beserta tinjauannya', async ({ page }) => {
     await pasang(page, buatMock({ role: 'mdm' })); await page.goto('/import'); await page.getByLabel('Cabang tujuan impor').selectOption({ label: '0300 Pulogadung' })

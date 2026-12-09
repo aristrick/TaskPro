@@ -10,6 +10,7 @@ select id as pf from projects where name='PF' \gset
 
 set role authenticated; select set_config('request.jwt.claim.sub','22222222-2222-2222-2222-222222222222',false) \gset
 select project_set_member('44444444-4444-4444-4444-444444444444', :'pf');
+insert into project_products(project_id,product_id) values (:'pf','aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'),(:'pf','bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb');   -- migrasi 26: fokus harus bagian dari produk project
 insert into project_focus values (:'pf','aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa');
 select 'F1 MDS menetapkan P1 sebagai fokus project PF: berhasil';
 select set_config('request.jwt.claim.sub','44444444-4444-4444-4444-444444444444',false) \gset
