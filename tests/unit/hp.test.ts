@@ -30,7 +30,7 @@ test('Rekap: kondisi memuat dan kosong', () => {
 
 test('Profile: nama, User ID, ringkasan stok, dan tombol LOG OUT', () => {
   const html = renderToStaticMarkup(h(ProfileTab, { nama: 'AMIRUDDIN', userId: '0300-TMTB01', stokSum: { n: 2, pcs: 30, sisa: 12 }, rayonHariIni: 'R03', kunjunganHariIni: 4, penjualanHariIni: 125000, onStok: () => {}, onLogout: () => {}, onPrinter: () => {}, onReprint: () => {}, printerInfo: 'RawBT · 58 mm', strukInfo: 'Wr Sambel · 05/10/2026 09.12' }))
-  assert.match(html, /AMIRUDDIN/); assert.match(html, /0300-TMTB01/); assert.match(html, /2 produk · 30 pcs \(sisa 12\)/); assert.match(html, /Log out/); assert.match(html, />AM</); assert.match(html, /Hari ini/); assert.match(html, /R03/); assert.match(html, /Rp 125\.000/)
+  assert.match(html, /AMIRUDDIN/); assert.match(html, /0300-TMTB01/); assert.match(html, /2 produk · 30 pcs \(sisa 12\)/); assert.match(html, /Log out/); assert.match(html, />A</); assert.match(html, /Hari ini/); assert.match(html, /R03/); assert.match(html, /Rp 125\.000/)
   assert.match(html, /Printer dan struk/); assert.match(html, /RawBT · 58 mm/); assert.match(html, /Cetak ulang struk terakhir/); assert.match(html, /Wr Sambel/)
   assert.match(renderToStaticMarkup(h(ProfileTab, { nama: 'X', userId: 'Y', stokSum: { n: 0, pcs: 0, sisa: 0 }, rayonHariIni: null, kunjunganHariIni: 0, penjualanHariIni: null, onStok: () => {}, onLogout: () => {}, onPrinter: () => {}, onReprint: () => {}, printerInfo: '', strukInfo: null })), /Belum ada stok hari ini/)
   assert.match(renderToStaticMarkup(h(ProfileTab, { nama: 'X', userId: 'Y', stokSum: { n: 0, pcs: 0, sisa: 0 }, rayonHariIni: null, kunjunganHariIni: 0, penjualanHariIni: null, onStok: () => {}, onLogout: () => {}, onPrinter: () => {}, onReprint: () => {}, printerInfo: '', strukInfo: null })), /Belum ada struk/)
@@ -40,4 +40,9 @@ test('jarak: 0,01 derajat bujur di lintang -6,2 sekitar 1,1 km', () => {
   const m = meters(-6.2, 106.8, -6.2, 106.81)
   assert.ok(m > 1090 && m < 1120, String(m)); assert.equal(meters(-6.2, 106.8, -6.2, 106.8), 0)
   assert.equal(fmt(850), '850 m'); assert.equal(fmt(2400), '2.4 km')
+})
+
+test('Profile: inisial avatar = huruf pertama dua kata pertama nama', () => {
+  const av = (nama: string) => renderToStaticMarkup(h(ProfileTab, { nama, userId: 'X', stokSum: { n: 0, pcs: 0, sisa: 0 }, rayonHariIni: '', kunjunganHariIni: 0, penjualanHariIni: 0, onStok: () => {}, onLogout: () => {}, onPrinter: () => {}, onReprint: () => {}, printerInfo: '', strukInfo: '' })).match(/avatar-i lg"[^>]*>([^<]*)</)?.[1]
+  assert.equal(av('Budi Santoso Wijaya'), 'BS'); assert.equal(av('AMIRUDDIN'), 'A'); assert.equal(av(''), '?')
 })

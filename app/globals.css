@@ -1,5 +1,8 @@
 /* Design tokens: navy sebagai warna utama, skala jarak 4/8 px, kontras teks >= 4.5:1 (WCAG AA) */
 :root{
+  /* Warna bermakna: hijau = sudah dikunjungi, biru = outlet ganda (rayon lain), kuning = rayon yang sedang dipakai. Jangan dipakai untuk arti lain. */
+  --ganda-bg:#EEF3FD; --ganda-bg-2:#DFE8FB; --ganda-line:#C5D3F3; --ganda-fg:#2F5BC4; --dipakai:#E8890C;
+
   --navy:#12274D; --navy-700:#1C3868; --navy-100:#E9EDF6; --bg:#F6F7FA; --surface:#fff;
   --text:#141B2D; --muted:#5B6579; --line:#DDE3EF;
   --ok:#137A4B; --ok-bg:#E3F5EC; --danger:#B3261E; --danger-bg:#FCE9E7; --focus:#3D6FE0;
@@ -1028,9 +1031,9 @@ h1,h2,h3{text-wrap:balance}
 .rpgrid button.rp:active:not(:disabled){transform:scale(.97)}
 .rpgrid button.rp:disabled{background:var(--teal-100);border-color:transparent;color:var(--teal-700);opacity:1;cursor:default}
 .rpgrid button.rp:disabled small{color:var(--teal-700)}
-.rpgrid button.rp.dipakai::after{content:"";position:absolute;top:9px;right:9px;width:8px;height:8px;border-radius:50%;background:#E8890C}
+.rpgrid button.rp.dipakai::after{content:"";position:absolute;top:9px;right:9px;width:8px;height:8px;border-radius:50%;background:var(--dipakai)}
 .rpnote{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px;line-height:1.4;margin:14px 0 16px}
-.rpdot{flex:none;width:8px;height:8px;border-radius:50%;background:#E8890C}
+.rpdot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--dipakai)}
 @media (max-width:480px){.rpgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
 /* ===== v30: jam berlaku aturan radius (halaman Aturan & Sistem) ===== */
@@ -1272,20 +1275,20 @@ h1,h2,h3{text-wrap:balance}
 .sc-rtags,.rtags{display:inline-flex;flex-wrap:wrap;gap:4px;align-items:center}
 
 /* Ubin hari: jumlah outlet ganda */
-.sc-tile-g{display:inline-block;font-size:12px;font-weight:700;color:#2F5BC4;background:#E3EBFB;border-radius:6px;padding:1px 8px}
+.sc-tile-g{display:inline-block;font-size:12px;font-weight:700;color:var(--ganda-fg);background:var(--ganda-bg-2);border-radius:6px;padding:1px 8px}
 .sc-tile.sel .sc-tile-g{background:#fff}
 
 /* Rincian hari: alat (cari, saring, tambah) */
 .sc-tools{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;justify-content:flex-end;flex:1 1 360px}
 .sc-tools .sc-q{flex:1 1 260px;max-width:380px}
-.sc-gdn{color:#2F5BC4}
+.sc-gdn{color:var(--ganda-fg)}
 .sc-seg{display:inline-flex;padding:3px;gap:2px;background:#F1F4FA;border:1px solid var(--line);border-radius:12px}
 .sc-seg button{min-height:38px;padding:4px 14px;border-radius:9px;background:transparent;color:var(--muted);font-size:14px;box-shadow:none}
 .sc-seg button:hover:not(:disabled){background:#fff;color:var(--navy)}
 .sc-seg button[aria-pressed="true"],.sc-seg button[aria-pressed="true"]:hover:not(:disabled){background:var(--navy);color:#fff}
 .sc-addout{display:inline-flex;align-items:center;gap:6px;min-height:44px;background:#fff}
 .sc-legend{margin:0 0 12px;padding:8px 12px;border-radius:10px;background:var(--navy-100);border:1px solid #CBD6EE;color:var(--navy);font-size:13.5px}
-.sc-gd{display:inline-block;padding:1px 8px;border-radius:6px;background:#2F5BC4;color:#fff;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+.sc-gd{display:inline-block;padding:1px 8px;border-radius:6px;background:var(--ganda-fg);color:#fff;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
 
 /* Tabel outlet (menggantikan kisi tiga kolom) */
 .sc-tblwrap{margin:0 -4px}
@@ -1294,7 +1297,7 @@ h1,h2,h3{text-wrap:balance}
 .sc-tbl td{padding:12px;border-bottom:1px solid var(--line);vertical-align:top}
 .sc-tbl tbody tr:hover{background:#F7F9FD}
 .sc-tbl tbody tr:last-child td{border-bottom:0}
-.sc-tbl tr.gd{background:#EEF3FD} .sc-tbl tr.gd:hover{background:#DFE8FB}   /* outlet ganda: latar biru muda, sama dengan kartu di HP */
+.sc-tbl tr.gd{background:var(--ganda-bg)} .sc-tbl tr.gd:hover{background:var(--ganda-bg-2)}   /* outlet ganda: latar biru muda, sama dengan kartu di HP */
 .sc-tbl .no{width:48px;text-align:right;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
 .sc-tbl .nm{min-width:240px;width:100%}
 .sc-tbl .nm-t{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px}
@@ -1339,10 +1342,10 @@ h1,h2,h3{text-wrap:balance}
 .lain-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:calc(100% - 40px);margin:0 20px 8px;min-height:48px;border:1.5px dashed #7DBFBA;border-radius:14px;background:#fff;color:var(--teal-700);font-weight:700;font-size:15px;box-shadow:none}
 .lain-btn:hover:not(:disabled){background:var(--teal-100);border-color:var(--teal-700)}
 /* Outlet ganda: kartu berlatar biru muda (keluarga navy tema) dengan garis tipis di sekeliling. Sengaja bukan hijau (= sudah dikunjungi), merah, atau kuning. */
-.item.ganda,.phone .item.ganda{background:#EEF3FD;box-shadow:inset 0 0 0 1px #C5D3F3}
-.item.ganda:active,.phone .item.ganda:active{background:#DFE8FB}
+.item.ganda,.phone .item.ganda{background:var(--ganda-bg);box-shadow:inset 0 0 0 1px var(--ganda-line)}
+.item.ganda:active,.phone .item.ganda:active{background:var(--ganda-bg-2)}
 .ganda-tags{margin-top:6px}
-.ganda-lbl{display:inline-block;padding:1px 8px;border-radius:6px;background:#2F5BC4;color:#fff;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.ganda-lbl{display:inline-block;padding:1px 8px;border-radius:6px;background:var(--ganda-fg);color:#fff;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
 .ci-ganda{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 10px;font-size:14px}
 
 /* Sheet "Outlet dari rayon lain" (HP): judul + X dan kontrol tetap di atas, hanya daftar yang menggulir */

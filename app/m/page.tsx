@@ -150,7 +150,7 @@ export default function Frontliner() {
       if (!error && data) return setRk(data)
       try { setRk(rekap(await fetchAll((a, b) => supabase.from('visits').select(VSEL).eq('frontliner_id', me.id).gte('checkin_at', startOfDay(tz, 35)).order('checkin_at').range(a, b)))) } catch { setRk({}) }
     })
-  }, [tab, me, tz])   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [tab, me, tz])    
 
   // ---- Check-in dan check-out ----
   // Frontliner yang dikecualikan MDM boleh tanpa GPS: posisi kosong dan server tidak menerapkan batas 50 m
@@ -171,8 +171,6 @@ export default function Frontliner() {
   async function mulaiCheckin(r: Outlet) {
     if (!me) return
     setKonfirmasi(null)
-    const jarak = r.lat != null && r.long != null && pos ? meters(pos.lat, pos.lng, r.lat, r.long) : null
-    const dekat = jarak != null && jarak <= 50
     setBusy(true); setBusyId(r.id); setErr('')
     try {
       if (muat().length) {   // kunjungan sebelumnya masih mengantre: kirim dulu, karena server hanya mengizinkan satu kunjungan berjalan
@@ -180,6 +178,9 @@ export default function Frontliner() {
         if (muat().length) throw new Error('Masih ada kunjungan yang menunggu dikirim. Check-in baru bisa setelah terkirim. Pastikan ada sinyal, lalu coba lagi.')
       }
       const p = await geo(); if (p) setPos({ lat: p.coords.latitude, lng: p.coords.longitude })
+      // "Dekat" dinilai dari posisi segar barusan (bukan posisi saat halaman dibuka, yang bisa sudah jauh tertinggal); tanpa posisi segar, pakai yang terakhir
+      const ref = p ? { lat: p.coords.latitude, lng: p.coords.longitude } : pos
+      const dekat = ref != null && r.lat != null && r.long != null && meters(ref.lat, ref.lng, r.lat, r.long) <= 50
       const { data: vid, error } = await supabase.rpc('checkin', { p_outlet: r.id, ...payload(p) }); if (error) throw error
       setQty({}); await loadVisit(me.id, 'fwd'); buzz()
       if (dekat && typeof vid === 'string') say(`Check-in di ${r.name}`, { label: 'Batalkan', fn: () => batalCheckin(vid) })

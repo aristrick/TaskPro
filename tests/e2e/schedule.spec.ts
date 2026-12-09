@@ -168,11 +168,13 @@ test.describe('Outlet ganda antar rayon', () => {
       const sheet = page.getByRole('dialog', { name: 'Outlet dari rayon lain' })
       await expect(sheet).toBeVisible()
       await expect(sheet.getByRole('button', { name: 'Tutup' })).toBeVisible()
+      await sheet.getByRole('button', { name: 'Pilih rayon asal' }).click()      // pilihan rayon asal ada di balik tombol filter "Rayon"
       const chips = sheet.getByRole('group', { name: 'Ambil dari rayon' })
       await expect(chips.getByRole('button', { name: /^R02, 1 outlet/ })).toBeVisible()      // rayon asal beserta jumlah outletnya
-      await chips.getByRole('button', { name: /^R02, 1 outlet/ }).click()
+      // Kios Mawar (R02) sudah ditambahkan ke R01 oleh admin, jadi tidak lagi jadi calon; ia ada di tab "Sudah ditambahkan" dan hanya admin yang bisa melepasnya
+      await sheet.getByRole('tab', { name: /Sudah ditambahkan/ }).click()
       await expect(sheet.getByText('Kios Mawar')).toBeVisible(); await expect(sheet.getByText('Toko Berkah Jaya')).toHaveCount(0)
-      await sheet.getByRole('button', { name: 'Tambah Kios Mawar ke R01' }).click().catch(() => {})
+      await expect(sheet.getByText('Dari admin')).toBeVisible(); await expect(sheet.getByRole('button', { name: /^Lepas / })).toHaveCount(0)
       await sheet.getByRole('button', { name: 'Tutup' }).click()
       await expect(sheet).toHaveCount(0)
     })

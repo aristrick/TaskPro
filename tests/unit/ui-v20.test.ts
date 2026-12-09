@@ -28,7 +28,7 @@ test('ringkas alamat: buang provinsi, kota, dan kode pos; maksimal dua bagian', 
 })
 
 test('komponen bersama: chip status, menu aksi, dan pintasan tanggal', () => {
-  assert.match(renderToStaticMarkup(h(StatusChip, { tone: 'on' }, 'Aktif')), /schip on/)
+  assert.match(renderToStaticMarkup(h(StatusChip, { tone: 'on', children: 'Aktif' })), /schip on/)
   const m = renderToStaticMarkup(h(MenuAksi, { label: 'Aksi untuk X', items: [{ label: 'Hapus', onClick: () => {}, danger: true }] }))
   assert.match(m, /aria-label="Aksi untuk X"/); assert.match(m, /aria-haspopup="menu"/); assert.doesNotMatch(m, /Hapus/)   // isi menu baru muncul saat dibuka
   const p = renderToStaticMarkup(h(PintasanTanggal, { dari: '2026-11-12', onPilih: () => {} }))
