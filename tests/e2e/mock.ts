@@ -40,8 +40,8 @@ export function buatMock(opsi: { role?: string } = {}) {
     ganda: [] as { outlet_id: number; rayon: number; created_by: string | null }[], tanpaGanda: false,   // outlet ganda (migrasi 24); tanpaGanda = migrasi belum dijalankan
     jadwal: [] as { id: string; frontliner_id: string; minggu: number; hari: number; rayon: number }[], posisi: { minggu: 2, hari: 3 }, awalSiklus: null as string | null, kunciJadwal: false,
     produkProject: { 'proj-1': ['pr-1', 'pr-2', 'pr-3'] } as Record<string, string[]>, fokusLain: {} as Record<string, string[]>,   // produk per project (migrasi 26); fokus proj-1 ada di `fokus`
-    biaya: [{ project_id: 'proj-1', frontliner_id: 'u-fl-1', gaji: 3000000, uang_bensin: 500000, uang_makan: 300000, sewa_motor: 200000, insentif: 0 }] as Record<string, unknown>[],
-    omzet: { 'u-fl-1': 20000000 } as Record<string, number>, tanpaMigrasi26: false,
+    biayaProject: [{ project_id: 'proj-1', periode: '2026-12-01', hari_kerja: 26, gaji: 3000000, uang_bensin: 20000, uang_makan: 30000, sewa_motor: 200000, insentif: 0 }] as Record<string, unknown>[],   // biaya per project (migrasi 27)
+    omzet: { 'u-fl-1': 20000000 } as Record<string, number>, tanpaMigrasi26: false, tanpaMigrasi27: false,
     rpc: [] as { fn: string; args: any }[], stokDibawa: 50, cetakAktif: true, tolakSaveSales: '' as string, tanpaFungsiTertunda: false,
     aktif: () => s.kunjungan.find(v => !v.checkout_at) || null,
     panggilan: (fn: string) => s.rpc.filter(x => x.fn === fn),
@@ -96,18 +96,22 @@ function rpc(m: Mock, fn: string, a: any, route: Route) {
       if (!vv.sales.length) return galat(route, 'Kunjungan ini tidak punya penjualan.')
       vv.sales = []; vv.effective = false; return json(route, null)
     }
-    case 'project_cost_ratio': {
-      if (m.tanpaMigrasi26) return json(route, { code: 'PGRST202', message: 'Could not find the function public.project_cost_ratio in the schema cache', details: null, hint: null }, 404)
-      return json(route, m.biaya.filter(b => b.project_id === a.p_project).map(b => { const om = m.omzet[b.frontliner_id as string] || 0, tot = ['gaji', 'uang_bensin', 'uang_makan', 'sewa_motor', 'insentif'].reduce((x, k) => x + Number(b[k] || 0), 0); return { frontliner_id: b.frontliner_id, omzet: om, total_biaya: tot, cost_ratio: om > 0 ? tot / om : null } }))
+    case 'project_cost_ratio_bulan': {
+      if (m.tanpaMigrasi27) return json(route, { code: 'PGRST202', message: 'Could not find the function public.project_cost_ratio_bulan in the schema cache', details: null, hint: null }, 404)
+      const b = m.biayaProject.find(x => x.project_id === a.p_project), anggota = m.frontliners.filter(f => f.project_id === a.p_project), n = anggota.length, num = (k: string) => Number(b?.[k] || 0)
+      const per = b && n ? (n * (num('gaji') + num('sewa_motor')) + n * num('hari_kerja') * (num('uang_bensin') + num('uang_makan')) + num('insentif')) / n : 0
+      return json(route, anggota.map(f => { const om = m.omzet[f.id] || 0; return { frontliner_id: f.id, omzet: om, total_biaya: per, cost_ratio: om > 0 ? per / om : null } }))
     }
     case 'project_simpan': {
-      const sdm = (a.p_sdm || []) as Record<string, number | string>[], pid: string = a.p_project || 'proj-baru'
+      const sdm = ((a.p_sdm || []) as string[]).map(id => ({ id })), pid: string = a.p_project || 'proj-baru'
       if (!String(a.p_name || '').trim()) return galat(route, 'Nama project wajib diisi.')
       if (m.projects.some(x => x.id !== pid && x.name === a.p_name)) return galat(route, 'Nama project ini sudah ada di cabang ini.')
+      if (m.tanpaMigrasi27) return json(route, { code: 'PGRST202', message: 'Could not find the function public.project_simpan in the schema cache', details: null, hint: null }, 404)
+      if (a.p_biaya && (Number(a.p_biaya.hari_kerja) < 0 || Number(a.p_biaya.hari_kerja) > 31)) return galat(route, 'Hari kerja harus antara 0 dan 31.')
       for (const x of sdm) { const f = m.frontliners.find(y => y.id === x.id); if (f?.project_id && f.project_id !== pid) return galat(route, `${f.nama} sudah ada di project "${m.projects.find(y => y.id === f.project_id)?.name}". Keluarkan dulu dari project tersebut.`) }
       const ada = m.projects.find(x => x.id === pid); if (ada) ada.name = a.p_name; else m.projects.push({ id: pid, name: a.p_name, cabang_id: 'cab-1' })
       for (const f of m.frontliners) { if (f.project_id === pid && !sdm.some(x => x.id === f.id)) f.project_id = null; if (sdm.some(x => x.id === f.id)) f.project_id = pid }
-      m.biaya = m.biaya.filter(b => b.project_id !== pid).concat(sdm.map(x => ({ project_id: pid, frontliner_id: x.id, gaji: x.gaji || 0, uang_bensin: x.uang_bensin || 0, uang_makan: x.uang_makan || 0, sewa_motor: x.sewa_motor || 0, insentif: x.insentif || 0 })))
+      if (a.p_biaya) m.biayaProject = m.biayaProject.filter(b => b.project_id !== pid).concat([{ project_id: pid, periode: `${a.p_biaya.periode}-01`.slice(0, 10), hari_kerja: a.p_biaya.hari_kerja, gaji: a.p_biaya.gaji, uang_bensin: a.p_biaya.uang_bensin, uang_makan: a.p_biaya.uang_makan, sewa_motor: a.p_biaya.sewa_motor, insentif: a.p_biaya.insentif }])
       m.produkProject[pid] = a.p_produk; if (pid === 'proj-1') m.fokus = a.p_fokus; else m.fokusLain[pid] = a.p_fokus
       return json(route, pid)
     }
@@ -170,7 +174,7 @@ function tabel(m: Mock, nama: string, u: URL) {
       const pf = (u.searchParams.get('project_id') || '').replace('eq.', '')
       return Object.entries(m.produkProject).filter(([pid]) => !pf || pid === pf).flatMap(([project_id, ids]) => ids.map(product_id => ({ project_id, product_id, products: m.produk.find(x => x.id === product_id) })))
     }
-    case 'project_biaya': return m.tanpaMigrasi26 ? { code: '42P01', message: 'relation "public.project_biaya" does not exist' } : m.biaya
+    case 'project_biaya_bulanan': return m.tanpaMigrasi26 || m.tanpaMigrasi27 ? { code: '42P01', message: 'relation "public.project_biaya_bulanan" does not exist' } : m.biayaProject
     case 'cabang': return [{ id: 'cab-1', kode: '0300', nama: 'Pulogadung', tz: 'Asia/Jakarta', schedule_start: m.awalSiklus }]
     case 'settings': { const k = u.searchParams.get('key'); return k === 'eq.stok_enforced' ? [{ value: true }] : k === 'eq.cetak_aktif' ? [{ value: m.cetakAktif }] : [] }
     case 'visits': {

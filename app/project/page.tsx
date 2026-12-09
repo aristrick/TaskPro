@@ -11,11 +11,11 @@ import Empty from '../../components/Empty'
 import ProjectRow, { type Fl, type Prod, type Proj } from '../../components/project/ProjectRow'
 import ProjectDialog, { type Awal, type Kirim } from '../../components/project/ProjectDialog'
 import { inisial } from '../../components/mds/AkunCard'
-import { biayaDariDb, totalBiaya, type BiayaDb } from '../../lib/project'
+import { biayaDariDb, periodeIni, totalBiayaProject, type BiayaDb } from '../../lib/project'
 
 type Cab = { id: string; kode: string; nama: string }
 type ProjC = Proj & { cabang_id: string }
-type Biaya = BiayaDb & { project_id: string; frontliner_id: string }
+type Biaya = BiayaDb & { project_id: string }
 type Buka = { proj: Proj | null; omzet: Record<string, number> | null }
 
 // Project = nama yang tampil di kolom "Project" pada Excel Kunjungan dan Selling. Satu SDM (frontliner) hanya di satu project.
@@ -31,20 +31,20 @@ function Project() {
   const [pprod, setPprod] = useState<{ project_id: string; product_id: string }[]>([])
   const [biaya, setBiaya] = useState<Biaya[]>([])
   const [ready, setReady] = useState(false)
-  const [siap26, setSiap26] = useState(true)       // false bila migrasi 26 belum dijalankan
+  const [siap, setSiap] = useState(true)           // false bila migrasi 26 atau 27 belum dijalankan
   const [buka, setBuka] = useState<Buka | null>(null)
   const [ok, setOk] = useState('')
   const [err, setErr] = useState('')
 
   async function load() {
-    const [{ data: p }, { data: f }, { data: pr }, { data: fo }, { data: pp, error: e26 }, { data: bi }] = await Promise.all([
+    const [{ data: p }, { data: f }, { data: pr }, { data: fo }, { data: pp, error: e26 }, { data: bi, error: e27 }] = await Promise.all([
       supabase.from('projects').select('id,name,cabang_id').order('name'),
       supabase.from('profiles').select('id,user_id,nama,cabang_id,project_id').eq('role', 'frontliner').order('user_id'),
       supabase.from('products').select('id,product,brand,price,active').order('product'),
       supabase.from('project_focus').select('project_id,product_id'),
       supabase.from('project_products').select('project_id,product_id'),
-      supabase.from('project_biaya').select('project_id,frontliner_id,gaji,uang_bensin,uang_makan,sewa_motor,insentif')])
-    setSiap26(!e26)
+      supabase.from('project_biaya_bulanan').select('project_id,periode,hari_kerja,gaji,uang_bensin,uang_makan,sewa_motor,insentif')])
+    setSiap(!e26 && !e27)
     setProjects(p || []); setFls(f || []); setKatalog(pr || []); setFocus(fo || []); setPprod(pp || []); setBiaya(bi || []); setReady(true)
   }
   useEffect(() => {
@@ -57,23 +57,24 @@ function Project() {
   const flCab = fls.filter(f => f.cabang_id === cid)
   const free = flCab.filter(f => !f.project_id)
   const produkLain = useMemo(() => { const m: Record<string, string[]> = {}; for (const x of pprod) (m[x.project_id] ||= []).push(x.product_id); return m }, [pprod])
-  const totalProject = (id: string) => biaya.filter(b => b.project_id === id).reduce((a, b) => a + totalBiaya(biayaDariDb(b)), 0)
+  const totalProject = (id: string) => totalBiayaProject(biaya.find(b => b.project_id === id), flCab.filter(f => f.project_id === id).length)
 
   // Popup terbuka setelah omzet per SDM dimuat (untuk cost ratio). Gagal memuat bukan alasan menahan popup.
   async function bukaProject(p: Proj | null) {
     setOk(''); setErr('')
     let omzet: Record<string, number> | null = null
     if (p) {
-      const { data, error } = await supabase.rpc('project_cost_ratio', { p_project: p.id })
+      const { data, error } = await supabase.rpc('project_cost_ratio_bulan', { p_project: p.id })
       if (!error) omzet = Object.fromEntries((data || []).map((x: { frontliner_id: string; omzet: number | string }) => [x.frontliner_id, Number(x.omzet) || 0]))
     }
     setBuka({ proj: p, omzet })
   }
-  const awal = (p: Proj | null): Awal => !p ? { nama: '', sdm: [], produk: [], fokus: [] } : {
-    nama: p.name,
-    sdm: flCab.filter(f => f.project_id === p.id).map(f => ({ id: f.id, biaya: biayaDariDb(biaya.find(b => b.project_id === p.id && b.frontliner_id === f.id)) })),
-    produk: pprod.filter(x => x.project_id === p.id).map(x => x.product_id),
-    fokus: focus.filter(x => x.project_id === p.id).map(x => x.product_id) }
+  const awal = (p: Proj | null): Awal => {
+    const bp = p ? biaya.find(b => b.project_id === p.id) : undefined
+    return { nama: p?.name || '', sdm: p ? flCab.filter(f => f.project_id === p.id).map(f => f.id) : [],
+      produk: p ? pprod.filter(x => x.project_id === p.id).map(x => x.product_id) : [], fokus: p ? focus.filter(x => x.project_id === p.id).map(x => x.product_id) : [],
+      periode: bp?.periode ? String(bp.periode).slice(0, 7) : periodeIni(), hari: bp && bp.hari_kerja != null ? String(bp.hari_kerja) : '', biaya: biayaDariDb(bp) }
+  }
 
   async function simpan(p: Proj | null, k: Kirim): Promise<string | null> {
     const { error } = await supabase.rpc('project_simpan', { p_project: p?.id ?? null, p_cabang: cid, ...k })
@@ -93,18 +94,18 @@ function Project() {
     <PageHead title="Project" desc="Buat project, tentukan SDM, biaya, dan produknya. Klik nama project untuk melihat semua keterangannya.">
       {cabang.length > 1 && <label className="fld-inline cabpick"><span className="label">Cabang</span>
         <select value={cid} onChange={e => setCid(e.target.value)}>{cabang.map(c => <option key={c.id} value={c.id}>{c.kode} {c.nama}</option>)}</select></label>}
-      <button onClick={() => bukaProject(null)} disabled={!cid || !siap26}><Icon name="plus" size={18} /> Buat project</button>
+      <button onClick={() => bukaProject(null)} disabled={!cid || !siap}><Icon name="plus" size={18} /> Buat project</button>
     </PageHead>
     <TipBantuan id="project" judul="Bagaimana project bekerja?"><ul>
         <li>Nama project dipakai untuk kolom <b>Project</b> pada Excel Kunjungan dan Selling.</li>
         <li>Satu SDM hanya bisa di <b>satu project</b>, dan hanya SDM dari cabang yang sama. Untuk memindahkan, keluarkan dulu dari project asalnya.</li>
         <li>Tiap project punya <b>daftar produk sendiri</b> yang dipilih dari katalog MDM/RMDM. SDM hanya bisa menjual produk project-nya.</li>
-        <li><b>Gaji, uang bensin, uang makan, sewa motor, dan insentif</b> hanya terlihat oleh MDS, RMDM, dan MDM. Dari situ dihitung <b>cost ratio</b> (biaya dibagi omzet) per SDM.</li>
+        <li><b>Biaya diisi per project</b>: gaji dan sewa motor dikalikan jumlah SDM; uang bensin dan uang makan dikalikan jumlah SDM dan hari kerja; insentif adalah total project. Hanya terlihat oleh MDS, RMDM, dan MDM, dan dari situ dihitung <b>cost ratio</b> per SDM.</li>
         <li>Project dan fokus dicatat saat transaksi, jadi riwayat lama tidak berubah jika SDM pindah project atau fokus diganti.</li>
       </ul></TipBantuan>
 
-    {!siap26 && <section className="warnbox" role="alert"><h4><Icon name="alert" size={18} /> Database belum diperbarui</h4>
-      <p style={{ margin: 0 }}>Fitur produk dan biaya per project butuh <b>26_migration.sql</b>. Jalankan di Supabase &gt; SQL Editor, lalu muat ulang halaman ini.</p></section>}
+    {!siap && <section className="warnbox" role="alert"><h4><Icon name="alert" size={18} /> Database belum diperbarui</h4>
+      <p style={{ margin: 0 }}>Fitur produk dan biaya per project butuh <b>26_migration.sql</b> lalu <b>27_migration.sql</b>. Jalankan yang belum di Supabase &gt; SQL Editor, lalu muat ulang halaman ini.</p></section>}
     {ok && <div className="notice ok" role="status"><Icon name="check" size={16} /> {ok}</div>}
     {err && <p className="err" role="alert">{err}</p>}
 

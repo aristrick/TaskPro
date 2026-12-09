@@ -38,6 +38,7 @@ Satu sumber kebenaran agar tidak ragu mana yang perlu dijalankan.
 | 24 | Outlet ganda: satu outlet di beberapa rayon (Schedule dan HP) | tidak | `select to_regproc('public.outlet_rayon_tambah') is not null;` |
 | 25 | Nomor faktur berurutan per cabang | tidak | `select exists(select 1 from information_schema.columns where table_name='visits' and column_name='no_faktur');` |
 | 26 | Produk per project, biaya per SDM (cost ratio), katalog produk hanya MDM/RMDM, SDM satu project | tidak | `select to_regproc('public.project_simpan') is not null;` |
+| 27 | Biaya dihitung per project (gaji, bensin, makan, sewa motor x SDM x hari kerja; insentif total), periode bulanan | tidak | `select to_regclass('public.project_biaya_bulanan') is not null;` |
 
 ## Migrasi 16 (opsional, disarankan untuk frontliner di area sinyal lemah)
 
@@ -90,3 +91,13 @@ Menambah tabel `project_products` (produk yang dibawa tiap project) dan `project
 - **SDM hanya di satu project.** `project_set_member` dan `project_simpan` menolak SDM yang sudah ada di project lain; keluarkan dulu dari project asalnya. SDM juga harus dari cabang yang sama dengan project. Mengeluarkan SDM menghapus biayanya di project itu.
 - **Cost ratio** = total biaya SDM dibagi omzet penjualan SDM itu pada kunjungan yang tercatat di project (`project_cost_ratio`, opsional dibatasi tanggal menurut zona waktu cabang).
 - **Tanpa migrasi 26:** HP frontliner tetap berjalan (memakai semua produk aktif). Halaman Project menampilkan petunjuk menjalankan migrasi dan tombol Buat project nonaktif.
+
+## Migrasi 27 (biaya per project)
+
+Menambah tabel `project_biaya_bulanan` (satu baris per project: periode bulan, hari kerja, gaji, uang bensin, uang makan, sewa motor, insentif), fungsi `project_simpan` versi tujuh parameter (menambah `p_biaya`), dan `project_cost_ratio_bulan`. Hanya menambah: tabel `project_biaya` dan fungsi migrasi 26 tidak diubah atau dihapus, tetapi aplikasi tidak lagi memakainya.
+
+- **Perhitungan.** Total = SDM × (gaji + sewa motor) + SDM × hari kerja × (uang bensin + uang makan) + insentif. Biaya per SDM = total dibagi jumlah SDM.
+- **Rahasia seperti sebelumnya.** Hanya MDM, RMDM, dan MDS cabangnya yang bisa membaca `project_biaya_bulanan`; tidak ada kebijakan tulis, perubahan hanya lewat `project_simpan` (satu transaksi, tercatat di jejak audit).
+- **Cost ratio** per SDM dihitung dari omzet bulan periode project (zona waktu cabang). Kosong bila omzet 0.
+- **Data biaya per SDM dari migrasi 26 tidak dipindahkan.** Project yang sudah ada perlu diisi biayanya sekali lagi di popup (nilai lama tetap tersimpan di `project_biaya`).
+- **Tanpa migrasi 27:** halaman Project menampilkan petunjuk dan tombol Buat project nonaktif.

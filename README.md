@@ -1,6 +1,6 @@
 # TaskPro
 ## Instalasi baru
-1. Supabase → SQL Editor: jalankan `database.sql` (sudah memuat migrasi 01–15), lalu `16_migration.sql` sampai `26_migration.sql` (urut; 20 dan 21 untuk pembatalan check-in dan jam radius, 22 untuk Tracking Go, 23 saklar cetak struk, 24 outlet ganda antar rayon, 25 nomor faktur berurutan, 26 produk dan biaya per project). Tabel lengkap dan cara mengecek versi: `docs/VERSI-DATABASE.md`.
+1. Supabase → SQL Editor: jalankan `database.sql` (sudah memuat migrasi 01–15), lalu `16_migration.sql` sampai `27_migration.sql` (urut; 20 dan 21 untuk pembatalan check-in dan jam radius, 22 untuk Tracking Go, 23 saklar cetak struk, 24 outlet ganda antar rayon, 25 nomor faktur berurutan, 26 produk dan biaya per project). Tabel lengkap dan cara mengecek versi: `docs/VERSI-DATABASE.md`.
 2. Authentication → Users → Add user `mdm01@taskpro.app` (Auto Confirm), lalu jalankan `seed_mdm.sql`.
 3. `.env.example` → `.env.local`, isi 3 nilai (Project Settings → API). Jangan di-commit.
 4. `npm install` → `npm run dev`. Login `MDM01`.
@@ -100,10 +100,10 @@ Logo dilacak dari berkas resmi `TaskPro_Logo.png` menjadi vektor (`lib/logo.ts`,
 ## Migrasi 24 (jalankan `24_migration.sql` sekali, setelah 19)
 **Outlet ganda antar rayon**: satu outlet bisa masuk ke beberapa rayon di Schedule (tombol *Outlet dari rayon lain*) dan di HP frontliner, dengan tanda Ganda dan warna per rayon. Satu outlet tetap satu baris sehingga riwayat penjualannya utuh. Lihat `docs/SCHEDULE.md`.
 
-## Project: produk dan biaya per SDM (jalankan `26_migration.sql` sekali)
+## Project: produk dan biaya per project (jalankan `26_migration.sql` lalu `27_migration.sql`, masing-masing sekali)
 - **Katalog produk** (menu Produk) hanya bisa dibuat/diubah/dihapus oleh **MDM dan RMDM**, supaya nama produk sama di semua cabang. MDS hanya melihat katalog.
-- **Menu Project** menampilkan daftar nama project. Klik nama (atau **Buat project**) untuk membuka popup berisi nama project, SDM beserta **gaji, uang bensin, uang makan, sewa motor, insentif**, produk project (pilih dari katalog), dan produk fokus. Project baru selalu meminta konfirmasi sebelum dibuat.
+- **Menu Project** menampilkan daftar nama project. Klik nama (atau **Buat project**) untuk membuka popup berisi nama project, SDM (daftar tersedia dengan pencarian dan daftar anggota), **biaya project** (periode, hari kerja, gaji, uang bensin, uang makan, sewa motor, insentif; diisi sekali untuk seluruh project dan dikalikan jumlah SDM dan hari kerja), produk project (pilih dari katalog), dan produk fokus. Project baru selalu meminta konfirmasi sebelum dibuat.
 - Tiap project punya **daftar produk sendiri**, jadi tiap cabang bisa membawa produk berbeda. Frontliner hanya melihat dan menjual produk project-nya.
 - **Satu SDM satu project** dan hanya dari cabang yang sama; SDM yang sudah di project lain tidak muncul di daftar tambah.
-- **Biaya hanya terlihat oleh MDS, RMDM, dan MDM** (dijaga di database). Frontliner, TL, dan Kormot tidak bisa melihatnya. **Cost ratio** = biaya / omzet per SDM, tampil di popup project.
+- **Biaya hanya terlihat oleh MDS, RMDM, dan MDM** (dijaga di database). Frontliner, TL, dan Kormot tidak bisa melihatnya. **Cost ratio** = biaya per SDM / omzet bulan periode, tampil di popup project.
 - Penjelasan lengkap: `docs/PROJECT.md`.

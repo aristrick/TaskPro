@@ -217,3 +217,22 @@ B32 F2 kini bebas dan bisa dimasukkan ke project lain: true
 B33 riwayat penjualan tetap ada walau produknya dilepas dari project: 1
 B34 frontliner tanpa project tetap bisa membawa stok produk apa saja: 5
 B35 perubahan biaya tercatat di audit: true
+Q1 project dibuat: anggota=2, produk=1, baris biaya=1, biaya per SDM lama tidak dipakai=0
+Q2 biaya tersimpan: hari 26, gaji 3000, bensin 10, makan 20, motor 500, insentif 400, periode bulan ini true
+Q3 MDS cabang sendiri membaca biaya project: 1
+Q4 MDM membaca biaya project: 1
+Q5 MDS cabang lain membaca biaya (harus 0): 0
+Q6 TL membaca biaya (harus 0): 0
+Q7 frontliner membaca biaya (harus 0): 0
+Q10 frontliner mengubah biaya langsung, baris berubah (harus 0): 0
+Q10b MDS mengubah biaya langsung lewat tabel, baris berubah (harus 0; wajib lewat project_simpan): 0
+Q10c gaji tetap 3000: 3000
+Q11b Proyek H tidak tersimpan (harus 0): 0
+Q14b Proyek I tidak tersimpan (harus 0): 0
+Q17 nama=Proyek G2, anggota=1, F6 bebas=true, gaji tetap 3000
+Q18 total biaya project = 2 x 3500 + 2 x 26 x 30 + 400 (8960): 8960.00
+Q19 F1 biaya per SDM 4480, omzet 3000, ratio 1.4933: 4480.00 / 3000 / 1.4933
+Q20 SDM tanpa penjualan: ratio kosong, biaya 4480.00
+Q21 periode bulan lalu tidak memuat penjualan hari ini (omzet 0): 0
+Q22 periode diterima format YYYY-MM-DD juga: true, periode disimpan tanggal 1: 01
+Q23 perubahan biaya project tercatat di audit: true

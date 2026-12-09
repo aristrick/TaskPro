@@ -10,12 +10,16 @@ Anda tidak berwenang atas cabang ini.
 Anda tidak berwenang atas cabang ini.
 Anda tidak berwenang atas cabang ini.
 Anda tidak berwenang atas cabang ini.
+Anda tidak berwenang atas cabang ini.
+Anda tidak berwenang atas cabang ini.
 Anda tidak berwenang atas frontliner ini.
 Anda tidak berwenang atas frontliner ini.
 Anda tidak berwenang atas outlet Wr Ganda.
 Anda tidak berwenang atas outlet Wr Milik FN.
 Anda tidak berwenang atas outlet Wr Milik FN.
 Anda tidak berwenang melihat biaya project.
+Anda tidak berwenang melihat biaya project.
+Anda tidak berwenang mengelola project.
 Anda tidak berwenang mengelola project.
 Awal siklus harus hari Senin.
 Cabang ini di luar wewenang Anda.
@@ -25,6 +29,7 @@ Check-out baru bisa dilakukan N menit setelah check-in. Tunggu N detik lagi.
 Data tertunda lebih dari N jam.
 FN bukan SDM cabang ini.
 FN sudah ada di project "Proyek A". Keluarkan dulu dari project tersebut.
+FN sudah ada di project "Proyek AN". Keluarkan dulu dari project tersebut.
 Frontliner harus dari cabang yang sama dengan project.
 Frontliner yang dinilai tidak ditemukan di cabang ini.
 Hanya MDM dan RMDM yang dapat mengatur awal siklus.
@@ -41,6 +46,7 @@ Hanya MDM.
 Hanya MDM.
 Hanya frontliner yang mengisi stok pembawaan.
 Hari harus Senin sampai Sabtu.
+Hari kerja harus antara N dan N.
 Isi jadwal frontliner ini dulu sebelum mengunci.
 Isi status (Sesuai / TS / N/A) untuk semua indikator.
 Jadwal dikunci dan hari ini tidak ada jadwal kunjungan untuk Anda.
@@ -66,6 +72,8 @@ Lokasi Anda tidak terbaca. Aktifkan GPS lalu coba lagi.
 Masih ada kunjungan yang belum check-out.
 Minggu harus N sampai N.
 Nama project ini sudah ada di cabang ini.
+Nominal gaji tidak valid.
+Periode biaya tidak valid.
 Pilih frontliner (Kode MD).
 Produk PN muncul dua kali. Gabungkan jumlahnya.
 Produk PN tidak ada di daftar produk project Anda.
