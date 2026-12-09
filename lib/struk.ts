@@ -13,7 +13,7 @@ export function susunStruk(p: { judul: string; footer: string; visit: Kunjungan;
   const rinci = p.produk.filter(x => p.qty[x.id] > 0)
   if (!rinci.length) return null
   return {
-    judul: p.judul, footer: p.footer, nomor: String(p.visit.id).slice(0, 8).toUpperCase(),
+    judul: p.judul, footer: p.footer, nomor: p.visit.no_faktur || String(p.visit.id).slice(0, 8).toUpperCase(),   // no_faktur dari database (migrasi 25); cadangan: ID kunjungan
     waktu: waktuFaktur(p.sekarang ?? new Date(), p.tz), kodePelanggan: p.visit.outlets?.code || undefined, cetakan: 1, cabang: p.cabang || undefined,
     outlet: p.visit.outlets?.name || '', alamat: p.visit.outlets?.address || '', frontliner: p.me.nama, userId: p.me.user_id,
     items: rinci.map(x => ({ nama: x.product, qty: p.qty[x.id], harga: Number(x.price) })),

@@ -74,3 +74,6 @@ Menambah tabel `outlet_rayon_tambahan` serta fungsi `outlet_rayon_tambah` dan `o
 - **Wewenang:** MDM semua outlet; RMDM dan MDS outlet di cabang wewenangnya; frontliner hanya outletnya sendiri. Jadwal terkunci: frontliner hanya boleh menambah ke rayon jadwal hari ini, dan hanya melepas rayon yang ia tambahkan sendiri. Tercatat di Jejak Audit (`OUTLET_RAYON_TAMBAH`, `OUTLET_RAYON_LEPAS`).
 - **Tanpa migrasi 24:** aplikasi tetap berjalan seperti biasa; tombol *Outlet dari rayon lain* di Schedule memberi petunjuk menjalankan migrasi, dan di HP daftar outlet tampil tanpa tanda ganda.
 
+## Migrasi 25 (nomor faktur berurutan)
+
+Menambah kolom `cabang.faktur_seq`, `cabang.faktur_prefix`, `cabang.faktur_seri` dan `visits.no_faktur` (unik), serta pemicu yang memberi nomor `101178799_0007602.1001` pada setiap kunjungan baru. Kunjungan lama diberi nomor berurutan menurut waktu check-in per cabang. Tidak mengubah penjualan. Tanpa migrasi ini aplikasi tetap berjalan dan struk memakai nomor cadangan dari ID kunjungan.

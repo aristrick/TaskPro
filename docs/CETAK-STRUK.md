@@ -29,7 +29,7 @@ Pilih 58 mm (32 kolom) atau 80 mm (48 kolom). Teks dicetak sebagai ASCII (aksen 
 
 ## Catatan
 - Struk hanya dibuat di perangkat; tidak ada data struk yang disimpan di server.
-- Pelanggan menerima struk berisi nama outlet, waktu, daftar produk, jumlah, harga, dan total. Nomor struk adalah 8 karakter pertama ID kunjungan.
+- Pelanggan menerima struk berisi nama outlet, waktu, daftar produk, jumlah, harga, dan total. Nomor faktur berurutan per cabang dan tidak pernah kembar, formatnya seperti faktur Fastrata: `101178799_0007602.1001` = `<9 digit awalan cabang>_<7 digit urutan>.<4 digit seri>` (butuh `25_migration.sql`). Nomor dibuat database saat check-in, jadi sudah ada di HP sebelum check-out. Awalan bawaan `10` + kode cabang + `000` (cabang 5200 -> `105200000`); awalan dan seri bisa diubah per cabang di kolom `cabang.faktur_prefix` dan `cabang.faktur_seri`. Kunjungan yang dibatalkan atau dihapus meninggalkan satu nomor kosong. Tanpa migrasi 25, nomor memakai 8 karakter pertama ID kunjungan seperti sebelumnya.
 - Jika dialog cetak muncul tetapi tidak mencetak, buka *Pengaturan printer* dan coba cara lain.
 
 ## Mematikan semua fitur cetak (khusus MDM)

@@ -50,7 +50,8 @@ export function barisStruk(s: Struk, w: number): Baris[] {
   kv('PUSAT', KOP.pusat, 7); kv('NPWP', KOP.npwp, 7); kv('CABANG', s.cabang || '-', 7); kv('NPWP', '-', 7); kosong()
 
   tengah(s.judul, true); kosong()
-  kv('No.Faktur', s.nomor, 12); kv('Tanggal', s.waktu, 12); kv('Wiraniaga', s.userId, 12)
+  if (s.nomor.length > w - 14) { B.push({ t: 'No.Faktur' }); B.push({ t: '  ' + s.nomor }) } else kv('No.Faktur', s.nomor, 12)   // nomor panjang di 58 mm: baris sendiri
+  kv('Tanggal', s.waktu, 12); kv('Wiraniaga', s.userId, 12)
   kv('Pelanggan', `${s.kodePelanggan ? s.kodePelanggan + ' ' : ''}${s.outlet}`, 12); kv('Alamat', s.alamat || '-', 12)
   kv('Kredit/TEMPO', `CASH/${tanggal}`, 12)
 

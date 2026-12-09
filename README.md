@@ -1,6 +1,6 @@
 # TaskPro
 ## Instalasi baru
-1. Supabase → SQL Editor: jalankan `database.sql` (sudah memuat migrasi 01–15), lalu `16_migration.sql` sampai `24_migration.sql` (urut; 20 dan 21 untuk pembatalan check-in dan jam radius, 22 untuk Tracking Go, 23 saklar cetak struk, 24 outlet ganda antar rayon). Tabel lengkap dan cara mengecek versi: `docs/VERSI-DATABASE.md`.
+1. Supabase → SQL Editor: jalankan `database.sql` (sudah memuat migrasi 01–15), lalu `16_migration.sql` sampai `25_migration.sql` (urut; 20 dan 21 untuk pembatalan check-in dan jam radius, 22 untuk Tracking Go, 23 saklar cetak struk, 24 outlet ganda antar rayon, 25 nomor faktur berurutan). Tabel lengkap dan cara mengecek versi: `docs/VERSI-DATABASE.md`.
 2. Authentication → Users → Add user `mdm01@taskpro.app` (Auto Confirm), lalu jalankan `seed_mdm.sql`.
 3. `.env.example` → `.env.local`, isi 3 nilai (Project Settings → API). Jangan di-commit.
 4. `npm install` → `npm run dev`. Login `MDM01`.

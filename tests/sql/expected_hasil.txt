@@ -184,3 +184,10 @@ Y31 audit tambah/lepas: OUTLET_RAYON_LEPAS 3, OUTLET_RAYON_TAMBAH 6
 Y32 anon tidak boleh memanggil fungsi: true
 Y33 authenticated boleh: true
 Y34 pemicu check-in tetap tertutup untuk authenticated: true
+U1 semua kunjungan punya nomor faktur berformat 9 digit_7 digit.4 digit: true
+U2 tidak ada nomor kembar: true
+U3 awalan cabang 0300 memakai kode cabang: true
+U4 tiga kunjungan baru dapat nomor urut berikutnya tanpa lompat: true
+U5 penghitung cabang sama dengan nomor terbesar: true
+U6 cabang baru: nomor pertama berawalan kodenya dan urutan 1: true
+U7 awalan dan seri khusus, urutan lanjut: true

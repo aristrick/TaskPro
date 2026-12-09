@@ -94,6 +94,7 @@ permission denied for function cek_radius
 permission denied for function cek_radius
 permission denied for function checkin
 permission denied for function checkout_tertunda
+permission denied for function faktur_nomor_baru
 permission denied for function kunjungan_edit
 permission denied for function kunjungan_hapus
 permission denied for function penjualan_hapus

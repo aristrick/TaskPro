@@ -96,5 +96,5 @@ export async function cetak(s: Struk, p: Pref) {
   }
   return cetakSistem(B, p.lebar, `Faktur ${s.nomor}`)
 }
-export const strukContoh = (p: Pref): Struk => ({ judul: p.judul, footer: p.footer, nomor: 'TES00001', waktu: '27-10-2026 / 16:00', outlet: 'Warung Contoh', alamat: 'Jl. Contoh No. 1, Jakarta', kodePelanggan: '0000-00000000',
+export const strukContoh = (p: Pref): Struk => ({ judul: p.judul, footer: p.footer, nomor: '100300000_0000001.1001', waktu: '27-10-2026 / 16:00', outlet: 'Warung Contoh', alamat: 'Jl. Contoh No. 1, Jakarta', kodePelanggan: '0000-00000000',
   frontliner: 'Nama Sales', userId: '0000-XXXX01', items: [{ nama: 'PRODUK CONTOH 100ML', qty: 2, harga: 8000, satuan: 'Pcs' }, { nama: 'PRODUK LAIN', qty: 1, harga: 3300, satuan: 'Pcs' }], total: 19300 })

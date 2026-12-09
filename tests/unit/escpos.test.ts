@@ -52,3 +52,14 @@ test('balik urutan: baris pertama jadi terakhir, tidak mengubah isi atau jumlah 
   assert.equal(R.length, B.length); assert.equal(R[0].t, 'FRM-FAA-019.B Rev.06'); assert.equal(R[R.length - 1].t.trim(), '** ASLI **'); assert.equal(B[0].t.trim(), '** ASLI **')   // aslinya tidak berubah
   assert.deepEqual([...R].reverse(), B)
 })
+
+test('nomor faktur Fastrata (22 karakter) tetap utuh di 58 mm dan 80 mm, dan jadi isi QR', () => {
+  const s: Struk = { ...struk, nomor: '101178799_0007602.1001' }
+  for (const w of [32, 48]) {
+    const B = barisStruk(s, w), t = teksPolos(B, w)
+    for (const b of B) assert.ok(b.t.length <= w)
+    assert.ok(t.includes('101178799_0007602.1001'), `nomor terpotong di ${w} kolom`)
+    assert.equal(B.find(b => b.qr)?.t, '101178799_0007602.1001')
+  }
+  assert.match(teksPolos(barisStruk(s, 48), 48), /No\.Faktur\s+: 101178799_0007602\.1001/)
+})

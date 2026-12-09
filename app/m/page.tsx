@@ -31,7 +31,7 @@ import { antre, adaUntuk, galatJaringan, muat, type Hasil } from '../../lib/outb
 import { hapusSnap, muatSnap, simpanSnap, type Snap } from '../../lib/snapshot'
 import type { Kunjungan, Me, Outlet } from '../../lib/types'
 
-const VISIT_SEL = 'id,outlet_id,checkin_at,project_id,outlets(name,address,code,lat,long)'
+const VISIT_SEL = 'id,outlet_id,checkin_at,project_id,no_faktur,outlets(name,address,code,lat,long)'
 
 export default function Frontliner() {
   const router = useRouter(), dlg = useDialog()
@@ -71,7 +71,9 @@ export default function Frontliner() {
 
   const say = (t: string, aksi?: { label: string; fn: () => void }) => { buzz(18); setTimeout(() => { setToast(t); setToastAksi(aksi || null); setTimeout(() => { setToast(''); setToastAksi(null) }, aksi ? 6000 : 2200) }, 350) }
   const loadVisit = async (uid: string, a = '') => {
-    const { data, error } = await supabase.from('visits').select(VISIT_SEL).eq('frontliner_id', uid).is('checkout_at', null).maybeSingle()
+    let { data, error } = await supabase.from('visits').select(VISIT_SEL).eq('frontliner_id', uid).is('checkout_at', null).maybeSingle()
+    // Migrasi 25 belum dijalankan (kolom no_faktur belum ada): muat tanpa kolom itu, struk memakai nomor cadangan
+    if (error && (error.code === '42703' || /no_faktur/.test(error.message || ''))) ({ data, error } = await supabase.from('visits').select(VISIT_SEL.replace('no_faktur,', '')).eq('frontliner_id', uid).is('checkout_at', null).maybeSingle())
     if (error) return false                                  // gangguan jaringan: jangan menghapus kunjungan yang sedang tampil
     setAnim(a); setVisit(data && !adaUntuk(data.id) ? (data as unknown as Kunjungan) : null); setVisitSiap(true); return true   // kunjungan yang check-out-nya sedang mengantre dianggap selesai
   }
