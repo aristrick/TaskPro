@@ -8,7 +8,7 @@ import { friendly } from '../../lib/friendly'
 import PintasanTanggal from '../../components/ui/Pintasan'
 import { day, jam, hari, dt, dur, fetchAll } from '../../lib/rekap'
 
-const SEL = 'id,checkin_at,checkout_at,effective,project:projects(name),outlets(ext_id,code,name,address,province_name,city_name,district,village,category,account,created_at),fl:profiles(user_id,nama,atasan_id,project:projects(name)),cabang(nama,tz),sales(qty,price,value,products(product,sku_code,brand,category_product))'
+const SEL = 'id,checkin_at,checkout_at,effective,project:projects!project_id(name),outlets(ext_id,code,name,address,province_name,city_name,district,village,category,account,created_at),fl:profiles(user_id,nama,atasan_id,project:projects!project_id(name)),cabang(nama,tz),sales(qty,price,value,products(product,sku_code,brand,category_product))'
 const up = (s: any) => (s ? String(s).toUpperCase() : '')
 
 function Report() {
@@ -21,7 +21,7 @@ function Report() {
   const [projs, setProjs] = useState<any[]>([])
   const [from, setFrom] = useState(() => day(new Date()).slice(0, 8) + '01')
   const [to, setTo] = useState(() => day(new Date()))
-  const [msg, setMsg] = useState(''); const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState(''); const [busy, setBusy] = useState(false); const [aktif, setAktif] = useState<'' | 'kunjungan' | 'selling' | 'stok'>('')   // tombol yang sedang berjalan: hanya ini yang berputar
   useEffect(() => {
     supabase.from('profiles').select('id,user_id,nama,cabang_id,project_id').eq('role', 'frontliner').order('user_id').then(({ data }) => setFl(data || []))
     supabase.from('cabang').select('id,kode,nama').order('kode').then(({ data }) => setCabs(data || []))
@@ -38,7 +38,7 @@ function Report() {
   async function unduhStok() {
     if (!from || !to || from > to) return setMsg('Rentang tanggal tidak valid.')
     if ((+new Date(to) - +new Date(from)) / 864e5 > 92) return setMsg('Maksimal rentang 92 hari.')
-    setBusy(true); setMsg('Mengambil data stok…')
+    setBusy(true); setAktif('stok'); setMsg('Mengambil data stok…')
     try {
       const data = await fetchAll((a, b) => supabase.rpc('stok_laporan', { p_from: from, p_to: to, p_cabang: cab || null, p_frontliner: sel || null }).range(a, b) as any)
       const { data: pr } = await supabase.from('products').select('id,product,sku_code,brand')
@@ -59,7 +59,7 @@ function Report() {
   async function unduh(jenis: 'kunjungan' | 'selling') {
     if (!from || !to || from > to) return setMsg('Rentang tanggal tidak valid.')
     if ((+new Date(to) - +new Date(from)) / 864e5 > 92) return setMsg('Maksimal rentang 92 hari.')
-    setBusy(true); setMsg('Mengambil data…')
+    setBusy(true); setAktif(jenis); setMsg('Mengambil data…')
     try {
       // Batas diperlebar agar mencakup semua zona waktu (WIT paling awal, WIB paling akhir); lalu disaring per tanggal lokal cabangnya.
       const start = `${from}T00:00:00+09:00`, end = `${to}T23:59:59.999+07:00`
@@ -116,9 +116,9 @@ function Report() {
         <label className="fld"><span className="label">Sampai tanggal</span><input type="date" value={to} onChange={e => setTo(e.target.value)} /></label>
       </div>
       <div className="row rp-aksi" style={{ margin: 0 }}>
-        <button disabled={busy} aria-busy={busy} onClick={() => unduh('kunjungan')}><Icon name="download" size={18} /> Download Kunjungan (Check-in)</button>
-        <button disabled={busy} aria-busy={busy} onClick={() => unduh('selling')}><Icon name="download" size={18} /> Download Selling (Penjualan)</button>
-        <button className="ghost" disabled={busy} aria-busy={busy} onClick={unduhStok}><Icon name="download" size={18} /> Download Stok Pembawaan</button></div>
+        <button disabled={busy} aria-busy={busy && aktif === 'kunjungan'} onClick={() => unduh('kunjungan')}><Icon name="download" size={18} /> Download Kunjungan (Check-in)</button>
+        <button disabled={busy} aria-busy={busy && aktif === 'selling'} onClick={() => unduh('selling')}><Icon name="download" size={18} /> Download Selling (Penjualan)</button>
+        <button className="ghost" disabled={busy} aria-busy={busy && aktif === 'stok'} onClick={unduhStok}><Icon name="download" size={18} /> Download Stok Pembawaan</button></div>
       {msg && <p className={msg.startsWith('Selesai') || msg.endsWith('…') ? 'muted' : 'err'} role="status">{msg}</p>}
     </div>
     <p className="muted">Kolom mengikuti contoh file CHECKIN dan SELLING. Tanggal dan jam mengikuti zona waktu cabang (WIB/WITA/WIT). Rentang tanggal wajib. Cabang, project, dan frontliner yang dikosongkan berarti semua. Jika project dipilih, daftar frontliner dan datanya hanya yang masuk project itu. Kolom Project berisi nama dari halaman Project.</p>
