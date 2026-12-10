@@ -100,6 +100,3 @@ export function SapaanTema({ id }: { id: TemaId }) {
   const t = infoTema(id); if (!t.sapaan) return null
   return <span className="tl-sapaan">{t.sapaan}</span>
 }
-export function CaptionTema({ id }: { id: TemaId }) {
-  return id === 'default' ? null : <p className="tl-caption">{infoTema(id).caption}</p>
-}

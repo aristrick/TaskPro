@@ -6,7 +6,7 @@ import { supabase, toEmail } from '../../lib/supabase'
 import { klaim } from '../../lib/sesi'
 import { clearMe } from '../../lib/auth'
 import { Logo } from '../../components/Logo'
-import { useTema, HiasanLogin, LencanaTema, SapaanTema, CaptionTema } from '../../components/TemaProvider'
+import { useTema, HiasanLogin, LencanaTema, SapaanTema } from '../../components/TemaProvider'
 import { BATAS_MENIT, KUNCI_AKTIF, KUNCI_INFO } from '../../lib/inaktif'
 
 export default function Login() {
@@ -48,7 +48,6 @@ export default function Login() {
         {err && <p className="err" role="alert" style={{ margin: 0 }}>{err}</p>}
         <button onClick={submit} aria-busy={busy} disabled={busy || !userId || !password}>{busy ? 'Memproses…' : 'Login'}</button>
       </div>
-      <CaptionTema id={tema} />
       </div>
     </div>
   )

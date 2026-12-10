@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { createElement as h } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { TEMA, temaValid, infoTema } from '../../lib/tema'
-import { Pola, HiasanLogin, LencanaTema, SapaanTema, CaptionTema } from '../../components/TemaProvider'
+import { Pola, HiasanLogin, LencanaTema, SapaanTema } from '../../components/TemaProvider'
 
 const css = readFileSync('app/globals.css', 'utf8'), migrasi = readFileSync('29_migration.sql', 'utf8')
 const lain = TEMA.filter(t => t.id !== 'default')
@@ -18,7 +18,7 @@ test('tema: tiap tema non-default punya palet CSS lengkap (variabel utama) dan w
   for (const t of lain) {
     const m = css.match(new RegExp(`html\\[data-tema="${t.id}"\\]\\{([^}]*)\\}`)); assert.ok(m, `palet ${t.id} ada di globals.css`)
     for (const v of ['--navy', '--navy-700', '--navy-100', '--bg', '--surface', '--line', '--teal', '--teal-700', '--teal-100', '--text', '--muted', '--tema-login', '--tema-strip']) assert.match(m![1], new RegExp(`${v}:`), `${t.id} punya ${v}`)
-    assert.equal(t.warna.length, 3); assert.ok(t.lencana && t.sapaan && t.caption)
+    assert.equal(t.warna.length, 3); assert.ok(t.lencana && t.sapaan)
   }
 })
 
@@ -35,7 +35,6 @@ test('tema: daftar tema di migrasi 29 sama dengan daftar di aplikasi (database m
 
 test('tema: hiasan dan lencana tampil per tema, Default polos', () => {
   assert.equal(renderToStaticMarkup(h(HiasanLogin, { id: 'default' })), ''); assert.equal(renderToStaticMarkup(h(LencanaTema, { id: 'default' })), '')
-  assert.equal(renderToStaticMarkup(h(CaptionTema, { id: 'default' })), '')
   for (const t of lain) {
     assert.match(renderToStaticMarkup(h(LencanaTema, { id: t.id })), new RegExp(t.lencana.replace('&', '&amp;')))
     assert.match(renderToStaticMarkup(h(SapaanTema, { id: t.id })), /tl-sapaan/); assert.match(renderToStaticMarkup(h(HiasanLogin, { id: t.id })), /tl-login/)
