@@ -31,7 +31,6 @@ export default function SellScreen({ visit, tz, anim, produk, siap, terakhir, fo
   const nFocus = produk.filter(x => fokus.has(x.id)).length
   const shown = produk.filter(x => (!pq.trim() || (x.product + ' ' + (x.brand || '')).toLowerCase().includes(pq.trim().toLowerCase()))
     && (pf === 'all' || (pf === 'focus' ? fokus.has(x.id) : qty[x.id] > 0)))
-  const focusRows = shown.filter(x => fokus.has(x.id)), otherRows = shown.filter(x => !fokus.has(x.id))
 
   const prodRow = (x: Produk) => {
     const n = qty[x.id] || 0, price = Number(x.price), s = sisaOf(x.id), lim = enforce && stokSiap
@@ -75,8 +74,8 @@ export default function SellScreen({ visit, tz, anim, produk, siap, terakhir, fo
         {!siap && <SkelRows n={6} />}
         {siap && shown.length === 0 && <div className="empty"><b>{pf === 'sel' && !pq ? 'Belum ada produk dipilih' : 'Produk tidak ditemukan'}</b>
           <p className="muted">{pf === 'sel' && !pq ? 'Ketuk tombol ＋ pada produk untuk menambahkannya.' : 'Coba kata kunci lain atau pilih tab Semua.'}</p></div>}
-        {focusRows.length > 0 && <><span className="label sec">Produk fokus</span>{focusRows.map(prodRow)}</>}
-        {otherRows.length > 0 && <>{focusRows.length > 0 && <span className="label sec">Produk lain</span>}{otherRows.map(prodRow)}</>}
+        {/* Satu daftar mengikuti urutan produk yang diatur di project; produk fokus hanya ditandai lencana FOKUS (tidak dipindah ke atas). */}
+        {shown.length > 0 && <><span className="label sec">Produk project</span>{shown.map(prodRow)}</>}
         {err && <p className="err" role="alert">{err}</p>}
       </div>
       <div className="stickybar sumbar">

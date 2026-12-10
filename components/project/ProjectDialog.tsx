@@ -75,16 +75,22 @@ export default function ProjectDialog({ proj, kode, fls, cabangId, katalog, awal
   const ubahMgg = (v: HariPerMinggu) => { setMgg(v); setHari('') }
 
   // ===== Produk =====
-  const adaProduk = (id: string) => produk.includes(id)
-  const togProduk = (id: string, on: boolean) => { setProduk(p => on ? [...p, id] : p.filter(x => x !== id)); if (!on) setFokus(f => f.filter(x => x !== id)) }
-  const togFokus = (id: string, on: boolean) => setFokus(f => on ? [...f, id] : f.filter(x => x !== id))
+  // Produk yang dibawa frontliner = daftar "Produk project" (kanan). Urutannya (atas ke bawah) adalah urutan yang dilihat frontliner di
+  // stok pembawaan dan penjualan. Katalog (kiri) hanya menampilkan produk yang BELUM masuk project, jadi daftar tidak memanjang.
+  const tambahProduk = (id: string) => setProduk(p => p.includes(id) ? p : [...p, id])
+  const lepasProduk = (id: string) => { setProduk(p => p.filter(x => x !== id)); setFokus(f => f.filter(x => x !== id)) }
+  const togFokus = (id: string, on: boolean) => setFokus(f => on ? (f.includes(id) ? f : [...f, id]) : f.filter(x => x !== id))
+  const geser = (id: string, arah: -1 | 1) => setProduk(p => { const i = p.indexOf(id), j = i + arah; if (i < 0 || j < 0 || j >= p.length) return p; const n = [...p]; [n[i], n[j]] = [n[j], n[i]]; return n })
   const salinDari = (pid: string) => { const ids = produkLain[pid] || []; setProduk(p => [...p, ...ids.filter(x => !p.includes(x) && katalog.some(k => k.id === x && k.active !== false))]) }
-  // Daftar produk: katalog aktif, ditambah produk project yang kini nonaktif (supaya tetap terlihat dan bisa dilepas).
-  const daftar = useMemo(() => {
+  // Produk project, sesuai urutan daftar (produk yang kini nonaktif tetap terlihat supaya bisa dilepas).
+  const terpilih = useMemo(() => produk.map(id => katalog.find(k => k.id === id)).filter((x): x is Prod => !!x), [katalog, produk])
+  // Katalog aktif yang belum masuk project, difilter pencarian.
+  const tersedia = useMemo(() => {
     const k = cari.trim().toLowerCase()
-    return katalog.filter(x => x.active !== false || produk.includes(x.id)).filter(x => !k || `${x.product} ${x.brand || ''}`.toLowerCase().includes(k))
-      .sort((a, b) => Number(produk.includes(b.id)) - Number(produk.includes(a.id)) || a.product.localeCompare(b.product))
+    return katalog.filter(x => x.active !== false && !produk.includes(x.id)).filter(x => !k || `${x.product} ${x.brand || ''}`.toLowerCase().includes(k))
+      .sort((a, b) => a.product.localeCompare(b.product))
   }, [katalog, cari, produk])
+  const tambahSemuaProduk = () => setProduk(p => [...p, ...tersedia.map(x => x.id).filter(id => !p.includes(id))])
 
   async function simpan() {
     const e = periksaProject(form, baru, mgg)
@@ -139,6 +145,7 @@ export default function ProjectDialog({ proj, kode, fls, cabangId, katalog, awal
               <div className="pm-kolom" role="group" aria-label="SDM tersedia">
                 <div className="pm-kolom-h"><span>Tersedia di cabang {kode} <span className="cnt">{bebas.length}</span></span>
                   {tampilBebas.length > 1 && <button type="button" className="pm-link" onClick={tambahSemua}>{cariOrang.trim() ? `Tambah ${tampilBebas.length} hasil` : 'Tambah semua'}</button>}</div>
+                <div className="pm-panel">
                 <label className="pm-cari2"><Icon name="search" size={16} />
                   <input type="search" aria-label="Cari SDM" placeholder="Cari nama atau ID SDM" value={cariOrang} onChange={e => setCariOrang(e.target.value)} autoComplete="off" /></label>
                 <ul className="pm-daftar" aria-label="Daftar SDM tersedia">
@@ -150,9 +157,11 @@ export default function ProjectDialog({ proj, kode, fls, cabangId, katalog, awal
                   {tampilBebas.length === 0 && <li className="pm-kosong"><Icon name="users" size={22} />
                     {cariOrang.trim() ? <span>Tidak ada SDM yang cocok dengan “{cariOrang.trim()}”.</span> : bebas.length === 0 && fls.some(f => f.cabang_id === cabangId) ? <span>Semua SDM cabang ini sudah masuk project.</span> : <span>Belum ada SDM di cabang ini.</span>}</li>}
                 </ul>
+                </div>
               </div>
               <div className="pm-kolom" role="group" aria-label="Anggota project">
                 <div className="pm-kolom-h"><span>Anggota project <span className="cnt">{anggota.length}</span></span></div>
+                <div className="pm-panel">
                 <ul className="pm-daftar pm-anggota" aria-label="Daftar anggota project">
                   {anggota.map(f => {
                     const om = omzetPakai ? omzetPakai[f.id] || 0 : null, r = om == null || ring.perSdm <= 0 ? null : costRatio(ring.perSdm, om)
@@ -165,6 +174,7 @@ export default function ProjectDialog({ proj, kode, fls, cabangId, katalog, awal
                   })}
                   {anggota.length === 0 && <li className="pm-kosong"><Icon name="user" size={22} /><span>Belum ada anggota. Pilih SDM dari daftar.</span></li>}
                 </ul>
+                </div>
               </div>
             </div>
           </section>
@@ -196,15 +206,43 @@ export default function ProjectDialog({ proj, kode, fls, cabangId, katalog, awal
             <div className="projsech"><h4 className="projsh"><Icon name="box" size={16} /> Produk project <span className="cnt">{produk.length}</span><span className="cnt" title="Produk fokus">{fokus.length} fokus</span></h4>
               {lain.length > 0 && <select className="addsel quiet" value="" aria-label="Salin produk dari project lain" onChange={e => e.target.value && salinDari(e.target.value)}>
                 <option value="">Salin produk dari project lain…</option>{lain.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select>}</div>
-            <label className="pm-cari2"><Icon name="search" size={16} />
-              <input type="search" aria-label="Cari produk" placeholder="Cari produk atau brand" value={cari} onChange={e => setCari(e.target.value)} autoComplete="off" /></label>
             {katalog.length === 0 && <p className="pm-kosong flat">Katalog produk masih kosong. Minta MDM atau RMDM menambahkan produk di menu Produk.</p>}
-            <ul className="pm-prod">{daftar.map(x => <li key={x.id} className={`pm-prow ${adaProduk(x.id) ? 'on' : ''}`}>
-              <span className="lrow-tx"><b>{x.product}</b><small>{[x.brand, x.active === false ? 'nonaktif' : ''].filter(Boolean).join(' · ') || ' '}</small></span>
-              <label className="pm-sw"><small>Dibawa</small><Switch label={`Dibawa ${x.product}`} checked={adaProduk(x.id)} onChange={v => togProduk(x.id, v)} disabled={x.active === false && !adaProduk(x.id)} /></label>
-              <label className="pm-sw"><small>Fokus</small><Switch label={`Fokus ${x.product}`} checked={fokus.includes(x.id)} disabled={!adaProduk(x.id)} onChange={v => togFokus(x.id, v)} /></label>
-            </li>)}
-              {daftar.length === 0 && katalog.length > 0 && <li className="pm-kosong flat">Tidak ada produk yang cocok.</li>}</ul>
+            <div className="pm-dua">
+              <div className="pm-kolom" role="group" aria-label="Katalog produk">
+                <div className="pm-kolom-h"><span>Katalog produk <span className="cnt">{tersedia.length}</span></span>
+                  {tersedia.length > 1 && <button type="button" className="pm-link" onClick={tambahSemuaProduk}>{cari.trim() ? `Tambah ${tersedia.length} hasil` : 'Tambah semua'}</button>}</div>
+                <div className="pm-panel">
+                <label className="pm-cari2"><Icon name="search" size={16} />
+                  <input type="search" aria-label="Cari produk" placeholder="Cari produk atau brand" value={cari} onChange={e => setCari(e.target.value)} autoComplete="off" /></label>
+                <ul className="pm-daftar" aria-label="Daftar katalog produk">
+                  {tersedia.map(x => <li key={x.id} className="pm-item">
+                    <span className="lrow-tx"><b>{x.product}</b><small>{x.brand || ' '}</small></span>
+                    <button type="button" className="pm-add" aria-label={`Tambah produk ${x.product}`} onClick={() => tambahProduk(x.id)}><Icon name="plus" size={14} /> Tambah</button>
+                  </li>)}
+                  {tersedia.length === 0 && <li className="pm-kosong"><Icon name="box" size={22} />
+                    {cari.trim() ? <span>Tidak ada produk yang cocok dengan “{cari.trim()}”.</span> : katalog.length > 0 ? <span>Semua produk katalog sudah masuk project.</span> : <span>Katalog kosong.</span>}</li>}
+                </ul>
+                </div>
+              </div>
+              <div className="pm-kolom" role="group" aria-label="Produk yang dibawa">
+                <div className="pm-kolom-h"><span>Dibawa frontliner <span className="cnt">{terpilih.length}</span></span><span className="pm-hint">Urutan = urutan di HP</span></div>
+                <div className="pm-panel">
+                <ul className="pm-daftar pm-anggota" aria-label="Daftar produk project">
+                  {terpilih.map((x, i) => <li key={x.id} className={`pm-item pm-pitem ${fokus.includes(x.id) ? 'fokus' : ''}`}>
+                    <span className="pm-no" aria-hidden="true">{i + 1}</span>
+                    <span className="lrow-tx"><b>{x.product}</b><small>{[x.brand, x.active === false ? 'nonaktif' : ''].filter(Boolean).join(' · ') || ' '}</small></span>
+                    <span className="pm-geser">
+                      <button type="button" className="pm-ic" aria-label={`Naikkan ${x.product}`} disabled={i === 0} onClick={() => geser(x.id, -1)}><Icon name="up" size={16} /></button>
+                      <button type="button" className="pm-ic" aria-label={`Turunkan ${x.product}`} disabled={i === terpilih.length - 1} onClick={() => geser(x.id, 1)}><Icon name="down" size={16} /></button>
+                      <button type="button" className="pm-out" aria-label={`Lepas ${x.product} dari project`} onClick={() => lepasProduk(x.id)}>Lepas</button>
+                    </span>
+                    <label className="pm-fokus"><Switch label={`Fokus ${x.product}`} checked={fokus.includes(x.id)} onChange={v => togFokus(x.id, v)} /><span>Produk fokus</span></label>
+                  </li>)}
+                  {terpilih.length === 0 && <li className="pm-kosong"><Icon name="box" size={22} /><span>Belum ada produk. Pilih dari katalog.</span></li>}
+                </ul>
+                </div>
+              </div>
+            </div>
           </section>
         </div>
 

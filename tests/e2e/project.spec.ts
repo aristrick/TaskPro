@@ -21,7 +21,7 @@ test('Project: daftar hanya memuat nama dan ringkasan; klik nama membuka popup b
   await expect(rincian).toContainText('1 SDM × 26 hari × Rp 20.000'); await expect(rincian).toContainText('Total biaya project'); await expect(rincian).toContainText('Rp 4.500.000')
   await expect(rincian).toContainText('Rp 20.000.000'); await expect(pop.getByText('22,5%').first()).toBeVisible()      // 4.500.000 / 20.000.000
   for (const teks of ['hanya terlihat oleh MDS', 'Hanya SDM cabang', 'katalog yang dibuat MDM', 'Frontliner tidak bisa melihatnya']) await expect(pop.getByText(teks)).toHaveCount(0)   // tanpa catatan panjang
-  await expect(pop.getByRole('switch', { name: 'Dibawa BONTEH MATCHA' })).toBeChecked(); await expect(pop.getByRole('switch', { name: 'Fokus BONTEH MATCHA' })).toBeChecked()
+  await expect(pop.getByRole('list', { name: 'Daftar produk project' }).getByText('BONTEH MATCHA')).toBeVisible(); await expect(pop.getByRole('switch', { name: 'Fokus BONTEH MATCHA' })).toBeChecked()
   await page.keyboard.press('Escape'); await expect(pop).toHaveCount(0)                      // tidak ada perubahan, jadi tertutup tanpa pertanyaan
 })
 
@@ -40,7 +40,7 @@ test('Project: membuat project lewat popup, dengan konfirmasi sebelum tersimpan;
   await pop.getByLabel('Periode biaya', EX).fill('2026-12'); await expect(pop.getByLabel('Hari kerja', EX)).toHaveValue('27')
   await pop.getByLabel('Gaji', EX).fill('2500000'); await pop.getByLabel('Uang bensin', EX).fill('20000'); await pop.getByLabel('Uang makan', EX).fill('30000'); await pop.getByLabel('Insentif', EX).fill('150000')
   await expect(pop.locator('dl[aria-label="Rincian biaya project"]')).toContainText('Rp 4.000.000')   // 2.500.000 + 27 x 50.000 + 150.000
-  await pop.getByRole('switch', { name: 'Dibawa BONTEH MATCHA' }).check(); await pop.getByRole('switch', { name: 'Fokus BONTEH MATCHA' }).check()
+  await pop.getByRole('button', { name: 'Tambah produk BONTEH MATCHA' }).click(); await pop.getByRole('switch', { name: 'Fokus BONTEH MATCHA' }).check()
   await pop.getByRole('button', { name: 'Buat project' }).click()
   const konfirmasi = page.getByRole('alertdialog', { name: 'Buat project ini?' }); await expect(konfirmasi).toBeVisible()
   await expect(konfirmasi).toContainText('PROJECT DESEMBER'); await expect(konfirmasi).toContainText('1 SDM · 27 hari kerja · Desember 2026'); await expect(konfirmasi).toContainText('Total biaya Rp 4.000.000')
@@ -75,7 +75,7 @@ test('Project: hari kerja di luar 0-31 ditolak di popup tanpa memanggil server',
   const m = buatMock({ role: 'mdm' }); await pasang(page, m)
   await page.goto('/project'); await page.getByRole('button', { name: 'Buat project' }).click()
   const pop = page.getByRole('dialog', { name: 'Buat project baru' })
-  await pop.getByLabel('Nama project').fill('HARI KEBANYAKAN'); await pop.getByRole('button', { name: 'Tambah Sari Wulandari' }).click(); await pop.getByRole('switch', { name: 'Dibawa BONTEH MATCHA' }).check()
+  await pop.getByLabel('Nama project').fill('HARI KEBANYAKAN'); await pop.getByRole('button', { name: 'Tambah Sari Wulandari' }).click(); await pop.getByRole('button', { name: 'Tambah produk BONTEH MATCHA' }).click()
   await pop.getByLabel('Hari kerja', EX).fill('99'); await pop.getByRole('button', { name: 'Buat project' }).click()
   await expect(pop.getByRole('alert')).toContainText('antara 0 dan 31'); expect(m.panggilan('project_simpan')).toHaveLength(0)
 })
@@ -96,7 +96,7 @@ test('Project: membatalkan konfirmasi tidak menyimpan apa pun; menutup popup yan
   const pop = page.getByRole('dialog', { name: 'Buat project baru' })
   await pop.getByLabel('Nama project').fill('BELUM JADI')
   await pop.getByRole('button', { name: 'Tambah Sari Wulandari' }).click()
-  await pop.getByRole('switch', { name: 'Dibawa BONTEH MATCHA' }).check()
+  await pop.getByRole('button', { name: 'Tambah produk BONTEH MATCHA' }).click()
   await pop.getByRole('button', { name: 'Buat project' }).click()
   await page.getByRole('alertdialog', { name: 'Buat project ini?' }).getByRole('button', { name: 'Batal' }).click()
   expect(m.panggilan('project_simpan')).toHaveLength(0); await expect(pop).toBeVisible()
@@ -112,7 +112,7 @@ test('Project: mengeluarkan SDM dan melepas produk meminta konfirmasi (fokus pro
   const pop = page.getByRole('dialog', { name: 'TASKFORCE BONTEH SUNTER' })
   await pop.getByRole('button', { name: 'Keluarkan Adin Shandi dari project' }).click()
   await expect(pop.getByRole('list', { name: 'Daftar SDM tersedia' }).getByText('Adin Shandi')).toBeVisible()          // kembali tersedia untuk dipilih lagi
-  await pop.getByRole('switch', { name: 'Dibawa BONTEH MATCHA' }).uncheck(); await expect(pop.getByRole('switch', { name: 'Fokus BONTEH MATCHA' })).not.toBeChecked()
+  await pop.getByRole('button', { name: 'Lepas BONTEH MATCHA dari project' }).click(); await expect(pop.getByRole('switch', { name: 'Fokus BONTEH MATCHA' })).toHaveCount(0); await expect(pop.getByRole('button', { name: 'Tambah produk BONTEH MATCHA' })).toBeVisible()
   await pop.getByRole('button', { name: 'Simpan' }).click()
   const k = page.getByRole('alertdialog', { name: 'Simpan perubahan project?' }); await expect(k).toContainText('1 SDM dikeluarkan'); await expect(k).toContainText('1 produk dilepas')
   await k.getByRole('button', { name: 'Simpan' }).click()

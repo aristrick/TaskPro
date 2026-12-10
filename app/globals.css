@@ -1464,3 +1464,128 @@ h1,h2,h3{text-wrap:balance}
   .pm-periode{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px} .pm-periode .fld:first-child{grid-column:1/-1}
   .pm-bgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* Produk project: katalog (kiri) dan produk yang dibawa (kanan, berurutan) */
+.pm-hint{font-weight:500;font-size:12px;color:var(--muted)}
+.pm-pitem{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"no nama geser" ". fokus fokus";align-items:center;column-gap:10px;row-gap:4px;padding:8px}
+.pm-pitem .pm-no{grid-area:no} .pm-pitem .lrow-tx{grid-area:nama;min-width:0} .pm-pitem .pm-geser{grid-area:geser} .pm-pitem .pm-fokus{grid-area:fokus}
+.pm-no{flex:none;width:24px;height:24px;border-radius:50%;background:var(--navy-100);color:var(--navy);font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
+.pm-geser{display:inline-flex;align-items:center;gap:4px}
+.pm-ic{flex:none;width:34px;min-height:34px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;background:#fff;color:var(--navy);border:1px solid var(--line);box-shadow:none} .pm-ic:hover:not(:disabled){background:var(--navy-100)} .pm-ic:disabled{opacity:.35}
+.pm-fokus{display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);cursor:pointer;width:max-content}
+.pm-pitem.fokus{background:#F7F9FF}
+
+/* Stok pembawaan: peringatan "belum ada stok" diberi jarak dari kolom pencarian dan daftar produk */
+.searchbox + .notice{margin:14px 0 6px}
+
+/* =====================================================================
+   v32: TEMA TAMPILAN (diatur MDM di Aturan & Sistem, berlaku untuk semua halaman dan halaman login).
+   Hanya mengganti variabel warna dan menambah lapisan hiasan; tidak mengubah tata letak. Tema Default = tanpa atribut data-tema.
+   Warna makna (hijau ok, merah bahaya, kuning peringatan) sengaja tidak diganti.
+   ===================================================================== */
+html[data-tema="batik"]{
+  --navy:#4A2511; --navy-700:#6B3718; --navy-100:#F3E6D2; --bg:#FBF4E9; --surface:#FFFDF8; --line:#E8D5B9; --focus:#C68B2C;
+  --teal:#C68B2C; --teal-700:#7A4D0B; --teal-100:#F6E7C9; --text:#2E1A0E; --muted:#745639; --logo-task:#4A2511; --logo-pro:#C68B2C;
+  --tema-halus:#F7EEDF; --tema-halus-2:#EBDCC3; --tema-garis:#8C4A20; --tema-strip:linear-gradient(90deg,#6e3514,#d99b38,#6e3514); --tema-login:radial-gradient(circle at 50% 20%,#4e2a18 0%,#2d160c 60%,#1b0c06 100%); --tema-btn:linear-gradient(135deg,#8c4a20,#c68b2c);
+  --tema-pola:.07; --tema-pola-login:.2; --tema-lencana:#FFFAF2; --tema-lborder:#D4A359; --tema-lteks:#7C4718;
+  --tema-sapa-bg:#F6E7CF; --tema-sapa-fg:#7C4718; --tema-sapa-bd:#E4C696;
+}
+html[data-tema="natal"]{
+  --navy:#14452F; --navy-700:#1E6143; --navy-100:#E3F1E8; --bg:#F4F9F5; --surface:#FFFFFF; --line:#D3E2D9; --focus:#C92A2A;
+  --teal:#C92A2A; --teal-700:#A61E1E; --teal-100:#FDE8E8; --text:#10241A; --muted:#4B6358; --logo-task:#14452F; --logo-pro:#C92A2A;
+  --tema-halus:#F1F7F3; --tema-halus-2:#DCEBE1; --tema-garis:#14452F; --tema-strip:linear-gradient(90deg,#15803d,#dc2626,#eab308,#15803d); --tema-login:radial-gradient(circle at 50% 15%,#16593b 0%,#0b3322 55%,#071f15 100%); --tema-btn:linear-gradient(135deg,#c92a2a,#9b1c1c);
+  --tema-pola:.05; --tema-pola-login:.1; --tema-lencana:#FFFFFF; --tema-lborder:#FCD34D; --tema-lteks:#B91C1C;
+  --tema-sapa-bg:#FEF2F2; --tema-sapa-fg:#B91C1C; --tema-sapa-bd:#FECACA;
+}
+html[data-tema="pahlawan"]{
+  --navy:#7F1D1D; --navy-700:#991B1B; --navy-100:#FBE9E9; --bg:#FAF5F5; --surface:#FFFFFF; --line:#EBD9D9; --focus:#DC2626;
+  --teal:#DC2626; --teal-700:#A91B1B; --teal-100:#FEE2E2; --text:#1E1416; --muted:#645659; --logo-task:#1E293B; --logo-pro:#DC2626;
+  --tema-halus:#F8F1F1; --tema-halus-2:#EFDEDE; --tema-garis:#B91C1C; --tema-strip:linear-gradient(90deg,#dc2626 0 50%,#f8fafc 50% 100%); --tema-login:linear-gradient(155deg,#b91c1c 0%,#881313 48%,#3b0707 100%); --tema-btn:linear-gradient(90deg,#dc2626,#991b1b);
+  --tema-pola:.035; --tema-pola-login:.16; --tema-lencana:#B91C1C; --tema-lborder:#FCD34D; --tema-lteks:#FFFFFF;
+  --tema-sapa-bg:#FEF2F2; --tema-sapa-fg:#B91C1C; --tema-sapa-bd:#FCA5A5;
+}
+html[data-tema="islami"]{
+  --navy:#0B4635; --navy-700:#0F6B50; --navy-100:#E2F1EB; --bg:#F6F8F2; --surface:#FDFCF7; --line:#D8E4DC; --focus:#158062;
+  --teal:#C59B27; --teal-700:#775A0B; --teal-100:#F8EFCF; --text:#0F2A21; --muted:#4D685D; --logo-task:#0B4635; --logo-pro:#C59B27;
+  --tema-halus:#F1F5EE; --tema-halus-2:#DEE9E1; --tema-garis:#0F6B50; --tema-strip:linear-gradient(90deg,#059669,#d4af37,#059669); --tema-login:radial-gradient(circle at 50% 18%,#0e5c45 0%,#063829 55%,#032118 100%); --tema-btn:linear-gradient(135deg,#0f6b50,#c59b27);
+  --tema-pola:.06; --tema-pola-login:.16; --tema-lencana:#FDFCF7; --tema-lborder:#D4AF37; --tema-lteks:#0B4635;
+  --tema-sapa-bg:#ECFDF5; --tema-sapa-fg:#065F46; --tema-sapa-bd:#A7F3D0;
+}
+html[data-tema="imlek"]{
+  --navy:#880D0D; --navy-700:#A31515; --navy-100:#FBE8E3; --bg:#FFF8F0; --surface:#FFFDF7; --line:#F0D9CC; --focus:#D97706;
+  --teal:#D97706; --teal-700:#8F4704; --teal-100:#FDEBC8; --text:#2B0F0F; --muted:#7A4A4A; --logo-task:#880D0D; --logo-pro:#D97706;
+  --tema-halus:#FCF3EA; --tema-halus-2:#F4E3D5; --tema-garis:#B91C1C; --tema-strip:linear-gradient(90deg,#b91c1c,#f59e0b,#b91c1c); --tema-login:radial-gradient(circle at 50% 20%,#b91212 0%,#7d0909 55%,#4a0404 100%); --tema-btn:linear-gradient(135deg,#dc2626,#d97706);
+  --tema-pola:.06; --tema-pola-login:.14; --tema-lencana:#B91C1C; --tema-lborder:#FBBF24; --tema-lteks:#FDE68A;
+  --tema-sapa-bg:#FEF3C7; --tema-sapa-fg:#B45309; --tema-sapa-bd:#FCD34D;
+}
+html[data-tema="nyepi"]{
+  --navy:#1E1B38; --navy-700:#2E2954; --navy-100:#ECEAF6; --bg:#F5F4FA; --surface:#FFFFFF; --line:#DDD9EB; --focus:#D97706;
+  --teal:#D97706; --teal-700:#8A4505; --teal-100:#FCEBD0; --text:#18152E; --muted:#57536E; --logo-task:#1E1B38; --logo-pro:#D97706;
+  --tema-halus:#F2F1F8; --tema-halus-2:#E4E2F1; --tema-garis:#4338CA; --tema-strip:linear-gradient(90deg,#312e81,#f59e0b,#312e81); --tema-login:radial-gradient(circle at 50% 25%,#231e42 0%,#110f26 58%,#070612 100%); --tema-btn:linear-gradient(135deg,#2e2954,#b45309);
+  --tema-pola:.06; --tema-pola-login:.14; --tema-lencana:#1E1B38; --tema-lborder:#FBBF24; --tema-lteks:#FDE68A;
+  --tema-sapa-bg:#F5F3FF; --tema-sapa-fg:#4338CA; --tema-sapa-bd:#DDD6FE;
+}
+
+/* Warna keras di CSS lama yang bernuansa biru dingin: ikut tema */
+html[data-tema] nav{background:var(--surface)} html[data-tema] nav h1{--logo-task:var(--navy)}
+html[data-tema] th{background:var(--tema-halus)} html[data-tema] tbody tr:hover{background:var(--tema-halus)}
+html[data-tema] button.ghost:hover:not(:disabled){background:var(--tema-halus-2)}
+html[data-tema] .seg{background:var(--tema-halus)} html[data-tema] .seg button.on,html[data-tema] .seg button.on:hover:not(:disabled){color:var(--navy)}
+html[data-tema] .searchbox{background:var(--tema-halus)}
+html[data-tema] .prow.on{background:var(--tema-halus)}
+html[data-tema] .stepper{border-color:var(--line)}
+html[data-tema] .notice{background:var(--navy-100);color:var(--navy)}
+html[data-tema] .login button:not(.ghost){background:var(--tema-btn);color:#fff}
+html[data-tema] .login button:not(.ghost):hover:not(:disabled){filter:brightness(.92)}
+html[data-tema] .login-bg{background:var(--tema-login)}
+
+/* Lapisan hiasan di atas halaman: tidak menghalangi klik, di bawah dialog */
+.tema-layer{position:fixed;inset:0;z-index:20;pointer-events:none;overflow:hidden}
+.tema-strip{position:absolute;top:0;left:0;right:0;height:3px;background:var(--tema-strip)}
+.tl-pola{position:absolute;inset:0;width:100%;height:100%;color:var(--tema-garis);opacity:var(--tema-pola)}
+.tl-sinar{color:var(--tema-garis)}
+body:has(.login-bg) .tema-layer{display:none}
+.tl-p{position:absolute;top:-6%;animation:tl-jatuh var(--d,10s) linear var(--w,0s) infinite;will-change:transform}
+.tl-p.salju{color:#8DB7DA;opacity:.55} .tl-p.kelopak{width:9px;height:9px;border-radius:50%;background:#F59E0B;opacity:.4}
+@keyframes tl-jatuh{0%{transform:translate3d(0,-8vh,0) rotate(0)}100%{transform:translate3d(28px,108vh,0) rotate(300deg)}}
+@keyframes tl-goyang{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+@keyframes tl-kerlip{0%,100%{opacity:.2;transform:scale(.8)}50%{opacity:1;transform:scale(1.2)}}
+@media (prefers-reduced-motion:reduce){.tl-p{display:none}.tl-lampion,.tl-bintang{animation:none!important}}
+
+/* Halaman login: hiasan besar di belakang kartu, lencana dan sapaan musiman */
+.login-bg{position:relative;overflow:hidden}
+.login-wrap{position:relative;z-index:2;width:100%;max-width:380px;display:flex;flex-direction:column;align-items:center}
+.login-wrap .login{width:100%}
+.tl-login{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.tl-login .tl-pola{color:#E6C35C;opacity:var(--tema-pola-login)}
+.tl-login .tl-p.salju{color:#fff;opacity:.8}
+.tl-lampion{position:absolute;top:0;transform-origin:top center;animation:tl-goyang 4.8s ease-in-out infinite}
+.tl-lampion.kiri{left:12%} .tl-lampion.kanan{right:12%} .tl-lampion.tunda{animation-delay:1.2s}
+@media (max-width:640px){.tl-lampion{display:none}}
+.tl-bintang{position:absolute;border-radius:50%;background:#FEF3C7;animation:tl-kerlip 3.5s ease-in-out infinite}
+.tl-siluet{position:absolute;left:0;bottom:0;width:100%;height:140px;opacity:.3} .tl-siluet.tinggi{height:180px;opacity:.4}
+.tl-lencana{display:inline-flex;align-items:center;gap:6px;align-self:center;margin:0 0 -18px;position:relative;z-index:3;padding:5px 14px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;background:var(--tema-lencana);color:var(--tema-lteks);border:1px solid var(--tema-lborder);box-shadow:0 4px 12px rgba(0,0,0,.25)}
+.tl-sapaan{display:block;text-align:center;margin:-2px auto 0;padding:3px 12px;border-radius:999px;font-size:11px;font-weight:600;letter-spacing:.03em;background:var(--tema-sapa-bg);color:var(--tema-sapa-fg);border:1px solid var(--tema-sapa-bd);width:max-content;max-width:100%}
+.tl-caption{margin:14px 0 0;text-align:center;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.65);font-weight:500}
+.login{position:relative}
+html[data-tema] .login{margin-top:0}
+
+/* Pemilih tema di Aturan & Sistem (khusus MDM) */
+.temagrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-top:12px}
+.temaopt{display:flex;flex-direction:column;align-items:stretch;gap:8px;text-align:left;padding:12px;border-radius:var(--r-sm,16px);background:var(--surface);color:var(--text);border:2px solid var(--line);font-weight:500;box-shadow:none;min-height:0}
+.temaopt:hover:not(:disabled){background:var(--surface);border-color:var(--navy)}
+.temaopt[aria-checked="true"]{border-color:var(--teal-700);background:var(--teal-100)}
+.temaopt .tsw{display:flex;height:34px;border-radius:10px;overflow:hidden;border:1px solid rgba(0,0,0,.08)} .temaopt .tsw i{flex:1}
+.temaopt .tnm{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--navy)} .temaopt .tnm .tck{margin-left:auto;color:var(--teal-700);display:inline-flex}
+.temaopt small{color:var(--muted);font-size:12.5px;line-height:1.4}
+
+/* Dialog project: dua kolom setara. Tiap kolom = judul + satu panel berbingkai dengan tinggi yang sama
+   (pencarian ada DI DALAM panel kiri), jadi tepi atas dan bawah kotak kiri-kanan sejajar. */
+.pm-dua{align-items:stretch}
+.pm-panel{display:flex;flex-direction:column;height:320px;border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden}
+.pm-panel .pm-cari2{flex:none;padding:8px;border-bottom:1px solid var(--line);background:var(--surface)}
+.pm-panel .pm-cari2>svg{left:20px}
+.pm-panel .pm-cari2>input{min-height:40px;border-radius:10px;background:var(--bg,#F2F4F9);border-color:transparent}
+.pm-panel .pm-cari2>input:focus{background:var(--surface)}
+.pm-panel .pm-daftar{flex:1;min-height:0;height:auto;border:0;border-radius:0;background:transparent;padding:6px}
+@media (max-width:720px){.pm-panel{height:290px}}

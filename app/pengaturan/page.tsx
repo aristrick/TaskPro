@@ -7,13 +7,17 @@ import { useDialog } from '../../components/Dialog'
 import { supabase } from '../../lib/supabase'
 import { loadMe } from '../../lib/auth'
 import { friendly } from '../../lib/friendly'
+import Icon from '../../components/Icon'
+import { useTema } from '../../components/TemaProvider'
+import { TEMA, umumkanTema, type TemaId } from '../../lib/tema'
 
 // Aturan operasional dan kapasitas database. Dipindahkan dari Home supaya dashboard hanya berisi angka kerja.
 type Jam = { aktif: boolean; dari: string; sampai: string }
 const ringkas = (j: Jam) => `${j.dari}–${j.sampai}`
 
 function Pengaturan() {
-  const dlg = useDialog()
+  const dlg = useDialog(), temaAktif = useTema()
+  const [simpanTema, setSimpanTema] = useState(false)
   const [role, setRole] = useState('')
   const [radius, setRadius] = useState<boolean | null>(null)
   // Jam berlaku aturan radius. undefined = memuat, null = migrasi 21 belum dijalankan (bagian ini disembunyikan)
@@ -40,6 +44,18 @@ function Pengaturan() {
     set(v)
     const { data, error } = await supabase.from('settings').update({ value: v }).eq('key', key).select('key')
     if (error || (perluBaris && !data?.length)) { set(!v); dlg.alert({ title: 'Gagal menyimpan', message: error ? friendly(error) : 'Pengaturan ini belum ada di database. Jalankan 23_migration.sql di Supabase SQL Editor, lalu coba lagi.', tone: 'danger', icon: 'close' }) }
+  }
+
+  // Tema tampilan: hanya MDM; berlaku untuk semua pengguna dan halaman login. Dikonfirmasi dulu karena semua orang melihat perubahannya.
+  async function gantiTema(id: TemaId) {
+    if (id === temaAktif || simpanTema) return
+    const t = TEMA.find(x => x.id === id)!
+    if (!(await dlg.confirm({ title: `Pakai tema ${t.label}?`, okText: 'Terapkan', tone: 'default', icon: 'check', message: 'Tampilan seluruh aplikasi, termasuk halaman login, berganti untuk semua pengguna.' }))) return
+    setSimpanTema(true)
+    const { data, error } = await supabase.from('settings').update({ value: id }).eq('key', 'tema').select('key')
+    setSimpanTema(false)
+    if (error || !data?.length) return void dlg.alert({ title: 'Gagal mengganti tema', message: error ? friendly(error) : 'Pengaturan tema belum ada di database. Jalankan 29_migration.sql di Supabase SQL Editor, lalu coba lagi.', tone: 'danger', icon: 'close' })
+    umumkanTema(id)
   }
 
   // Menyimpan jam berlaku. Tampilan diperbarui lebih dulu, dikembalikan jika gagal.
@@ -83,6 +99,18 @@ function Pengaturan() {
         desc={cetak ? 'Aktif: frontliner bisa mencetak struk setelah check-out dan mengatur printer di menu Profile.' : 'Nonaktif: semua fitur cetak di HP frontliner dimatikan (tawaran cetak setelah check-out, Printer dan struk, cetak ulang struk terakhir).'}
         onChange={v => ubah('cetak_aktif', v, setCetak, { title: 'Matikan fitur cetak?', message: 'Semua frontliner tidak bisa lagi mencetak struk penjualan, dan menu printer di Profile disembunyikan. Penjualan dan check-out tetap berjalan seperti biasa.' }, true)} />
     </div>
+
+    {mdm && <section className="card" aria-label="Tema tampilan">
+      <div className="sech-in"><h3>Tema tampilan</h3><span className="muted">Aktif: {TEMA.find(x => x.id === temaAktif)?.label}</span></div>
+      <p className="muted" style={{ margin: 0 }}>Berlaku untuk semua pengguna, di semua halaman dan halaman login. Ganti sesuai hari besar atau musim.</p>
+      <div className="temagrid" role="radiogroup" aria-label="Pilih tema">
+        {TEMA.map(t => <button key={t.id} type="button" role="radio" aria-checked={t.id === temaAktif} className="temaopt" disabled={simpanTema} onClick={() => void gantiTema(t.id)}>
+          <span className="tsw" aria-hidden="true">{t.warna.map(w => <i key={w} style={{ background: w }} />)}</span>
+          <span className="tnm"><span aria-hidden="true">{t.ikon}</span>{t.label}{t.id === temaAktif && <span className="tck"><Icon name="check" size={16} /></span>}</span>
+          <small>{t.deskripsi}</small>
+        </button>)}
+      </div>
+    </section>}
 
     {mdm && <section className="card">
       <div className="sech-in"><h3>Penyimpanan database</h3>{usage && <span className="muted">{(pakai * 100).toFixed(0)}%</span>}</div>

@@ -11,7 +11,11 @@ export async function produkProject(projectId: string | null | undefined): Promi
     return error ? [] : (data || []) as Produk[]
   }
   if (!projectId) return semua()
-  const { data, error } = await supabase.from('project_products').select('products(*)').eq('project_id', projectId)
-  if (error) return semua()
-  return produkAktifDariGabungan(data as { products?: Produk | Produk[] | null }[])
+  // Urutan produk = urutan didaftarkan di project (migrasi 28). Bila kolom urutan belum ada, baca tanpa urutan (abjad).
+  type Baris = { urutan?: number | null; products?: Produk | Produk[] | null }[]
+  const a = await supabase.from('project_products').select('urutan, products(*)').eq('project_id', projectId).order('urutan', { ascending: true })
+  if (!a.error) return produkAktifDariGabungan(a.data as unknown as Baris)
+  const b = await supabase.from('project_products').select('products(*)').eq('project_id', projectId)
+  if (b.error) return semua()
+  return produkAktifDariGabungan(b.data as unknown as Baris)
 }

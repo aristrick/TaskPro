@@ -6,10 +6,11 @@ import { supabase, toEmail } from '../../lib/supabase'
 import { klaim } from '../../lib/sesi'
 import { clearMe } from '../../lib/auth'
 import { Logo } from '../../components/Logo'
+import { useTema, HiasanLogin, LencanaTema, SapaanTema, CaptionTema } from '../../components/TemaProvider'
 import { BATAS_MENIT, KUNCI_AKTIF, KUNCI_INFO } from '../../lib/inaktif'
 
 export default function Login() {
-  const router = useRouter()
+  const router = useRouter(), tema = useTema()
   const [userId, setUserId] = useState('')
   const [password, setPassword] = useState('')
   const [err, setErr] = useState('')
@@ -31,9 +32,13 @@ export default function Login() {
   if (checking) return <PageLoader text="Memuat…" />
   return (
     <div className="login-bg">
+      <HiasanLogin id={tema} />
+      <div className="login-wrap">
+      <LencanaTema id={tema} />
       <div className="login">
         <h1><Logo /></h1>
         <p className="sub muted">Masuk ke akun Anda</p>
+        <SapaanTema id={tema} />
         <label className="fld"><span className="label">User ID</span>
           <input value={userId} autoComplete="username" autoCapitalize="none" autoCorrect="off" onChange={e => setUserId(e.target.value)} /></label>
         <label className="fld"><span className="label">Password</span>
@@ -42,6 +47,8 @@ export default function Login() {
         {info && !err && <p className="notice warn" role="status" style={{ margin: 0 }}>{info}</p>}
         {err && <p className="err" role="alert" style={{ margin: 0 }}>{err}</p>}
         <button onClick={submit} aria-busy={busy} disabled={busy || !userId || !password}>{busy ? 'Memproses…' : 'Login'}</button>
+      </div>
+      <CaptionTema id={tema} />
       </div>
     </div>
   )

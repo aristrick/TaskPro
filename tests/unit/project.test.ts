@@ -97,7 +97,8 @@ test('validasi form: project baru wajib nama, SDM, produk, dan periode; fokus ha
 
 test('penanda perubahan form tidak terpengaruh urutan, tetapi peka pada biaya, periode, dan hari kerja', () => {
   const a = form({ sdm: ['1', '2'], produk: ['a', 'b'], fokus: [] })
-  assert.equal(kunciForm(a), kunciForm({ ...a, sdm: ['2', '1'], produk: ['b', 'a'], nama: ' Proyek ' }))
+  assert.equal(kunciForm(a), kunciForm({ ...a, sdm: ['2', '1'], nama: ' Proyek ' }))
+  assert.notEqual(kunciForm(a), kunciForm({ ...a, produk: ['b', 'a'] }))                                      // urutan produk ikut dihitung sebagai perubahan
   assert.notEqual(kunciForm(a), kunciForm({ ...a, biaya: { ...biayaKosong(), gaji: '1' } }))
   assert.notEqual(kunciForm(a), kunciForm({ ...a, periode: '2027-01' })); assert.notEqual(kunciForm(a), kunciForm({ ...a, hari: '20' }))
   assert.equal(kunciForm(a, 6), kunciForm({ ...a, hari: '27' }, 6))                                            // sama dengan hitungan otomatis = tidak berubah
@@ -125,9 +126,17 @@ test('popup project baru: nama, dua daftar SDM (tersedia dan anggota) dengan pen
   assert.match(html, /aria-label="Periode biaya"/); assert.match(html, /aria-label="Hari kerja"/); assert.match(html, /aria-label="Hari kerja per minggu"/)
   assert.match(html, /per SDM \/ bulan/); assert.match(html, /per SDM \/ hari/); assert.match(html, /total project/)
   assert.match(html, /BONTEH MATCHA/); assert.match(html, /SAYANG LIQUID/); assert.doesNotMatch(html, />LAMA</)          // produk nonaktif tidak ditawarkan untuk project baru
-  assert.match(html, /aria-label="Dibawa BONTEH MATCHA"/); assert.match(html, /aria-label="Fokus BONTEH MATCHA"/)
+  assert.match(html, /aria-label="Tambah produk BONTEH MATCHA"/); assert.doesNotMatch(html, /aria-label="Fokus BONTEH MATCHA"/); assert.match(html, /Belum ada produk\. Pilih dari katalog\./)   // belum dipilih: ada di katalog, belum di daftar dibawa
   assert.match(html, /Buat project<\/button>/); assert.match(html, /Batal/); assert.doesNotMatch(html, /Hapus project/)
   assert.doesNotMatch(html, /aria-label="Gaji Marianah"/)                                                    // tidak ada lagi isian biaya per SDM
+})
+
+test('popup project: produk dibawa tampil berurutan sesuai daftar (bukan abjad) dan tidak ada lagi di katalog', () => {
+  const html = popup({ proj: { id: 'p1', name: 'P' }, awal: form({ nama: 'P', sdm: [], produk: ['b', 'a'], fokus: [] }) })
+  const daftar = html.slice(html.indexOf('aria-label="Daftar produk project"'))
+  assert.ok(daftar.indexOf('SAYANG LIQUID') < daftar.indexOf('BONTEH MATCHA'))                              // urutan didaftarkan: b lebih dulu dari a
+  assert.match(daftar, /aria-label="Naikkan BONTEH MATCHA"/); assert.match(daftar, /aria-label="Lepas SAYANG LIQUID dari project"/)
+  assert.doesNotMatch(html, /aria-label="Tambah produk BONTEH MATCHA"/); assert.match(html, /Semua produk katalog sudah masuk project/)   // daftar katalog tidak memanjang
 })
 
 test('popup project yang ada: anggota dengan cost ratio, rincian biaya per project (x SDM, x hari kerja), total, tombol hapus', () => {
@@ -158,4 +167,19 @@ test('popup: tanpa omzet tidak menampilkan rasio; produk nonaktif yang masih di 
 test('produk project: yang nonaktif tidak ikut, urut nama, hasil gabungan bisa objek atau larik', () => {
   const rows = [{ products: { id: 'b', product: 'B', price: 1, active: true } }, { products: { id: 'x', product: 'X', price: 1, active: false } }, { products: [{ id: 'a', product: 'A', price: 1, active: true }] }, { products: null }]
   assert.deepEqual(produkAktifDariGabungan(rows as never).map(p => p.product), ['A', 'B']); assert.deepEqual(produkAktifDariGabungan(null), [])
+})
+
+test('produk project: urutan mengikuti urutan didaftarkan (kolom urutan), bukan abjad', () => {
+  const mk = (id: string, product: string, urutan?: number) => ({ urutan, products: { id, product, price: 1, active: true } })
+  const rows = [mk('c', 'ZETA', 3), mk('a', 'ALFA', 1), mk('b', 'MIKE', 2), { urutan: 4, products: { id: 'n', product: 'NONAKTIF', price: 1, active: false } }]
+  assert.deepEqual(produkAktifDariGabungan(rows as never).map(p => p.product), ['ALFA', 'MIKE', 'ZETA'])
+  assert.deepEqual(produkAktifDariGabungan([mk('c', 'ZETA', 1), mk('a', 'ALFA', 2)] as never).map(p => p.product), ['ZETA', 'ALFA'])
+  assert.deepEqual(produkAktifDariGabungan([mk('c', 'ZETA'), mk('a', 'ALFA')] as never).map(p => p.product), ['ALFA', 'ZETA'])   // tanpa urutan: abjad
+})
+
+test('layar penjualan dan stok frontliner: satu daftar sesuai urutan project, fokus hanya lencana (tidak dipindah ke atas)', async () => {
+  const { readFileSync } = await import('node:fs')
+  const jual = readFileSync('components/hp/SellScreen.tsx', 'utf8'), stok = readFileSync('components/StokForm.tsx', 'utf8')
+  for (const src of [jual, stok]) { assert.doesNotMatch(src, /Produk lain/); assert.doesNotMatch(src, /Produk fokus<\/(span|h4)>/) }
+  assert.match(jual, /shown\.map\(prodRow\)/); assert.doesNotMatch(stok, /focusIds\.has\(b\.id\)/)
 })

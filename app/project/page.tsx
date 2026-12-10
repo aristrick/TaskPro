@@ -28,7 +28,7 @@ function Project() {
   const [fls, setFls] = useState<Fl[]>([])
   const [katalog, setKatalog] = useState<Prod[]>([])
   const [focus, setFocus] = useState<{ project_id: string; product_id: string }[]>([])
-  const [pprod, setPprod] = useState<{ project_id: string; product_id: string }[]>([])
+  const [pprod, setPprod] = useState<{ project_id: string; product_id: string; urutan?: number | null }[]>([])
   const [biaya, setBiaya] = useState<Biaya[]>([])
   const [ready, setReady] = useState(false)
   const [siap, setSiap] = useState(true)           // false bila migrasi 26 atau 27 belum dijalankan
@@ -42,10 +42,13 @@ function Project() {
       supabase.from('profiles').select('id,user_id,nama,cabang_id,project_id').eq('role', 'frontliner').order('user_id'),
       supabase.from('products').select('id,product,brand,price,active').order('product'),
       supabase.from('project_focus').select('project_id,product_id'),
-      supabase.from('project_products').select('project_id,product_id'),
+      supabase.from('project_products').select('project_id,product_id,urutan').order('urutan', { ascending: true }),
       supabase.from('project_biaya_bulanan').select('project_id,periode,hari_kerja,gaji,uang_bensin,uang_makan,sewa_motor,insentif')])
-    setSiap(!e26 && !e27)
-    setProjects(p || []); setFls(f || []); setKatalog(pr || []); setFocus(fo || []); setPprod(pp || []); setBiaya(bi || []); setReady(true)
+    // Migrasi 28 (urutan produk) belum dijalankan: baca ulang tanpa kolom urutan agar halaman tetap jalan (urutan = abjad).
+    let rows: { project_id: string; product_id: string; urutan?: number | null }[] | null = pp, galat26 = e26
+    if (e26) { const r = await supabase.from('project_products').select('project_id,product_id'); if (!r.error) { rows = r.data; galat26 = null } }
+    setSiap(!galat26 && !e27)
+    setProjects(p || []); setFls(f || []); setKatalog(pr || []); setFocus(fo || []); setPprod(rows || []); setBiaya(bi || []); setReady(true)
   }
   useEffect(() => {
     supabase.from('cabang').select('id,kode,nama').order('kode').then(({ data }) => { setCabang(data || []); if (data?.length) setCid(data[0].id) })
@@ -72,7 +75,7 @@ function Project() {
   const awal = (p: Proj | null): Awal => {
     const bp = p ? biaya.find(b => b.project_id === p.id) : undefined
     return { nama: p?.name || '', sdm: p ? flCab.filter(f => f.project_id === p.id).map(f => f.id) : [],
-      produk: p ? pprod.filter(x => x.project_id === p.id).map(x => x.product_id) : [], fokus: p ? focus.filter(x => x.project_id === p.id).map(x => x.product_id) : [],
+      produk: p ? pprod.filter(x => x.project_id === p.id).sort((a, b) => (a.urutan ?? 0) - (b.urutan ?? 0) || (katalog.find(k => k.id === a.product_id)?.product || '').localeCompare(katalog.find(k => k.id === b.product_id)?.product || '')).map(x => x.product_id) : [], fokus: p ? focus.filter(x => x.project_id === p.id).map(x => x.product_id) : [],
       periode: bp?.periode ? String(bp.periode).slice(0, 7) : periodeIni(), hari: bp && bp.hari_kerja != null ? String(bp.hari_kerja) : '', biaya: biayaDariDb(bp) }
   }
 

@@ -10,6 +10,17 @@ import SwipeHandle from './ui/SwipeHandle'
 // Stok pembawaan hari ini (WIB). "Tambahkan" bersifat kumulatif (boleh isi ulang siang hari).
 // "Koreksi" mengganti total satu produk, tidak boleh di bawah yang sudah terjual. Aturan dijaga di database.
 type St = Record<string, { dibawa: number; terjual: number }>
+// Kolom jumlah tambahan yang bisa diketik bebas: kosongkan lalu ketik "21" langsung menjadi 21 (angka 1 awal tidak menahan).
+// Teks yang sedang diketik disimpan di sini; jumlah resmi hanya berubah saat ada angka >= 1, dan saat kolom ditinggalkan tampilannya kembali rapi.
+function JumlahInput({ nilai, label, onUbah }: { nilai: number; label: string; onUbah: (n: number) => void }) {
+  const [teks, setTeks] = useState<string | null>(null)   // null = tidak sedang diketik
+  return (
+    <input inputMode="numeric" aria-label={label} value={teks ?? String(nilai)}
+      onFocus={e => { setTeks(String(nilai)); e.target.select() }}
+      onChange={e => { const t = e.target.value.replace(/\D/g, '').slice(0, 5); setTeks(t); const n = parseInt(t, 10); if (n >= 1) onUbah(n) }}
+      onBlur={() => setTeks(null)} />)
+}
+
 export default function StokForm({ onClose, onSaved, focusIds }: { onClose: () => void; onSaved: () => void; focusIds: Set<string> }) {
   const dlg = useDialog()
   const [products, setProducts] = useState<any[]>([])
@@ -25,7 +36,8 @@ export default function StokForm({ onClose, onSaved, focusIds }: { onClose: () =
       produkProject(prof?.project_id),                    // hanya produk project frontliner ini
       supabase.rpc('stok_hari_ini')])
     if (error) setErr('Fitur stok belum aktif di server (jalankan 09_migration.sql).')
-    setProducts(p.sort((a: any, b: any) => +focusIds.has(b.id) - +focusIds.has(a.id))); setSt(Object.fromEntries((s || []).map((x: any) => [x.product_id, { dibawa: x.dibawa, terjual: x.terjual }]))); setReady(true)
+    setProducts(p);   // urutan = urutan produk didaftarkan di project
+    setSt(Object.fromEntries((s || []).map((x: any) => [x.product_id, { dibawa: x.dibawa, terjual: x.terjual }]))); setReady(true)
   }
   useEffect(() => { load() }, [])
   const close = () => { setOut(true); setTimeout(onClose, 220) }
@@ -62,9 +74,9 @@ export default function StokForm({ onClose, onSaved, focusIds }: { onClose: () =
       <div className="searchbox"><Icon name="search" size={18} /><input placeholder="Cari produk…" aria-label="Cari produk" value={q} onChange={e => setQ(e.target.value)} /></div>
       {ready && tot.d === 0 && <p className="notice">Belum ada stok hari ini. Ketuk ＋ pada produk yang Anda bawa.</p>}
       {!ready && <SkelRows n={4} />}
-      {[['Produk fokus', shown.filter(x => focusIds.has(x.id))], ['Produk lain', shown.filter(x => !focusIds.has(x.id))]].map(([judul, daftar]) => (daftar as any[]).length > 0 && <section key={judul as string} aria-label={judul as string}>
-        <h4 className="listhead">{judul as string}<span className="cnt">{(daftar as any[]).length}</span></h4>
-        {(daftar as any[]).map(x => {
+      {ready && shown.length > 0 && <section aria-label="Produk project">
+        <h4 className="listhead">Produk project<span className="cnt">{shown.length}</span></h4>
+        {shown.map(x => {
           const s = st[x.id], n = add[x.id] || 0
           return (
             <div key={x.id} className={`prow ${n > 0 ? 'on' : ''}`} onClick={() => n === 0 && setN(x.id, 1)}>
@@ -75,12 +87,12 @@ export default function StokForm({ onClose, onSaved, focusIds }: { onClose: () =
                 ? <button className="addbtn" aria-label={`Tambah stok ${x.product}`} onClick={e => { e.stopPropagation(); setN(x.id, 1) }}><Icon name="plus" size={20} /></button>
                 : <div className="stepper" onClick={e => e.stopPropagation()}>
                     <button aria-label="Kurangi" onClick={() => setN(x.id, n - 1)}><Icon name="minus" size={18} /></button>
-                    <input inputMode="numeric" aria-label={`Tambahan stok ${x.product}`} value={n} onFocus={e => e.target.select()}
-                      onChange={e => { const v = e.target.value.replace(/\D/g, ''); setN(x.id, v === '' ? 1 : +v) }} />
+                    <JumlahInput nilai={n} label={`Tambahan stok ${x.product}`} onUbah={v => setN(x.id, v)} />
                     <button aria-label="Tambah" onClick={() => setN(x.id, n + 1)}><Icon name="plus" size={18} /></button></div>}
               {n > 0 && <div className="psub"><span>Tambah {n} pcs</span><b>Total jadi {(s?.dibawa || 0) + n}</b></div>}
             </div>)
-        })}</section>)}
+        })}</section>}
+      {ready && shown.length === 0 && <p className="muted" style={{ margin: '16px 0' }}>{q.trim() ? 'Tidak ada produk yang cocok.' : 'Belum ada produk di project Anda. Hubungi MDS untuk menambahkan produk.'}</p>}
       <div className="bar-spacer" aria-hidden="true" />
       {err && <p className="err" role="alert">{err}</p>}
       <div className="stickybar"><button disabled={busy || !items.length} aria-busy={busy} style={{ width: '100%' }} onClick={simpan}>

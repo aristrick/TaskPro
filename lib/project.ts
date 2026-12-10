@@ -122,11 +122,12 @@ export const cariSdm = <T extends { nama: string; user_id: string }>(daftar: T[]
 }
 
 // Bandingkan dua bentuk form (untuk tahu ada yang berubah sebelum ditutup).
-export const kunciForm = (f: FormProject, perMinggu: HariPerMinggu = 6): string => JSON.stringify({ n: f.nama.trim(), s: [...f.sdm].sort(), p: [...f.produk].sort(), f: [...f.fokus].sort(), t: f.periode, h: hariEfektif(f, perMinggu), b: KOLOM_BIAYA.map(([k]) => angka(f.biaya[k])) })
+export const kunciForm = (f: FormProject, perMinggu: HariPerMinggu = 6): string => JSON.stringify({ n: f.nama.trim(), s: [...f.sdm].sort(), p: f.produk, f: [...f.fokus].sort(), t: f.periode, h: hariEfektif(f, perMinggu), b: KOLOM_BIAYA.map(([k]) => angka(f.biaya[k])) })
 
 // Pilih dan urutkan produk aktif dari hasil gabungan project_products -> products.
-export function produkAktifDariGabungan(rows: { products?: Produk | Produk[] | null }[] | null | undefined): Produk[] {
-  const out: Produk[] = []
-  for (const r of rows || []) { const p = Array.isArray(r.products) ? r.products[0] : r.products; if (p && p.active !== false) out.push(p) }
-  return out.sort((a, b) => a.product.localeCompare(b.product))
+// Urutan mengikuti urutan produk didaftarkan di project (kolom urutan, migrasi 28). Tanpa urutan (migrasi belum jalan) memakai abjad.
+export function produkAktifDariGabungan(rows: { urutan?: number | null; products?: Produk | Produk[] | null }[] | null | undefined): Produk[] {
+  const out: { p: Produk; u: number }[] = []
+  for (const r of rows || []) { const p = Array.isArray(r.products) ? r.products[0] : r.products; if (p && p.active !== false) out.push({ p, u: r.urutan ?? Number.MAX_SAFE_INTEGER }) }
+  return out.sort((a, b) => (a.u === b.u ? 0 : a.u < b.u ? -1 : 1) || a.p.product.localeCompare(b.p.product)).map(x => x.p)
 }
