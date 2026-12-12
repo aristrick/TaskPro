@@ -1,12 +1,14 @@
 import Icon from '../Icon'
 import { rp } from '../../lib/rekap'
+import { usePasangApp } from '../../lib/pwa'
 
 const inisial = (nama: string) => (nama || '?').trim().split(/\s+/).slice(0, 2).map(x => x[0]).join('').toUpperCase()
 
 // Tab Profile di HP frontliner: inisial, nama, User ID, kartu "Hari ini", menu berkelompok, dan Log out (teks merah di dasar halaman).
-export default function ProfileTab({ nama, userId, stokSum, rayonHariIni, kunjunganHariIni, penjualanHariIni, onStok, onLogout, cetak = true, onPrinter, onReprint, printerInfo, strukInfo }: {
+export default function ProfileTab({ nama, userId, stokSum, rayonHariIni, kunjunganHariIni, penjualanHariIni, onStok, onLogout, onPasang, cetak = true, onPrinter, onReprint, printerInfo, strukInfo }: {
   nama: string; userId: string; stokSum: { n: number; pcs: number; sisa: number }; rayonHariIni: string | null; kunjunganHariIni: number; penjualanHariIni: number | null
-  onStok: () => void; onLogout: () => void; cetak?: boolean; onPrinter: () => void; onReprint: () => void; printerInfo: string; strukInfo: string | null }) {
+  onStok: () => void; onLogout: () => void; onPasang?: () => void; cetak?: boolean; onPrinter: () => void; onReprint: () => void; printerInfo: string; strukInfo: string | null }) {
+  const pasang = usePasangApp()
   return (
     <div className="profile fade">
       <div className="pheader">
@@ -35,6 +37,10 @@ export default function ProfileTab({ nama, userId, stokSum, rayonHariIni, kunjun
         {cetak && <button className="menurow" onClick={onReprint} disabled={!strukInfo}>
           <span className="mi"><Icon name="receipt" /></span>
           <span className="mt"><b>Cetak ulang struk terakhir</b><small>{strukInfo || 'Belum ada struk'}</small></span>
+          <Icon name="chevron" size={18} /></button>}
+        {onPasang && pasang !== 'terpasang' && <button className="menurow" onClick={onPasang}>
+          <span className="mi"><Icon name="download" /></span>
+          <span className="mt"><b>Pasang aplikasi di layar utama</b><small>{pasang === 'prompt' ? 'Buka seperti aplikasi biasa, tanpa lewat browser' : 'Lihat caranya untuk HP Anda'}</small></span>
           <Icon name="chevron" size={18} /></button>}
       </div>
 

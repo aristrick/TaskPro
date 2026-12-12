@@ -46,3 +46,9 @@ test('Profile: inisial avatar = huruf pertama dua kata pertama nama', () => {
   const av = (nama: string) => renderToStaticMarkup(h(ProfileTab, { nama, userId: 'X', stokSum: { n: 0, pcs: 0, sisa: 0 }, rayonHariIni: '', kunjunganHariIni: 0, penjualanHariIni: 0, onStok: () => {}, onLogout: () => {}, onPrinter: () => {}, onReprint: () => {}, printerInfo: '', strukInfo: '' })).match(/avatar-i lg"[^>]*>([^<]*)</)?.[1]
   assert.equal(av('Budi Santoso Wijaya'), 'BS'); assert.equal(av('AMIRUDDIN'), 'A'); assert.equal(av(''), '?')
 })
+
+test('Profile: tombol "Pasang aplikasi" hanya muncul bila onPasang diberikan', () => {
+  const base = { nama: 'X', userId: 'Y', stokSum: { n: 0, pcs: 0, sisa: 0 }, rayonHariIni: null, kunjunganHariIni: 0, penjualanHariIni: null, onStok: () => {}, onLogout: () => {}, onPrinter: () => {}, onReprint: () => {}, printerInfo: '', strukInfo: null }
+  assert.match(renderToStaticMarkup(h(ProfileTab, { ...base, onPasang: () => {} })), /Pasang aplikasi di layar utama/)
+  assert.doesNotMatch(renderToStaticMarkup(h(ProfileTab, base)), /Pasang aplikasi/)
+})

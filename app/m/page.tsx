@@ -25,6 +25,7 @@ import { muatPref, prefBawaan, simpanTerakhir, muatTerakhir, type Pref } from '.
 import type { Struk } from '../../lib/escpos'
 import { PageLoader } from '../../components/Loaders'
 import Icon from '../../components/Icon'
+import { pasangSekarang, isIOS } from '../../lib/pwa'
 import { fresh, payload, buzz, sisaDetik, mmss, meters } from '../../lib/hp'
 import { susunStruk } from '../../lib/struk'
 import { antre, adaUntuk, galatJaringan, muat, type Hasil } from '../../lib/outbox'
@@ -94,6 +95,13 @@ export default function Frontliner() {
     await dlg.alert({ title: 'Sesi berakhir', icon: 'logout', message: 'Akun Anda keluar karena login di perangkat lain atau sesinya diakhiri admin.' })
     await keluarLokal(); router.replace('/login')
   })
+  // Tombol "Pasang aplikasi": Android/Chrome memunculkan dialog pemasangan bawaan; iOS dan browser lain diberi panduan manual.
+  async function pasangApp() {
+    if (await pasangSekarang()) return
+    await dlg.alert({ title: 'Pasang TaskPro di layar utama', icon: 'download', okText: 'Mengerti', message: isIOS()
+      ? <>Buka halaman ini di <b>Safari</b>, lalu ketuk tombol <b>Bagikan</b> (kotak dengan panah ke atas), pilih <b>Tambah ke Layar Utama</b>, dan ketuk <b>Tambah</b>.</>
+      : <>Buka menu browser (titik tiga di pojok kanan atas), lalu pilih <b>Instal aplikasi</b> atau <b>Tambahkan ke layar utama</b>. Jika pilihannya tidak ada, buka TaskPro lewat <b>Chrome</b>.</> })
+  }
   async function keluarAkun() {
     if (!(await dlg.confirm({ title: 'Keluar dari akun?', icon: 'logout', tone: 'danger', okText: 'Log out', message: 'Anda perlu login lagi untuk memakai TaskPro di perangkat ini.' }))) return
     await logout(); router.replace('/login')
@@ -266,7 +274,7 @@ export default function Frontliner() {
             {tab === 'profile' && <div className="bigtitle"><h1>Profile</h1></div>}
           </>}
       {tab === 'rekap' && <RekapTab rk={rk} sel={sel} sub={sub} tz={tz} onPick={x => { setSub('fwd'); setSel(x) }} />}
-      {tab === 'profile' && <ProfileTab nama={me.nama} userId={me.user_id} stokSum={stokSum} rayonHariIni={jd.jadwal?.rayon?.length ? ringkasRayon(jd.jadwal.rayon) : null} kunjunganHariIni={o.visited.size} penjualanHariIni={hariIni} onStok={() => setStokOpen(true)} onLogout={keluarAkun} cetak={cetakOn} onPrinter={() => setPrefOpen(true)}
+      {tab === 'profile' && <ProfileTab nama={me.nama} userId={me.user_id} stokSum={stokSum} rayonHariIni={jd.jadwal?.rayon?.length ? ringkasRayon(jd.jadwal.rayon) : null} kunjunganHariIni={o.visited.size} penjualanHariIni={hariIni} onStok={() => setStokOpen(true)} onLogout={keluarAkun} onPasang={pasangApp} cetak={cetakOn} onPrinter={() => setPrefOpen(true)}
         onReprint={() => { const s = muatTerakhir(); if (s) setStruk({ ...s, cabang: s.cabang || cabangAlamat || undefined, cetakan: (s.cetakan || 1) + 1 }) }}   // cetak ulang: "Cetakan ke 2", dst.
         printerInfo={`${pref.metode === 'bt' ? 'Printer Bluetooth' : pref.metode === 'rawbt' ? 'RawBT' : 'Dialog cetak sistem'} · ${pref.lebar === 32 ? '58' : '80'} mm`}
         strukInfo={terakhir ? `${terakhir.outlet} · ${terakhir.waktu}` : null} />}
