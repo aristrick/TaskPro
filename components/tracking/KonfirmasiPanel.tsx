@@ -82,7 +82,10 @@ export default function KonfirmasiPanel({ stop, indeks, onTersimpan, onBatal = (
             <textarea className="tg-ta" aria-label="Hasil diskusi" rows={2} placeholder="Opsional" value={diskusi} maxLength={1000} onChange={e => setDiskusi(e.target.value)} /></div>
           <p className="fhint">Konfirmasi hanya bisa disimpan saat Anda berada di outlet (maksimal {RADIUS_M} m). Lokasi dicek saat menekan Simpan.</p>
           <div className="tg-aksi tg-sticky">
-            <span className="tg-prog" aria-live="polite">Terjawab <b>{terjawab}/{total}</b></span>
+            <div className={`tg-prog ${terjawab === total ? 'penuh' : ''}`}>
+              <div className="tg-prog-teks" aria-live="polite"><span>{terjawab === total ? 'Semua sudah terjawab' : 'Terjawab'}</span><b>{terjawab}/{total}</b></div>
+              <div className="tg-prog-bar" role="progressbar" aria-label="Kemajuan pengisian" aria-valuemin={0} aria-valuemax={total} aria-valuenow={terjawab}><i style={{ width: `${total ? (terjawab / total) * 100 : 0}%` }} /></div>
+            </div>
             <button type="button" onClick={kirim} disabled={simpan} aria-busy={simpan}>{simpan ? 'Mengecek lokasi dan menyimpan…' : 'Simpan konfirmasi'}</button>
             <button type="button" className="ghost" onClick={onBatal} disabled={simpan}>Batal</button>
           </div>

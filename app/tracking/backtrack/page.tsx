@@ -154,23 +154,28 @@ function BackTracking() {
               </div>
               <KonfirmasiPanel stop={s} indeks={i} onBatal={() => setAktif('')} onTersimpan={() => { setAktif(''); muatKonfirmasi() }}
                 detail={<>
-                  <div className="bt-chips">
-                    <span className="tg-pill">Kunjungan ke-{i + 1}</span>
-                    {s.lat == null || s.lng == null ? <span className="tg-pill warn">Lokasi outlet tidak ada</span>
-                      : pos && <span className={`tg-pill ${jarakM(pos.lat, pos.lng, s.lat, s.lng) <= RADIUS_M ? 'ok' : 'warn'}`}>{formatJarak(jarakM(pos.lat, pos.lng, s.lat, s.lng))} dari Anda</span>}
-                    {s.checkoutBedaHari && <span className="tg-pill warn" title="Check-out tercatat di tanggal berbeda dari check-in, kemungkinan lupa check-out">Check-out beda hari</span>}
-                  </div>
-                  <dl className="bt-fakta">
-                    <div><dt>Check-in dan check-out</dt><dd>{jam(s.checkinAt, s.tz)} – {s.checkoutAt ? jam(s.checkoutAt, s.tz) : '-'}</dd></div>
-                    <div><dt>Durasi kunjungan</dt><dd>{formatDurasi(s.durasiDtk)}</dd></div>
-                    <div><dt>Selisih dari outlet sebelumnya</dt><dd>{s.pertama ? 'Outlet pertama' : s.tumpangTindih ? `Tumpang tindih ${formatDurasi(s.jedaDtk)}` : formatDurasi(s.jedaDtk)}</dd></div>
-                    <div><dt>Outlet dibuat</dt><dd>{s.outletDibuat ? tglIndoDari(s.outletDibuat, s.tz) : '-'}</dd></div>
-                  </dl>
-                  {s.items.length > 0 && <table className="bt-jual" aria-label="Penjualan">
-                    <thead><tr><th>Produk</th><th>Pcs</th><th>Value</th></tr></thead>
-                    <tbody>{s.items.map((it, j) => <tr key={j}><td>{it.produk}</td><td>{n(it.qty)}</td><td>{rp(it.value)}</td></tr>)}</tbody>
-                    <tfoot><tr><td colSpan={2}>Total</td><td>{rp(s.total)}</td></tr></tfoot>
-                  </table>}
+                  <section className="bt-ringkas" aria-label="Ringkasan kunjungan">
+                    <div className="bt-chips">
+                      <span className="tg-pill">Kunjungan ke-{i + 1}</span>
+                      {s.lat == null || s.lng == null ? <span className="tg-pill warn">Lokasi outlet tidak ada</span>
+                        : pos && <span className={`tg-pill ${jarakM(pos.lat, pos.lng, s.lat, s.lng) <= RADIUS_M ? 'ok' : 'warn'}`}>{formatJarak(jarakM(pos.lat, pos.lng, s.lat, s.lng))} dari Anda</span>}
+                      {s.checkoutBedaHari && <span className="tg-pill warn" title="Check-out tercatat di tanggal berbeda dari check-in, kemungkinan lupa check-out">Check-out beda hari</span>}
+                    </div>
+                    <div className="bt-waktu">
+                      <div><small>Check-in</small><b>{jam(s.checkinAt, s.tz)}</b></div>
+                      <div className="bt-dur" aria-label={`Durasi kunjungan ${formatDurasi(s.durasiDtk)}`}><span>{formatDurasi(s.durasiDtk)}</span></div>
+                      <div><small>Check-out</small><b>{s.checkoutAt ? jam(s.checkoutAt, s.tz) : '-'}</b></div>
+                    </div>
+                    <dl>
+                      <div className="bt-baris"><dt>Selisih dari outlet sebelumnya</dt><dd>{s.pertama ? 'Outlet pertama' : s.tumpangTindih ? `Tumpang tindih ${formatDurasi(s.jedaDtk)}` : formatDurasi(s.jedaDtk)}</dd></div>
+                      <div className="bt-baris"><dt>Outlet dibuat</dt><dd>{s.outletDibuat ? tglIndoDari(s.outletDibuat, s.tz) : '-'}</dd></div>
+                    </dl>
+                  </section>
+                  {s.items.length > 0 && <section className="bt-ringkas" aria-label="Penjualan">
+                    <div className="bt-jual-kepala"><h4>Penjualan</h4><span>{s.items.length} produk</span></div>
+                    <ul className="bt-jual-list">{s.items.map((it, j) => <li key={j}><span className="nm">{it.produk}</span><span className="qt">{n(it.qty)} pcs</span><span className="rp">{rp(it.value)}</span></li>)}</ul>
+                    <div className="bt-total"><span>Total</span><b>{rp(s.total)}</b></div>
+                  </section>}
                 </>} />
             </div>
           </div>

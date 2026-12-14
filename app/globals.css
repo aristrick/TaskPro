@@ -1181,7 +1181,7 @@ h1,h2,h3{text-wrap:balance}
 .tg-filter label,.tg-filter>div{min-width:0} .tg-filter select,.tg-filter input{width:100%}
 .tg-tgl{display:flex;gap:8px;align-items:center} .tg-tgl input{flex:1 1 150px;min-width:0}
 .tg-tgl button{flex:none;min-height:44px;padding:0 14px;border-radius:999px;font-size:14px}
-.tg-tgl button[aria-pressed="true"]{background:var(--teal-100);color:var(--teal-700)}
+.tg-tgl button[aria-pressed="true"],.tg-tgl button.ghost[aria-pressed="true"]:hover:not(:disabled){background:var(--teal-100);color:var(--teal-700)}
 
 .tg-stop{display:block;padding:14px 16px;scroll-margin-top:calc(var(--mtop-h,0px) + 12px)}
 .tg-panel{scroll-margin-top:calc(var(--mtop-h,0px) + 12px)}
@@ -1206,10 +1206,13 @@ h1,h2,h3{text-wrap:balance}
 
 .tg-opsi{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;margin:0 0 10px}
 .tg-opsi button{min-height:48px;padding:0 10px;font-size:15px;font-weight:600;border-radius:14px;background:var(--bg);color:var(--text);border:2px solid transparent}
-.tg-opsi button:hover:not(:disabled){background:var(--navy-100)}
-.tg-opsi button[aria-pressed="true"]{background:var(--ok);color:#fff;border-color:var(--ok)}
-.tg-opsi button[aria-pressed="true"].bad{background:var(--danger);border-color:var(--danger)}
-.tg-opsi button[aria-pressed="true"].na{background:#5B6579;border-color:#5B6579}
+/* Hover hanya untuk perangkat bermouse. Di layar sentuh :hover "menempel" setelah ketuk dan (karena spesifisitasnya lebih tinggi) menimpa warna terpilih → teks putih di atas latar pucat sampai layar digulir. */
+@media (hover:hover){.tg-opsi button:hover:not(:disabled):not([aria-pressed="true"]){background:var(--navy-100)}}
+.tg-opsi button{transition:background .12s,border-color .12s,color .12s,transform .14s var(--ease)}
+.tg-opsi button[aria-pressed="true"],.tg-opsi button[aria-pressed="true"]:hover:not(:disabled),.tg-opsi button[aria-pressed="true"]:active:not(:disabled){background:var(--ok);color:#fff;border-color:var(--ok)}
+.tg-opsi button[aria-pressed="true"].bad,.tg-opsi button[aria-pressed="true"].bad:hover:not(:disabled){background:var(--danger);border-color:var(--danger)}
+.tg-opsi button[aria-pressed="true"].na,.tg-opsi button[aria-pressed="true"].na:hover:not(:disabled){background:#5B6579;border-color:#5B6579}
+.tg-opsi button:focus:not(:focus-visible){outline:0}
 .tg-opsi button:disabled{opacity:.5}
 
 .tg-aksi button{min-height:48px}
@@ -1622,3 +1625,49 @@ html[data-tema] .login{margin-top:0}
 .bt-jual tfoot td{border-top:1px solid var(--line);font-weight:700;font-size:14px}
 .bt-terisi{background:var(--ok-bg);border-radius:14px;padding:12px 14px;margin-top:12px;line-height:1.6}
 .bt-terisi b{display:flex;align-items:center;gap:6px}
+
+/* ===== v34: Back Tracking — ringkasan kunjungan satu kartu, kartu penjualan, dan menu bawah yang muat ===== */
+.bt-ringkas{background:var(--bg);border-radius:20px;padding:14px 16px;margin:12px 0}
+.bt-ringkas+.bt-ringkas{margin-top:10px}
+.bt-waktu{display:grid;grid-template-columns:auto minmax(64px,1fr) auto;align-items:center;gap:10px;margin:14px 0 4px}
+.bt-waktu small{display:block;font-size:12px;color:var(--muted);line-height:1.3}
+.bt-waktu b{display:block;margin-top:2px;font-size:19px;line-height:1.2;color:var(--navy);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.bt-waktu>div:last-child{text-align:right}
+.bt-dur{display:flex;align-items:center;gap:6px;min-width:0}
+.bt-dur::before,.bt-dur::after{content:"";flex:1;height:2px;border-radius:2px;background:var(--line)}
+.bt-dur span{flex:none;padding:3px 10px;border-radius:999px;background:var(--teal-100);color:var(--teal-700);font-size:12px;font-weight:700;white-space:nowrap}
+.bt-baris{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:11px 0;border-top:1px solid var(--line);font-size:14px}
+.bt-baris:first-of-type{margin-top:12px}
+.bt-baris dt{margin:0;color:var(--muted);font-size:13px}
+.bt-baris dd{margin:0;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.bt-ringkas dl{margin:0}
+.bt-jual-kepala{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
+.bt-jual-kepala h4{margin:0;font-size:15px;color:var(--navy)} .bt-jual-kepala span{font-size:12px;color:var(--muted)}
+.bt-jual-list{list-style:none;margin:0;padding:0}
+.bt-jual-list li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 14px;align-items:baseline;padding:10px 0;border-top:1px solid var(--line);font-size:14px;font-variant-numeric:tabular-nums}
+.bt-jual-list li:first-child{border-top:0}
+.bt-jual-list .nm{font-weight:600;overflow-wrap:anywhere}
+.bt-jual-list .qt{color:var(--muted);font-size:13px;text-align:right;white-space:nowrap}
+.bt-jual-list .rp{min-width:84px;text-align:right;font-weight:600;white-space:nowrap}
+.bt-total{display:flex;justify-content:space-between;align-items:center;margin-top:8px;padding:12px 14px;border-radius:14px;background:var(--teal-100);color:var(--teal-700);font-weight:700}
+.bt-total b{font-size:17px;font-variant-numeric:tabular-nums}
+
+@media (max-width:700px){
+  /* Item aktif melebar supaya label panjang ("Back Tracking") selalu berada di dalam sorotannya */
+  .mtab{gap:2px}
+  .mtab>*{padding:0 2px;font-size:11.5px;white-space:nowrap;transition:flex-grow .3s var(--spring,var(--ease)),background .25s var(--ease),color .25s var(--ease),transform .12s}
+  .mtab>.on{flex-grow:1.45;padding:0 10px}
+}
+@media (max-width:370px){.mtab>*{font-size:10.5px}.mtab>.on{padding:0 6px}}
+@media (prefers-reduced-motion:reduce){.mtab>*{transition:none}}
+
+/* ===== v35: keterangan "Terjawab" berupa progress bar ===== */
+.tg-prog{display:flex;flex-direction:column;gap:6px}
+.tg-prog-teks{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--muted)}
+.tg-prog-teks b{font-size:14px;color:var(--navy);font-variant-numeric:tabular-nums}
+.tg-prog-bar{height:8px;border-radius:999px;background:var(--navy-100);overflow:hidden}
+.tg-prog-bar i{display:block;height:100%;border-radius:999px;background:var(--teal-700);transition:width .35s var(--spring,var(--ease)),background .25s}
+.tg-prog.penuh .tg-prog-teks{color:var(--ok);font-weight:600} .tg-prog.penuh .tg-prog-teks b{color:var(--ok)}
+.tg-prog.penuh .tg-prog-bar i{background:var(--ok)}
+@media (prefers-reduced-motion:reduce){.tg-prog-bar i{transition:none}}
+
