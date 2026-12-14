@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { createElement as h } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import PilihanOpsi, { OPSI_JAWAB } from '../../components/tracking/PilihanOpsi'
+import DialogProvider from '../../components/Dialog'
 import ChecklistOtj from '../../components/tracking/ChecklistOtj'
 import { OTJ_TEMPLATES, butirBagian } from '../../lib/otj-template'
 import type { Stop } from '../../lib/trackinggo'
@@ -26,12 +27,13 @@ test('ChecklistOtj: semua butir tampil dan judul subbagian muncul sekali', () =>
   assert.equal((html.match(/aria-pressed="true"/g) || []).length, 1)
 })
 
-test('KonfirmasiPanel: belum dikonfirmasi = tombol nama saja (formulir tertutup); sudah = ringkasan hasil', async () => {
+test('KonfirmasiPanel: belum dikonfirmasi = formulir tampil; sudah = ringkasan hasil tanpa formulir', async () => {
   const { default: Panel } = await import('../../components/tracking/KonfirmasiPanel')
-  const awal = renderToStaticMarkup(h(Panel, { stop: stop(), indeks: 0, posisi: { lat: -6.2, lng: 106.9, acc: 5 }, onTersimpan: () => {} }))
-  assert.match(awal, /Toko Sari/); assert.match(awal, /0 m dari Anda/); assert.doesNotMatch(awal, /Simpan konfirmasi/); assert.doesNotMatch(awal, /Sudah dikonfirmasi/)
+  const render = (p: Parameters<typeof Panel>[0]) => renderToStaticMarkup(h(DialogProvider, { children: h(Panel, p) }))
+  const awal = render({ stop: stop(), indeks: 0, onTersimpan: () => {} })
+  assert.match(awal, /Simpan konfirmasi/)
   const ind = (status: 'Sesuai' | 'TS' | 'N/A') => ({ status, keterangan: '' })
   const k = { id: 'k', visit_id: 'v1', toko_ada: true, penjualan_sesuai: false, jam_kunjungan: ind('N/A'), on_rayon: ind('Sesuai'), kunjungan_manual: ind('TS'), pv_satu: ind('Sesuai'), jarak_m: 12, oleh_nama: 'MDS Satu' } as unknown as NonNullable<Stop['konfirmasi']>
-  const sudah = renderToStaticMarkup(h(Panel, { stop: stop({ konfirmasi: k }), indeks: 0, posisi: null, onTersimpan: () => {} }))
-  assert.match(sudah, /Sudah dikonfirmasi/); assert.match(sudah, /Penjualan sesuai: Tidak/); assert.match(sudah, /Manual: TS/); assert.match(sudah, /oleh MDS Satu \(12 m dari outlet\)/)
+  const sudah = render({ stop: stop({ konfirmasi: k }), indeks: 0, onTersimpan: () => {} })
+  assert.doesNotMatch(sudah, /Simpan konfirmasi/); assert.match(sudah, /Sudah diisi/); assert.match(sudah, /Penjualan sesuai: Tidak/); assert.match(sudah, /Manual: TS/); assert.match(sudah, /oleh MDS Satu \(12 m dari outlet\)/)
 })

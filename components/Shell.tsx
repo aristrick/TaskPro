@@ -24,6 +24,8 @@ const GRUP: { judul: string; item: Item[] }[] = [
 
 // Menu bawah di HP: empat pintasan utama (urutan prioritas, diambil yang boleh diakses role ini) + tombol Menu untuk sisanya.
 const PRIMER = ['/', '/schedule', '/report', '/outlet', '/pantau']
+// MDS, TL, dan Kormot bekerja di lapangan: tiga menu Tracking Go tampil duluan, sisanya lewat Menu.
+const PRIMER_LAPANGAN = ['/tracking/backtrack', '/tracking/otj', '/tracking/riwayat']
 
 export default function Shell({ roles, children }: { roles: string[]; children: React.ReactNode }) {
   const router = useRouter(), path = usePathname(), dlg = useDialog()
@@ -69,7 +71,7 @@ export default function Shell({ roles, children }: { roles: string[]; children: 
   const link = ([h, t, , ic]: Item) => <Link key={h} href={h} className={on(h) ? 'active' : ''} aria-current={on(h) ? 'page' : undefined}><Icon name={ic} size={20} />{t}</Link>
   const inisial = (me.nama || '?').trim().split(/\s+/).slice(0, 2).map((x: string) => x[0]).join('').toUpperCase()
   const semua = GRUP.flatMap(g => g.item).filter(x => x[2].includes(me.role))
-  const utama = PRIMER.map(h => semua.find(x => x[0] === h)).filter((x): x is Item => !!x).slice(0, 4)
+  const utama = (['mds', 'tl', 'kormot'].includes(me.role) ? PRIMER_LAPANGAN : PRIMER).map(h => semua.find(x => x[0] === h)).filter((x): x is Item => !!x).slice(0, 4)
   const diMenu = !utama.some(x => on(x[0]))   // halaman aktif ada di dalam Menu → tombol Menu ikut menyala
   return (
     <div className="shell">
