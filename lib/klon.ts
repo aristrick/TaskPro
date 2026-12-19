@@ -1,4 +1,4 @@
-// DMP cloning (migrasi 31): satu outlet boleh dicover 2 frontliner. Pemilik asli = outlets.kode_md, frontliner tambahan = outlet_clone.
+// DMP cloning (migrasi 31): satu outlet boleh dicover 2 frontliner atau lebih (migrasi 33 menghapus batas 2). Pemilik asli = outlets.kode_md, frontliner tambahan = outlet_clone.
 import { supabase } from './supabase'
 
 import type { Bentrok, InfoClone } from './klon-data'

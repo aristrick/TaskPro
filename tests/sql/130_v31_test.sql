@@ -36,7 +36,7 @@ select 'Q310 periksa clone F6: siap=' || (r->>'siap') || ' tersimpan=' || (r->>'
 select 'Q311 periksa saja, belum ada yang tersimpan: ' || count(*) from outlet_clone;
 select 'Q312 simpan clone (Lanjut walau bentrok): tersimpan=' || (r->>'tersimpan')
   from (select outlet_clone_proses('cccccccc-cccc-cccc-cccc-cccccccccccc', jsonb_build_array(jsonb_build_object('outlet_id', :oc, 'kode_md', '0300-TMTB26', 'rayon', 3)), true) as r) x;
-select 'Q313 clone ke-2 ditolak (maks 2 frontliner): ' || (r->'ditolak'->0->>'alasan')
+select 'Q313 clone ke-3 diterima, tidak ada batas 2 frontliner (migrasi 33): siap=' || (r->>'siap') || ' ditolak=' || jsonb_array_length(r->'ditolak')
   from (select outlet_clone_proses('cccccccc-cccc-cccc-cccc-cccccccccccc', jsonb_build_array(jsonb_build_object('outlet_id', :oc, 'kode_md', '0300-TMTB27')), false) as r) x;
 select 'Q314 pemilik asli tidak bisa jadi clone: ' || (r->'ditolak'->0->>'alasan')
   from (select outlet_clone_proses('cccccccc-cccc-cccc-cccc-cccccccccccc', jsonb_build_array(jsonb_build_object('outlet_id', :oc, 'kode_md', '0300-TMTB25')), false) as r) x;

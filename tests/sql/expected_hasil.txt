@@ -244,7 +244,7 @@ Q306 frontliner membaca kategori HC: 1
 Q310 periksa clone F6: siap=1 tersimpan=0 bentrok=1 produk=["P1"]
 Q311 periksa saja, belum ada yang tersimpan: 0
 Q312 simpan clone (Lanjut walau bentrok): tersimpan=1
-Q313 clone ke-2 ditolak (maks 2 frontliner): Outlet ini sudah dicover 2 frontliner.
+Q313 clone ke-3 diterima, tidak ada batas 2 frontliner (migrasi 33): siap=1 ditolak=0
 Q314 pemilik asli tidak bisa jadi clone: Frontliner ini sudah menjadi pemilik outlet.
 Q315 info cloning: jumlah=2 kode=0300-TMTB25 / 0300-TMTB26 bentrok=P1
 Q316 status cloning outlet (rayon clone tersimpan 3): 3

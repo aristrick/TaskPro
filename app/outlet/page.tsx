@@ -92,14 +92,21 @@ function Outlet() {
       await unduhXlsx(`${single ? 'DMP_SINGLE_COUNTING' : 'OUTLET'}_${day(new Date())}.xlsx`, single ? 'DMP SINGLE' : 'OUTLET', data)
     } catch (e: any) { dlg.alert({ title: 'Gagal mengunduh', message: e.message || 'Terjadi kesalahan.', tone: 'danger', icon: 'close' }) }
   }
-  // Tambah frontliner cloning ke satu outlet. Bentrok produk TIDAK memblokir: ditampilkan, lalu pengguna memilih Lanjut atau Batal.
+  // Frontliner yang sudah mengcover outlet ini (pemilik asli lebih dulu, lalu clone), lengkap dengan namanya bila ada.
+  const pemegang = (o: any) => {
+    const kode = (info[o.id]?.kode_mds || '').split(' / '), nama = (info[o.id]?.frontliners || '').split(' / ')
+    return kode.map((k, i) => ({ kode: k, nama: nama[i] && nama[i] !== '-' ? nama[i] : '' })).filter(x => x.kode)
+  }
+  // Tambah frontliner cloning ke satu outlet (boleh lebih dari dua). Bentrok produk TIDAK memblokir: ditampilkan, lalu pengguna memilih Lanjut atau Batal.
   async function tambahClone(o: any) {
-    const k = kode(o.cabang_id)
+    const k = kode(o.cabang_id), sudah = pemegang(o).map(x => x.kode), ada = sudah.length > 1
+    const calon = kmds.filter(x => x.startsWith(k + '-') && !sudah.includes(x) && x !== o.kode_md)
+    if (!calon.length) return void dlg.alert({ title: 'Tidak ada frontliner lain', message: 'Semua frontliner di cabang ini sudah mengcover outlet tersebut.', icon: 'info' })
     const v = await dlg.form({ title: `Tambah frontliner cloning`, okText: 'Periksa',
-      message: <>Outlet <b>{o.name}</b> dimiliki <b>{o.kode_md}</b>. Frontliner kedua mengcover outlet yang sama (kode outlet tetap satu).</>,
-      fields: [{ key: 'kode_md', label: 'KODE MD frontliner kedua', placeholder: `${k}-…`, pilihan: kmds.filter(x => x !== o.kode_md && x.startsWith(k + '-')).slice(0, 8).map(x => ({ value: x, label: x })) },
-        { key: 'rayon', label: 'Rayon untuk frontliner ini (kosong = ikut rayon outlet)', inputMode: 'numeric' }],
-      validate: x => !x.kode_md.trim() ? 'KODE MD wajib diisi' : x.rayon && !(+x.rayon >= 1 && +x.rayon <= 24) ? 'Rayon harus 1–24' : null })
+      message: <>Outlet <b>{o.name}</b> {ada ? <>dicover <b>{sudah.join(', ')}</b></> : <>dimiliki <b>{o.kode_md}</b></>}. Frontliner tambahan mengcover outlet yang sama (kode outlet tetap satu). Boleh lebih dari dua frontliner.</>,
+      fields: [{ key: 'kode_md', label: 'KODE MD frontliner tambahan', opsi: [{ value: '', label: 'Pilih KODE MD…' }, ...calon.map(x => ({ value: x, label: x }))] },
+        { key: 'rayon', label: 'Rayon untuk frontliner ini', opsi: [{ value: '', label: `Ikut rayon outlet${o.rayon ? ' (R' + String(o.rayon).padStart(2, '0') + ')' : ''}` }, ...Array.from({ length: 24 }, (_, i) => ({ value: String(i + 1), label: 'R' + String(i + 1).padStart(2, '0') }))] }],
+      validate: x => !x.kode_md ? 'Pilih KODE MD frontliner' : null })
     if (!v) return
     const item = { outlet_id: o.id, kode_md: v.kode_md.trim(), rayon: v.rayon ? +v.rayon : null }
     try {
@@ -107,15 +114,18 @@ function Outlet() {
       if (cek.ditolak.length) return void dlg.alert({ title: 'Tidak bisa ditambahkan', message: cek.ditolak[0].alasan, tone: 'danger', icon: 'close' })
       if (cek.bentrok.length) {
         const lanjut = await dlg.confirm({ title: 'Ada produk yang sama', okText: 'Lanjut', cancelText: 'Batal', tone: 'danger',
-          message: <>Project kedua frontliner sama-sama membawa: <b>{cek.bentrok[0].produk.join(', ')}</b>. Outlet tetap bisa dicover keduanya. Lanjutkan?</> })
+          message: <>{item.kode_md} dan frontliner lain di outlet ini sama-sama membawa: <b>{cek.bentrok[0].produk.join(', ')}</b>. Outlet tetap bisa dicover bersama. Lanjutkan?</> })
         if (!lanjut) return
       }
       await prosesClone(o.cabang_id, [item], true)
-      dlg.alert({ title: 'Cloning ditambahkan', tone: 'ok', message: <><b>{o.name}</b> sekarang dicover {o.kode_md} dan {item.kode_md}.</> }); load()
+      dlg.alert({ title: 'Cloning ditambahkan', tone: 'ok', message: <><b>{o.name}</b> sekarang dicover {[...sudah, item.kode_md].join(', ')}.</> }); load()
     } catch (e: any) { dlg.alert({ title: 'Gagal', message: e.message, tone: 'danger', icon: 'close' }) }
   }
   async function lepasClone(o: any) {
-    const kmdClone = (info[o.id]?.kode_mds || '').split(' / ').filter(x => x && x !== o.kode_md)[0]
+    const klon = pemegang(o).filter(x => x.kode !== o.kode_md)
+    if (!klon.length) return
+    // Lebih dari satu clone: pilih dulu yang mana yang dilepas.
+    const kmdClone = klon.length === 1 ? klon[0].kode : await dlg.pilih({ title: 'Lepas frontliner mana?', icon: 'users', opsi: klon.map(x => ({ value: x.kode, label: x.kode, desc: x.nama || undefined, tone: 'danger' as const })) })
     if (!kmdClone) return
     if (!(await dlg.confirm({ title: 'Lepas cloning?', okText: 'Lepas', tone: 'danger', message: <>{kmdClone} tidak lagi mengcover <b>{o.name}</b>. Riwayat penjualannya tetap utuh.</> }))) return
     const { error } = await supabase.rpc('outlet_clone_lepas', { p_outlet: o.id, p_kode_md: kmdClone })
@@ -173,9 +183,9 @@ function Outlet() {
     <div className="scroll"><table>
       <thead><tr><th>Kode</th><th>Nama</th><th>Alamat</th><th>Rayon</th><th>KODE MD</th><th>Lat, Long</th><th>Status Cloning</th><th>Status</th><th>Jarak</th><th /></tr></thead>
       <tbody>{loading ? <tr><td colSpan={11}><SkelRows n={5} /></td></tr> : rows.map(r => <tr key={r.id} className={`klik ${r.lat == null || r.long == null ? 'nolat-tr' : ''}`} onClick={() => { setEd({ ...r }); setErr('') }}><td className="nowrap">{r.code}</td><td>{r.name}</td><td>{r.address}</td><td>{r.rayon ? 'R' + String(r.rayon).padStart(2, '0') : '-'}</td>
-        <td>{r.kode_md || '-'}</td><td>{r.lat == null || r.long == null ? <span className="nolat-badge"><Icon name="alert" size={14} /> Belum ada lokasi</span> : `${r.lat}, ${r.long}`}</td><td>{info[r.id] ? <span title={`${info[r.id].frontliners} · ${info[r.id].kode_mds}${info[r.id].produk_bentrok ? ' · Produk sama: ' + info[r.id].produk_bentrok : ''}`}><StatusChip tone="on">Cloning{info[r.id].produk_bentrok ? ' ⚠' : ''}</StatusChip></span> : <span className="muted">Single</span>}</td><td><StatusChip tone={r.status === 'AKTIF' ? 'on' : 'off'}>{r.status === 'AKTIF' ? 'Aktif' : 'Nonaktif'}</StatusChip></td>
+        <td>{r.kode_md || '-'}</td><td>{r.lat == null || r.long == null ? <span className="nolat-badge"><Icon name="alert" size={14} /> Belum ada lokasi</span> : `${r.lat}, ${r.long}`}</td><td>{info[r.id] ? <span title={`${info[r.id].frontliners} · ${info[r.id].kode_mds}${info[r.id].produk_bentrok ? ' · Produk sama: ' + info[r.id].produk_bentrok : ''}`}><StatusChip tone="on">Cloning{info[r.id].jumlah > 2 ? ` ×${info[r.id].jumlah}` : ''}{info[r.id].produk_bentrok ? ' ⚠' : ''}</StatusChip></span> : <span className="muted">Single</span>}</td><td><StatusChip tone={r.status === 'AKTIF' ? 'on' : 'off'}>{r.status === 'AKTIF' ? 'Aktif' : 'Nonaktif'}</StatusChip></td>
         <td className="nowrap">{(() => { const d = jarakM(r); return d == null ? <span className="muted">-</span> : <span className={d <= 100 ? 'jarak-dekat' : ''} title={d <= 100 ? 'Sangat dekat dengan lokasi Anda sekarang. Jika Anda sedang di kantor, cek apakah outlet ini dibuat di kantor.' : undefined}>{fmtJarak(d)}</span> })()}</td>
-        <td className="td-aksi"><MenuAksi label={`Aksi untuk ${r.name}`} items={[{ label: 'Edit outlet', icon: 'edit', onClick: () => { setEd({ ...r }); setErr('') } }, ...(kelolaClone && !info[r.id] && r.status === 'AKTIF' ? [{ label: 'Tambah frontliner (cloning)', icon: 'users', onClick: () => tambahClone(r) }] : []), ...(kelolaClone && info[r.id] ? [{ label: 'Lepas cloning', icon: 'users', onClick: () => lepasClone(r) }] : []), { label: 'Hapus outlet', icon: 'trash', danger: true, onClick: () => hapus(r) }]} /></td></tr>)}</tbody>
+        <td className="td-aksi"><MenuAksi label={`Aksi untuk ${r.name}`} items={[{ label: 'Edit outlet', icon: 'edit', onClick: () => { setEd({ ...r }); setErr('') } }, ...(kelolaClone && r.status === 'AKTIF' ? [{ label: 'Tambah frontliner (cloning)', icon: 'users', onClick: () => tambahClone(r) }] : []), ...(kelolaClone && info[r.id] ? [{ label: 'Lepas cloning', icon: 'users', onClick: () => lepasClone(r) }] : []), { label: 'Hapus outlet', icon: 'trash', danger: true, onClick: () => hapus(r) }]} /></td></tr>)}</tbody>
     </table></div>
     <div className="row" style={{ marginTop: 12 }}>
       <button className="ghost" disabled={page === 0} onClick={() => setPage(page - 1)}>← Sebelumnya</button>

@@ -6,7 +6,7 @@ import Icon from './Icon'
 //   if (await dlg.confirm({ title: 'Hapus?' })) { ... }
 type Tone = 'default' | 'danger' | 'ok'
 type Base = { title: string; message?: React.ReactNode; icon?: string; tone?: Tone; okText?: string; cancelText?: string }
-export type Field = { key: string; label: string; value?: string; placeholder?: string; inputMode?: 'text' | 'numeric' | 'decimal' | 'tel'; pilihan?: { value: string; label: string }[] }   // pilihan = tombol isian cepat di bawah kolom
+export type Field = { key: string; label: string; value?: string; placeholder?: string; inputMode?: 'text' | 'numeric' | 'decimal' | 'tel'; pilihan?: { value: string; label: string }[]; opsi?: { value: string; label: string }[] }   // pilihan = tombol isian cepat di bawah kolom; opsi = kolom berubah jadi dropdown
 export type OpsiPilih = { value: string; label: string; desc?: string; tone?: Tone }   // satu tombol besar dengan penjelasan di bawahnya
 type FormExtra = { fields: Field[]; validate?: (v: Record<string, string>) => string | null; message?: React.ReactNode | ((v: Record<string, string>) => React.ReactNode) }
 type Item = Omit<Base, 'message'> & { message?: React.ReactNode | ((v: Record<string, string>) => React.ReactNode); kind: 'confirm' | 'alert' | 'form' | 'pilih'; opsi?: OpsiPilih[]; fields?: Field[]; validate?: FormExtra['validate']; resolve: (v: any) => void }
@@ -52,7 +52,7 @@ function Sheet({ item, leaving, done }: { item: Item; leaving: boolean; done: (v
   }
   useEffect(() => {
     back.current = document.activeElement
-    const el = box.current?.querySelector<HTMLElement>('input') || box.current?.querySelector<HTMLElement>('button.primary')
+    const el = box.current?.querySelector<HTMLElement>('input,select') || box.current?.querySelector<HTMLElement>('button.primary')
     el?.focus()
     return () => { (back.current as HTMLElement | null)?.focus?.() }
   }, [])
@@ -60,7 +60,7 @@ function Sheet({ item, leaving, done }: { item: Item; leaving: boolean; done: (v
     if (e.key === 'Escape') { e.stopPropagation(); cancel() }
     else if (e.key === 'Enter' && (e.target as HTMLElement).tagName === 'INPUT') ok()
     else if (e.key === 'Tab') {   // fokus tidak keluar dari dialog
-      const f = Array.from(box.current!.querySelectorAll<HTMLElement>('button,input')).filter(x => !(x as any).disabled)
+      const f = Array.from(box.current!.querySelectorAll<HTMLElement>('button,input,select')).filter(x => !(x as any).disabled)
       if (!f.length) return
       const first = f[0], last = f[f.length - 1]
       if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus() }
@@ -75,7 +75,8 @@ function Sheet({ item, leaving, done }: { item: Item; leaving: boolean; done: (v
         <h3 id={ttl}>{item.title}</h3>
         {item.message && <p>{typeof item.message === 'function' ? item.message(vals) : item.message}</p>}
         {item.kind === 'form' && (item.fields || []).map(f => <div key={f.key}><label className="fld"><span className="label">{f.label}</span>
-          <input value={vals[f.key]} placeholder={f.placeholder} inputMode={f.inputMode} onChange={e => { setGalat(''); setVals(v => ({ ...v, [f.key]: e.target.value })) }} /></label>
+          {f.opsi ? <select value={vals[f.key]} onChange={e => { setGalat(''); setVals(v => ({ ...v, [f.key]: e.target.value })) }}>{f.opsi.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
+            : <input value={vals[f.key]} placeholder={f.placeholder} inputMode={f.inputMode} onChange={e => { setGalat(''); setVals(v => ({ ...v, [f.key]: e.target.value })) }} />}</label>
           {f.pilihan && <div className="pilih" role="group" aria-label={`Pilihan cepat ${f.label}`}>{f.pilihan.map(p => <button type="button" key={p.value} className={`pill-opt ${vals[f.key] === p.value ? 'on' : ''}`} aria-pressed={vals[f.key] === p.value}
             onClick={() => { setGalat(''); setVals(v => ({ ...v, [f.key]: p.value })) }}>{p.label}</button>)}</div>}</div>)}
         {galat && <p className="err" role="alert" style={{ margin: '0 0 12px' }}>{galat}</p>}

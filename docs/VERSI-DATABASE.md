@@ -101,3 +101,11 @@ Menambah tabel `project_biaya_bulanan` (satu baris per project: periode bulan, h
 - **Cost ratio** per SDM dihitung dari omzet bulan periode project (zona waktu cabang). Kosong bila omzet 0.
 - **Data biaya per SDM dari migrasi 26 tidak dipindahkan.** Project yang sudah ada perlu diisi biayanya sekali lagi di popup (nilai lama tetap tersimpan di `project_biaya`).
 - **Tanpa migrasi 27:** halaman Project menampilkan petunjuk dan tombol Buat project nonaktif.
+
+## Migrasi 32 (perbaikan Rekap frontliner)
+
+Mengganti fungsi `rekap_saya` agar daftar outlet per hari menyertakan `id` dan rincian produk (nama, pcs, nilai). Tanpa ini, klik nama outlet di Rekap HP menampilkan "Terjadi kesalahan". Tidak mengubah tabel; aman dijalankan ulang.
+
+## Migrasi 33 (cloning lebih dari 2 frontliner)
+
+Menghapus batas "maksimal 2 frontliner per outlet" pada `outlet_clone_cek` dan `outlet_clone_proses`. Satu outlet boleh dicover 3 frontliner atau lebih. Tidak ada penguncian: bila produk di Project frontliner baru sama dengan frontliner lain di outlet itu (pemilik asli dan semua clone), aplikasi hanya meminta konfirmasi Lanjut atau Batal. Jalankan setelah 31; aman dijalankan ulang. Tanpa migrasi 33, aplikasi tetap bisa menambah frontliner kedua, tetapi yang ketiga ditolak database.
