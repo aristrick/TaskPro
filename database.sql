@@ -1037,7 +1037,7 @@ create policy "visits_read" on visits for select
   using (((frontliner_id = (select auth.uid())) OR ((select my_role()) = 'mdm'::user_role) OR (((select my_role()) = ANY (ARRAY['mds'::user_role, 'rmdm'::user_role])) AND (cabang_id IN ( SELECT my_cabang_ids() AS my_cabang_ids))) OR (frontliner_id IN ( SELECT profiles.id    FROM profiles   WHERE (profiles.atasan_id = (select auth.uid()))))));
 
 -- (B) Rekap harian milik pengguna yang login (frontliner), bentuknya sama dengan rekap() di aplikasi, termasuk daftar outlet per hari.
-create function rekap_saya(p_from timestamptz) returns jsonb language sql stable as $$
+create or replace function rekap_saya(p_from timestamptz) returns jsonb language sql stable as $$
   with v as (select v.id, v.outlet_id, (v.checkin_at at time zone cb.tz)::date as d from visits v join cabang cb on cb.id = v.cabang_id
              where v.frontliner_id = (select auth.uid()) and v.checkin_at >= p_from),
   sl as (select v.d, v.outlet_id, coalesce(o.name, '-') as oname, pr.product, s.is_focus, s.qty, s.value
@@ -1045,9 +1045,11 @@ create function rekap_saya(p_from timestamptz) returns jsonb language sql stable
   dy as (select d, count(*) as visits from v group by d),
   oc as (select d, count(distinct outlet_id) as oc, sum(value) as value from sl group by d),
   pd as (select d, product, bool_or(is_focus) as focus, sum(qty) as qty, sum(value) as value, count(distinct outlet_id) as ec from sl group by d, product),
-  od as (select d, outlet_id, min(oname) as nama, sum(value) as value from sl group by d, outlet_id)
+  od as (select d, outlet_id, min(oname) as nama, sum(value) as value from sl group by d, outlet_id),
+  op as (select d, outlet_id, product, sum(qty) as qty, sum(value) as value from sl group by d, outlet_id, product)
   select coalesce(jsonb_object_agg(dy.d, jsonb_build_object('visits', dy.visits, 'oc', coalesce(oc.oc, 0), 'value', coalesce(oc.value, 0),
-    'outlets', coalesce((select jsonb_agg(jsonb_build_object('name', od.nama, 'value', od.value) order by od.value desc) from od where od.d = dy.d), '[]'::jsonb),
+    'outlets', coalesce((select jsonb_agg(jsonb_build_object('id', od.outlet_id, 'name', od.nama, 'value', od.value,
+        'prod', coalesce((select jsonb_agg(jsonb_build_object('name', op.product, 'qty', op.qty, 'value', op.value) order by op.value desc) from op where op.d = od.d and op.outlet_id = od.outlet_id), '[]'::jsonb)) order by od.value desc) from od where od.d = dy.d), '[]'::jsonb),
     'prod', coalesce((select jsonb_object_agg(pd.product, jsonb_build_object('qty', pd.qty, 'value', pd.value, 'focus', pd.focus, 'ec', pd.ec)) from pd where pd.d = dy.d), '{}'::jsonb))), '{}'::jsonb)
   from dy left join oc on oc.d = dy.d $$;
 revoke execute on function rekap_saya(timestamptz) from public, anon;

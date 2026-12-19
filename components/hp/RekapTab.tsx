@@ -46,13 +46,13 @@ export default function RekapTab({ rk, sel, sub, tz, onPick }: { rk: Record<stri
           <section className="rk-card"><header><h4>Outlet bertransaksi</h4><small>{dd.outlets.length} outlet</small></header>
             {dd.outlets.length === 0 ? <p className="rk-empty">Belum ada outlet bertransaksi.</p>
               : dd.outlets.map((o: any, i: number) => {
-                const key = `${sel}:${o.id}`, open = buka === key
+                const key = `${sel}:${o.id ?? i}`, open = buka === key
                 return <div className={`rk-out ${open ? 'open' : ''}`} key={key}>
                   <button type="button" className="rk-row rank rk-tog" aria-expanded={open} aria-controls={`rk-det-${i}`} onClick={() => setBuka(open ? null : key)}>
                     <span className="rk-rank">{i + 1}</span><div className="rk-name">{o.name}</div>
                     <div className="rk-val">{rp(o.value)}<Icon name="chevron" size={16} /></div></button>
                   {open && <div className="rk-det" id={`rk-det-${i}`}>
-                    {o.prod.map((p: any) => <div className="rk-drow" key={p.name}><div><div className="rk-dname">{p.name}</div><div className="rk-meta">{p.qty} pcs</div></div><div className="rk-dval">{rp(p.value)}</div></div>)}
+                    {(o.prod || []).map((p: any) => <div className="rk-drow" key={p.name}><div><div className="rk-dname">{p.name}</div><div className="rk-meta">{p.qty} pcs</div></div><div className="rk-dval">{rp(p.value)}</div></div>)}
                     <div className="rk-drow tot"><div className="rk-dname">Total</div><div className="rk-dval">{rp(o.value)}</div></div></div>}
                 </div>
               })}
