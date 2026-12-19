@@ -12,8 +12,8 @@ export default function RekapFrontliner({ judul, rk }: { judul: string; rk: Reka
   return (<section className="card rp-rekap" aria-label={`Rekap ${judul}`}>
     <div className="sech-in"><h3>Rekap {judul}</h3></div>
     <div className="rp-stat">
-      <div><small>OC</small><b>{n(rk.oc)}</b><span>outlet dikunjungi</span></div>
-      <div><small>Total EC</small><b>{n(rk.ec)}</b><span>outlet bertransaksi</span></div>
+      <div><small>Call</small><b>{n(rk.call)}</b><span>outlet dikunjungi</span></div>
+      <div><small>OC</small><b>{n(rk.oc)}</b><span>outlet bertransaksi</span></div>
       <div><small>Total Qty</small><b>{n(rk.qty)}</b><span>pcs</span></div>
       <div><small>Total Value</small><b>{rp(rk.value)}</b><span>penjualan</span></div>
     </div>
@@ -21,7 +21,7 @@ export default function RekapFrontliner({ judul, rk }: { judul: string; rk: Reka
       <div className="scroll"><table>
         <thead><tr><th>Produk</th><th className="num">EC</th><th className="num">Qty</th><th className="num">Value</th></tr></thead>
         <tbody>{rk.produk.map(p => <tr key={p.name}><td>{p.name}</td><td className="num">{n(p.ec)}</td><td className="num">{n(p.qty)}</td><td className="num">{rp(p.value)}</td></tr>)}</tbody>
-        <tfoot><tr><th>Total</th><th className="num">{n(rk.ec)}</th><th className="num">{n(rk.qty)}</th><th className="num">{rp(rk.value)}</th></tr></tfoot>
+        <tfoot><tr><th>Total</th><th className="num" title="Outlet unik yang bertransaksi (OC)">{n(rk.oc)}</th><th className="num">{n(rk.qty)}</th><th className="num">{rp(rk.value)}</th></tr></tfoot>
       </table></div>
       <div className="sech-in" style={{ marginTop: 16 }}><h3>Outlet bertransaksi</h3><span className="muted">{n(rk.outlets.length)} outlet</span></div>
       <div className="rp-outlets">{rk.outlets.map(o => {

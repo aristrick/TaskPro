@@ -141,7 +141,7 @@ function Report() {
     </div>
     {rkMsg && <p className={rkMsg.endsWith('…') ? 'muted' : 'err'} role="status">{rkMsg}</p>}
     {rk && sel && <RekapFrontliner judul={fl.find(x => x.id === sel)?.nama || 'frontliner'} rk={rk} />}
-    {!sel && <p className="muted">Pilih satu frontliner untuk melihat rekap OC, EC per produk, qty, value, dan outlet yang bertransaksi di bawah tombol download.</p>}
+    {!sel && <p className="muted">Pilih satu frontliner untuk melihat rekap Call, OC, EC per produk, qty, value, dan outlet yang bertransaksi di bawah tombol download.</p>}
     <p className="muted">Kolom mengikuti contoh file CHECKIN dan SELLING. Tanggal dan jam mengikuti zona waktu cabang (WIB/WITA/WIT). Rentang tanggal wajib. Cabang, project, dan frontliner yang dikosongkan berarti semua. Jika project dipilih, daftar frontliner dan datanya hanya yang masuk project itu. Kolom Project berisi nama dari halaman Project.</p>
   </>)
 }
