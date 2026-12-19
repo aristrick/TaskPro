@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import Icon from '../Icon'
 import { SkelRows } from '../Loaders'
 import { rp, day, OFFSET } from '../../lib/rekap'
@@ -5,6 +6,7 @@ import { rp, day, OFFSET } from '../../lib/rekap'
 // Tab Rekap di HP frontliner: daftar hari bulan ini, dan rincian satu hari (produk fokus EC, per produk, outlet).
 // Data rk berasal dari rekap(); sel = tanggal terpilih ('' = daftar); sub = arah animasi.
 export default function RekapTab({ rk, sel, sub, tz, onPick }: { rk: Record<string, any> | null; sel: string; sub: string; tz: string; onPick: (d: string) => void }) {
+  const [buka, setBuka] = useState<string | null>(null)   // id outlet yang rinciannya sedang terbuka (satu per satu)
   const days = rk ? Object.keys(rk).sort().reverse() : []
   const dd = sel && rk ? rk[sel] : null
   const tgl = (d: string, o: Intl.DateTimeFormatOptions) => new Date(d + 'T00:00:00' + (OFFSET[tz] || '+07:00')).toLocaleDateString('id-ID', { ...o, timeZone: tz })
@@ -43,7 +45,18 @@ export default function RekapTab({ rk, sel, sub, tz, onPick }: { rk: Record<stri
                 <div className="rk-bar" aria-hidden="true"><i style={{ width: `${prods[0]?.value ? Math.max(3, (p.value / prods[0].value) * 100) : 0}%` }} /></div></div>)}</section>
           <section className="rk-card"><header><h4>Outlet bertransaksi</h4><small>{dd.outlets.length} outlet</small></header>
             {dd.outlets.length === 0 ? <p className="rk-empty">Belum ada outlet bertransaksi.</p>
-              : dd.outlets.map((o: any, i: number) => <div className="rk-row rank" key={i}><span className="rk-rank">{i + 1}</span><div className="rk-name">{o.name}</div><div className="rk-val">{rp(o.value)}</div></div>)}</section>
+              : dd.outlets.map((o: any, i: number) => {
+                const key = `${sel}:${o.id}`, open = buka === key
+                return <div className={`rk-out ${open ? 'open' : ''}`} key={key}>
+                  <button type="button" className="rk-row rank rk-tog" aria-expanded={open} aria-controls={`rk-det-${i}`} onClick={() => setBuka(open ? null : key)}>
+                    <span className="rk-rank">{i + 1}</span><div className="rk-name">{o.name}</div>
+                    <div className="rk-val">{rp(o.value)}<Icon name="chevron" size={16} /></div></button>
+                  {open && <div className="rk-det" id={`rk-det-${i}`}>
+                    {o.prod.map((p: any) => <div className="rk-drow" key={p.name}><div><div className="rk-dname">{p.name}</div><div className="rk-meta">{p.qty} pcs</div></div><div className="rk-dval">{rp(p.value)}</div></div>)}
+                    <div className="rk-drow tot"><div className="rk-dname">Total</div><div className="rk-dval">{rp(o.value)}</div></div></div>}
+                </div>
+              })}
+            </section>
         </div>
       })() : days.length === 0 ? <div className="empty"><b>Belum ada kunjungan</b><p className="muted">Rekap muncul setelah Anda check-out di outlet pertama.</p></div>
         : <div className={`rk ${sub}`}>
@@ -56,7 +69,7 @@ export default function RekapTab({ rk, sel, sub, tz, onPick }: { rk: Record<stri
               const bln = x.slice(0, 7), baru = i === 0 || days[i - 1].slice(0, 7) !== bln, kosong = !(rk[x].value > 0)
               return <div key={x} style={{ display: 'contents' }}>
                 {baru && <h4 className="rk-month">{tgl(x, { month: 'long', year: 'numeric' })}</h4>}
-                <div className={`rk-day ${kosong ? 'kosong' : ''}`} role="button" tabIndex={0} onClick={() => onPick(x)} onKeyDown={e => e.key === 'Enter' && onPick(x)}>
+                <div className={`rk-day ${kosong ? 'kosong' : ''}`} role="button" tabIndex={0} onClick={() => { setBuka(null); onPick(x) }} onKeyDown={e => e.key === 'Enter' && (setBuka(null), onPick(x))}>
                   <div className="rk-dt"><b>{tgl(x, { day: 'numeric' })}</b><span>{tgl(x, { month: 'short' })}</span></div>
                   <div className="grow"><div className="rk-name">{tgl(x, { weekday: 'long' })}</div><div className="rk-meta">{rk[x].oc} OC · {rk[x].visits} kunjungan</div></div>
                   <div className="rk-val">{rp(rk[x].value)}</div><Icon name="chevron" size={18} /></div></div>

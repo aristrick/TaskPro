@@ -236,3 +236,27 @@ Q20 SDM tanpa penjualan: ratio kosong, biaya 4480.00
 Q21 periode bulan lalu tidak memuat penjualan hari ini (omzet 0): 0
 Q22 periode diterima format YYYY-MM-DD juga: true, periode disimpan tanggal 1: 01
 Q23 perubahan biaya project tercatat di audit: true
+Q301 MDM membuat 2 kategori: 2
+Q302 teks kategori produk mengikuti kategori: Food
+Q303 ganti nama kategori ikut mengganti teks di produk: Makanan
+Q305 hapus kategori mengosongkan produk, produk tetap ada: kosong / ada=1
+Q306 frontliner membaca kategori HC: 1
+Q310 periksa clone F6: siap=1 tersimpan=0 bentrok=1 produk=["P1"]
+Q311 periksa saja, belum ada yang tersimpan: 0
+Q312 simpan clone (Lanjut walau bentrok): tersimpan=1
+Q313 clone ke-2 ditolak (maks 2 frontliner): Outlet ini sudah dicover 2 frontliner.
+Q314 pemilik asli tidak bisa jadi clone: Frontliner ini sudah menjadi pemilik outlet.
+Q315 info cloning: jumlah=2 kode=0300-TMTB25 / 0300-TMTB26 bentrok=P1
+Q316 status cloning outlet (rayon clone tersimpan 3): 3
+Q320 frontliner clone membaca outlet: 1
+Q321 frontliner clone membaca barisnya sendiri: 1
+Q322 frontliner lain (bukan clone) membaca outlet (harus 0): 0
+Q324 frontliner clone check-in berhasil: true
+Q325 kunjungan tercatat atas nama clone: 1
+Q332 TL menghapus clone langsung lewat tabel, baris berubah (harus 0): 0
+Q334 MDS cabang lain melihat cloning (harus 0): 0
+Q340 setelah dilepas, clone 0: 0
+Q341 riwayat kunjungan clone tetap utuh: 1
+Q342 clone tanpa project tidak bentrok: kosong
+Q343 outlet dipindah ke clone: baris clone ikut dibersihkan: 0
+Q344 audit cloning tercatat: true

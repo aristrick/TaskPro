@@ -17,11 +17,13 @@ export async function fetchAll(make: (from: number, to: number) => PromiseLike<{
   return all
 }
 
-export type DayRekap = { value: number; oc: number; visits: number; prod: Record<string, { qty: number; value: number; focus: boolean; ec: number }>; outlets: { name: string; value: number }[] }
+export type OutletProd = { name: string; qty: number; value: number }
+export type OutletRekap = { id: any; name: string; value: number; prod: OutletProd[] }
+export type DayRekap = { value: number; oc: number; visits: number; prod: Record<string, { qty: number; value: number; focus: boolean; ec: number }>; outlets: OutletRekap[] }
 
 // OC = jumlah outlet yang bertransaksi. EC produk fokus = jumlah outlet yang membeli produk itu; qty = total pcs.
 export function rekap(visits: any[]): Record<string, DayRekap> {
-  const out: Record<string, DayRekap> = {}, oc: Record<string, Set<any>> = {}, ec: Record<string, Record<string, Set<any>>> = {}, ol: Record<string, Record<string, { name: string; value: number }>> = {}
+  const out: Record<string, DayRekap> = {}, oc: Record<string, Set<any>> = {}, ec: Record<string, Record<string, Set<any>>> = {}, ol: Record<string, Record<string, { id: any; name: string; value: number; prod: Record<string, { qty: number; value: number }> }>> = {}
   for (const v of visits) {
     const d = day(v.checkin_at, v.cabang?.tz || TZ); const r = (out[d] ||= { value: 0, oc: 0, visits: 0, prod: {}, outlets: [] })
     r.visits++
@@ -29,13 +31,14 @@ export function rekap(visits: any[]): Record<string, DayRekap> {
       const p = s.products?.product || '-'; const q = (r.prod[p] ||= { qty: 0, value: 0, focus: !!s.is_focus, ec: 0 })
       q.qty += s.qty; q.value += Number(s.value); r.value += Number(s.value)
       ;(oc[d] ||= new Set()).add(v.outlet_id); ;((ec[d] ||= {})[p] ||= new Set()).add(v.outlet_id)
-      const o = ((ol[d] ||= {})[v.outlet_id] ||= { name: v.outlets?.name || '-', value: 0 }); o.value += Number(s.value)
+      const o = ((ol[d] ||= {})[v.outlet_id] ||= { id: v.outlet_id, name: v.outlets?.name || '-', value: 0, prod: {} }); o.value += Number(s.value)
+      const op = (o.prod[p] ||= { qty: 0, value: 0 }); op.qty += s.qty; op.value += Number(s.value)
     }
   }
   for (const d in out) {
     out[d].oc = oc[d]?.size || 0
     for (const p in out[d].prod) out[d].prod[p].ec = ec[d]?.[p]?.size || 0
-    out[d].outlets = Object.values(ol[d] || {}).sort((a, b) => b.value - a.value)
+    out[d].outlets = Object.values(ol[d] || {}).map(o => ({ id: o.id, name: o.name, value: o.value, prod: Object.entries(o.prod).map(([name, x]) => ({ name, ...x })).sort((a, b) => b.value - a.value) })).sort((a, b) => b.value - a.value)
   }
   return out
 }

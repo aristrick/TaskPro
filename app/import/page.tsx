@@ -3,11 +3,14 @@ import { useEffect, useState } from 'react'
 import Shell from '../../components/Shell'
 import PageHead from '../../components/PageHead'
 import { supabase } from '../../lib/supabase'
-import { parseDmp, periksaFormatDmp, type Pemeriksaan } from '../../lib/dmp'
+import { parseDmp, periksaFormatDmp, type Pemeriksaan, type KlonRow } from '../../lib/dmp'
 import PemeriksaanFormat from '../../components/import/PemeriksaanFormat'
 import Icon from '../../components/Icon'
+import { useDialog } from '../../components/Dialog'
+import { prosesClone, type ItemClone } from '../../lib/klon'
 
 function Import() {
+  const dlg = useDialog()
   const [cabang, setCabang] = useState<{ id: string; kode: string; nama: string }[]>([])
   const [cid, setCid] = useState('')
   const [cek, setCek] = useState<Pemeriksaan | null>(null)    // hasil pemeriksaan format file
@@ -35,13 +38,15 @@ function Import() {
       if (c.jumlahBaris === 0) { setMsg('Format sudah sesuai, tetapi belum ada baris data. Isi data outlet mulai baris di bawah judul kolom, lalu unggah lagi.'); return }
       const out = parseDmp(sheets.find(x => x.nama === c.sheet)!.baris, kode!)
       // buang yang sudah ada di database (halaman per 1000 baris)
-      const have = new Set<string>()
+      const have = new Map<string, string>()   // src_id -> KODE MD pemilik di database
       for (let from = 0; ; from += 1000) {
-        const { data } = await supabase.from('outlets').select('src_id').eq('cabang_id', cid).not('src_id', 'is', null).range(from, from + 999)
-        ;(data || []).forEach(x => have.add(x.src_id)); if (!data || data.length < 1000) break
+        const { data } = await supabase.from('outlets').select('src_id,kode_md').eq('cabang_id', cid).not('src_id', 'is', null).range(from, from + 999)
+        ;(data || []).forEach(x => have.set(x.src_id, x.kode_md)); if (!data || data.length < 1000) break
       }
-      const baru = out.valid.filter((v: any) => !have.has(v.src_id))
-      setRes({ ...out, baru, sudahAda: out.valid.length - baru.length }); setMsg('')
+      const baru = out.valid.filter(v => !have.has(v.src_id))
+      // Cloning: (a) baris ke-2 dst dengan ID outlet sama dan KODE MD beda di file, (b) outlet sudah ada di database tetapi KODE MD di file berbeda dari pemiliknya.
+      const klon: KlonRow[] = [...out.klon, ...out.valid.filter(v => have.has(v.src_id) && have.get(v.src_id) !== v.kode_md).map(v => ({ _row: v._row, src_id: v.src_id, name: v.name, kode_md: v.kode_md, rayon: v.rayon }))]
+      setRes({ ...out, baru, klon, sudahAda: out.valid.length - baru.length }); setMsg('')
     } catch (e: any) { setMsg(e.message) }
   }
 
@@ -52,7 +57,24 @@ function Import() {
       const { error } = await supabase.from('outlets').insert(rows.slice(i, i + 500))
       if (error) return setMsg(`Gagal di baris ke-${i + 1}: ${error.message}. Upload ulang aman: yang sudah tersimpan dilewati.`)
     }
-    setMsg(`Selesai: ${rows.length} outlet tersimpan.`); setRes(null)
+    let ket = `Selesai: ${rows.length} outlet tersimpan.`
+    if (res.klon.length) {   // outlet sudah tersimpan, sekarang frontliner cloning-nya. Bentrok produk TIDAK memblokir: pengguna memilih Lanjut atau Batal.
+      setMsg('Memeriksa cloning…')
+      try {
+        const items: ItemClone[] = res.klon.map((k: KlonRow) => ({ src_id: k.src_id, kode_md: k.kode_md, rayon: k.rayon }))
+        const cek = await prosesClone(cid, items, false)
+        let lanjut = true
+        if (cek.bentrok.length) {
+          lanjut = await dlg.confirm({ title: `${cek.bentrok.length} outlet cloning punya produk yang sama`, okText: 'Lanjut', cancelText: 'Batal', tone: 'danger',
+            message: <><p style={{ margin: '0 0 8px' }}>Project kedua frontliner sama-sama membawa produk berikut. Lanjut menyimpan semua cloning (termasuk yang bentrok), atau Batal (outlet baru tetap tersimpan, cloning tidak disimpan).</p>
+              <div className="scroll" style={{ maxHeight: 200 }}><ul style={{ margin: 0, paddingLeft: 18 }}>{cek.bentrok.slice(0, 30).map((b, i) => <li key={i}><b>{b.nama}</b> ({b.kode_md}): {b.produk.join(', ')}</li>)}</ul></div>
+              {cek.bentrok.length > 30 && <p className="muted">…dan {cek.bentrok.length - 30} lainnya.</p>}</> })
+        }
+        if (lanjut) { const h = await prosesClone(cid, items, true); ket += ` ${h.tersimpan} cloning tersimpan${h.ditolak.length ? `, ${h.ditolak.length} dilewati (${[...new Set(h.ditolak.map(d => d.alasan))].slice(0, 2).join('; ')})` : ''}.` }
+        else ket += ' Cloning dibatalkan.'
+      } catch (e: any) { ket += ` Cloning gagal: ${e.message}`; }
+    }
+    setMsg(ket); setRes(null)
   }
 
   return (<>
@@ -78,13 +100,13 @@ function Import() {
     </section>
     {res && <section className="card" aria-label="Langkah 3: tinjau dan simpan">
       <div className="sech-in"><h3>3. Tinjau dan simpan</h3></div>
-      <p><b>{res.baru.length}</b> outlet siap disimpan · {res.sudahAda} sudah ada · {res.dupes.length} data ganda dilewati · <b>{res.rejected.length}</b> ditolak
+      <p><b>{res.baru.length}</b> outlet siap disimpan · {res.sudahAda} sudah ada · <b>{res.klon.length}</b> cloning · {res.dupes.length} data ganda dilewati · <b>{res.rejected.length}</b> ditolak
         · {res.baru.filter((v: any) => v.lat === null).length} tanpa koordinat (tetap disimpan)</p>
       {[...res.rejected, ...res.dupes].length > 0 && <div className="scroll" style={{ maxHeight: 260 }}><table>
         <thead><tr><th>Baris Excel</th><th>Alasan</th></tr></thead>
         <tbody>{[...res.rejected, ...res.dupes].slice(0, 200).map((x: any, i: number) => <tr key={i}><td>{x.row}</td><td>{x.reason}</td></tr>)}</tbody>
       </table></div>}
-      <div className="row" style={{ marginTop: 12 }}><button disabled={!res.baru.length} onClick={save}>Simpan {res.baru.length} outlet</button></div>
+      <div className="row" style={{ marginTop: 12 }}><button disabled={!res.baru.length && !res.klon.length} onClick={save}>Simpan {res.baru.length} outlet{res.klon.length ? ` + ${res.klon.length} cloning` : ''}</button></div>
     </section>}
   </>)
 }

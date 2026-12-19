@@ -1,0 +1,99 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { admin } from '../../../../lib/server'
+import { BANTUAN, SAMBUTAN, esc, formatBelum, formatNotif, formatRekap, kirimTelegram, parsePerintah, parseTanggal } from '../../../../lib/telegram'
+
+type Pesan = { chat: { id: number; type: string }; from?: { username?: string }; text: string }
+type Profil = { user_id: string; nama: string; role: string }
+type AkunRow = { profile_id: string; notif: Record<string, unknown> | null; profiles: Profil | Profil[] | null }
+const pesanGalat = (e: unknown) => (e instanceof Error ? e.message : typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : String(e))
+
+export const dynamic = 'force-dynamic'
+const OK = () => NextResponse.json({ ok: true })
+const hariIniWib = () => new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10)
+
+// Pesan masuk dari Telegram. Selalu dijawab 200 agar Telegram tidak mengulang kiriman; kegagalan dibalas sebagai pesan ke pengguna.
+export async function POST(req: NextRequest) {
+  const rahasia = process.env.TELEGRAM_WEBHOOK_SECRET
+  if (!rahasia || req.headers.get('x-telegram-bot-api-secret-token') !== rahasia) return NextResponse.json({ error: 'Tidak diizinkan' }, { status: 401 })
+  let upd: { message?: Partial<Pesan> } | null
+  try { upd = await req.json() } catch { return OK() }
+  const pesan = upd?.message
+  if (!pesan?.chat || typeof pesan.text !== 'string') return OK()
+  try { await tangani(pesan as Pesan) } catch (e) {
+    try { await kirimTelegram(pesan.chat.id, '⚠️ Terjadi kesalahan di server. Coba lagi sebentar lagi.') } catch { /* abaikan */ }
+    console.error('telegram webhook:', pesanGalat(e))
+  }
+  return OK()
+}
+
+// Pesan galat dari fungsi database yang memang ditulis untuk pengguna; selain itu dibuat generik.
+const pesanDb = (m?: string) => (m && /^(ID |Tautan |Kode |Akun |Jenis )/.test(m) ? m : 'Gagal memproses permintaan. Coba lagi sebentar lagi.')
+
+async function tangani(pesan: Pesan) {
+  const chat = pesan.chat.id, user = pesan.from?.username ? String(pesan.from.username) : null
+  const balas = (t: string) => kirimTelegram(chat, t)
+  const p = parsePerintah(pesan.text)
+  if (pesan.chat.type !== 'private') { if (p) await balas('Bot ini hanya melayani chat pribadi demi keamanan data. Buka chat langsung dengan saya untuk memakainya.'); return }
+  if (!p) return void (await balas('Ketik /bantuan untuk melihat perintah yang tersedia.'))
+
+  const db = admin()
+  const { data } = await db.from('telegram_akun').select('profile_id,notif,profiles(user_id,nama,role)').eq('chat_id', chat).maybeSingle()
+  const akun = data as AkunRow | null
+  const prof: Profil | null | undefined = Array.isArray(akun?.profiles) ? akun?.profiles[0] : akun?.profiles
+
+  if (p.cmd === 'start' || p.cmd === 'daftar' || p.cmd === 'bantuan' || p.cmd === 'help' || p.cmd === 'putus') {
+    if (p.cmd === 'bantuan' || p.cmd === 'help') return void (await balas(BANTUAN))
+    if (p.cmd === 'putus') {
+      if (!akun) return void (await balas('Telegram ini belum terhubung ke akun TaskPro.'))
+      await db.from('telegram_akun').delete().eq('chat_id', chat)
+      return void (await balas('Akun diputus. Anda tidak akan menerima notifikasi lagi. Ketik /daftar untuk menghubungkan kembali.'))
+    }
+    if (p.cmd === 'start') {
+      if (!p.arg) return void (await balas(akun ? `Halo <b>${esc(prof?.nama || '')}</b>! Akun Anda sudah terhubung. Ketik /bantuan untuk daftar perintah.` : SAMBUTAN))
+      const { data: hasil, error } = await db.rpc('telegram_bot_start', { p_kode: p.arg, p_chat: chat, p_username: user })
+      if (error) return void (await balas('❌ ' + esc(pesanDb(error.message))))
+      const d = hasil as Profil
+      return void (await balas(`✅ Terhubung sebagai <b>${esc(d.nama)}</b> (${esc(d.user_id)}).\nNotifikasi TaskPro akan dikirim ke sini. Ketik /bantuan untuk daftar perintah.`))
+    }
+    // daftar
+    if (!p.arg) return void (await balas('Tulis ID TaskPro Anda. Contoh: <code>/daftar 0300-TMTB01</code>'))
+    const { data: kode, error } = await db.rpc('telegram_bot_daftar', { p_user_id: p.arg, p_chat: chat, p_username: user })
+    if (error) return void (await balas('❌ ' + esc(pesanDb(error.message))))
+    return void (await balas(`Kode Anda: <code>${esc(String(kode))}</code>\n\nBuka TaskPro, menu <b>Aturan &amp; Sistem &gt; Telegram</b>, lalu masukkan kode ini. Kode berlaku 10 menit dan hanya bisa dipakai oleh akun ${esc(p.arg.toUpperCase())} yang sedang login.\n\nJika bukan Anda yang meminta, abaikan pesan ini.`))
+  }
+
+  if (!akun || !prof) return void (await balas('Telegram ini belum terhubung ke akun TaskPro. Ketik <code>/daftar ID_TASKPRO</code> untuk memulai.'))
+
+  switch (p.cmd) {
+    case 'akun': {
+      const { data: cab } = await db.rpc('telegram_cabang_saya', { p_profile: akun.profile_id })
+      const n = Array.isArray(cab) ? cab.length : 0
+      return void (await balas(`👤 <b>${esc(prof.nama)}</b>\nID: ${esc(prof.user_id)}\nRole: ${esc(String(prof.role).toUpperCase())}\nCakupan: ${n} cabang`))
+    }
+    case 'rekap': {
+      const t = parseTanggal(p.arg, hariIniWib())
+      if ('galat' in t) return void (await balas('❌ ' + esc(t.galat)))
+      const { data: rekap, error } = await db.rpc('telegram_rekap', { p_profile: akun.profile_id, p_tgl: t.tgl })
+      if (error) throw error
+      return void (await balas(formatRekap(rekap as Parameters<typeof formatRekap>[0])))
+    }
+    case 'belum': {
+      const { data: belum, error } = await db.rpc('telegram_belum', { p_profile: akun.profile_id })
+      if (error) throw error
+      return void (await balas(formatBelum(belum as Parameters<typeof formatBelum>[0])))
+    }
+    case 'notif': {
+      const notif = akun.notif || {}
+      const [jenis, nilai] = p.arg.toLowerCase().split(/\s+/)
+      if (!jenis) return void (await balas(formatNotif(prof.role, notif)))
+      if (!['backtrack', 'audit'].includes(jenis) || !['on', 'off'].includes(nilai || '')) return void (await balas('Format: <code>/notif backtrack off</code> atau <code>/notif audit on</code>'))
+      if (jenis === 'audit' && prof.role !== 'mdm') return void (await balas('Notifikasi perubahan data hanya untuk MDM.'))
+      const baru = { ...notif, [jenis]: nilai === 'on' }
+      const { error } = await db.from('telegram_akun').update({ notif: baru }).eq('chat_id', chat)
+      if (error) throw error
+      return void (await balas(formatNotif(prof.role, baru)))
+    }
+    default:
+      return void (await balas('Perintah tidak dikenal. Ketik /bantuan untuk daftar perintah.'))
+  }
+}

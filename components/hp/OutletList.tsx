@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import Icon from '../Icon'
 import OutletForm from '../OutletForm'
 import { SkelRows } from '../Loaders'
@@ -31,10 +31,16 @@ export default function OutletList({ me, rayon, setRayon, rows, loading, visited
   // Mode Edit Outlet: warna status bar ikut merah
   useEffect(() => { document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#F2F4F9'); return () => document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#F2F4F9') }, [editMode])
 
+  const terkunciAwal = !!jadwal?.locked, rayonJadwalAwal = jadwal?.rayon || []
   const list: Baris[] = rows
     .map(r => ({ ...r, d: r.lat == null || !pos ? null : meters(pos.lat, pos.lng, r.lat, r.long as number) }))
     .filter(r => !q.trim() || (r.name + ' ' + r.address).toLowerCase().includes(q.trim().toLowerCase()))
     .sort((a, b) => (a.d ?? 1e12) - (b.d ?? 1e12))
+  // Outlet yang ditambahkan dari rayon lain (rayon utamanya bukan rayon yang sedang dibuka) tampil di paling atas, terdekat dulu,
+  // di bagian tersendiri, lalu outlet asli rayon hari itu. Pengurutan terdekat tetap berlaku di dalam masing-masing bagian.
+  const rayonAktif = terkunciAwal ? rayonJadwalAwal : [rayon]
+  const dariLain = (r: Baris) => r.rayon != null && !rayonAktif.includes(r.rayon)
+  const tambah = list.filter(dariLain), asli = list.filter(r => !dariLain(r)), urut = [...tambah, ...asli]
   const done = rows.filter(r => visited.has(r.id)).length
   // Jadwal dikunci MDM/RMDM: rayon tidak bisa dipilih, daftar mengikuti rayon jadwal hari ini.
   const terkunci = !!jadwal?.locked, rayonJadwal = jadwal?.rayon || []
@@ -81,19 +87,22 @@ export default function OutletList({ me, rayon, setRayon, rows, loading, visited
     {loading ? <SkelRows n={6} /> : list.length === 0 && luring ? <div className="empty"><b>Daftar outlet butuh sinyal</b><p className="muted">Check-in baru bisa dilakukan setelah sinyal kembali. Check-out yang tersimpan di HP akan terkirim otomatis.</p></div>
       : terkunci && rayonJadwal.length === 0 ? <div className="empty"><b>Tidak ada jadwal kunjungan hari ini</b><p className="muted">Jadwal Anda dikunci oleh admin dan hari ini tidak ada rayon yang dijadwalkan. Hubungi MDS atau MDM jika ini keliru.</p></div>
       : list.length === 0 ? <div className="empty"><b>Belum ada outlet di rayon {namaRayon}</b><p className="muted">{terkunci ? 'Hubungi MDS atau MDM untuk menambahkan outlet di rayon jadwal Anda.' : 'Pilih rayon lain, atau tambah outlet baru dengan tombol + di kanan bawah.'}</p></div>
-      : list.map((r, i) => {
+      : urut.map((r, i) => {
         const dekat = r.lat != null && r.d != null && r.d <= 50
         const rs = r.rayons || [], ganda = rs.length > 1
-        return <div className={`item ${r.lat == null ? 'nolat-row' : ''} ${ganda ? 'ganda' : ''} ${savedId === r.id ? 'flash' : ''}`} style={{ ['--i' as string]: Math.min(i, 10) }} key={r.id} onClick={() => !busy && (editMode ? setForm(r) : onMasuk(r))}>
+        return <Fragment key={r.id}>
+          {tambah.length > 0 && i === 0 && <div className="sec-lbl lain" role="heading" aria-level={2}>Ditambahkan dari rayon lain <span>{tambah.length}</span></div>}
+          {tambah.length > 0 && i === tambah.length && <div className="sec-lbl asli" role="heading" aria-level={2}>Outlet rayon {namaRayon} <span>{asli.length}</span></div>}
+          <div className={`item ${r.lat == null ? 'nolat-row' : ''} ${ganda ? 'ganda' : ''} ${savedId === r.id ? 'flash' : ''}`} style={{ ['--i' as string]: Math.min(i, 10) }} onClick={() => !busy && (editMode ? setForm(r) : onMasuk(r))}>
           <div className={`dist ${r.lat == null ? 'nolat' : dekat ? 'near' : ''}`} title={r.lat == null ? 'Lokasi outlet belum ada' : undefined}>{busyId === r.id ? <span className="spinner" /> : r.lat == null ? <Icon name="alert" size={24} /> : r.d == null ? '?' : fmt(r.d)}</div>
-          <div className="grow"><b className="oname">{r.name}</b>{visited.has(r.id) && <span className="badge ok"><Icon name="check" size={12} /> SUDAH</span>}
+          <div className="grow"><b className="oname">{r.name}</b>{r.klon && <span className="badge" title="Outlet ini juga dicover frontliner lain (cloning)">CLONING</span>}{visited.has(r.id) && <span className="badge ok"><Icon name="check" size={12} /> SUDAH</span>}
             <div className="addr" title={r.address}>{ringkasAlamat(r.address)}</div>
             {ganda && <div className="rtags ganda-tags"><span className="ganda-lbl">Ganda</span>{rs.map(x => <RayonTag key={x} r={x} aktif={terkunci ? rayonJadwal.includes(x) : x === rayon} />)}</div>}
             {r.lat == null && <div className="nolat-msg"><Icon name="alert" size={14} /> Lokasi outlet belum ada</div>}</div>
           {editMode ? <span className="rowact edit" aria-hidden="true"><Icon name="edit" size={18} /></span>
             : dekat ? <button type="button" className="masuk" disabled={busy} onClick={e => { e.stopPropagation(); onMasuk(r) }}>Masuk</button>
             : r.lat != null && <a className="rute" aria-label={`Rute ke ${r.name}`} target="_blank" rel="noreferrer" onClick={e => e.stopPropagation()} href={`https://www.google.com/maps/dir/?api=1&destination=${r.lat},${r.long}`}><Icon name="nav" size={16} /> Rute</a>}
-        </div>
+        </div></Fragment>
       })}
     {!editMode && <button type="button" className="fab" aria-label="Tambah outlet" onClick={() => setForm('new')}><Icon name="plus" size={26} /></button>}
   </>)

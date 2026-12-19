@@ -7,8 +7,9 @@ import Icon from '../../components/Icon'
 import { friendly } from '../../lib/friendly'
 import PintasanTanggal from '../../components/ui/Pintasan'
 import { day, jam, hari, dt, dur, fetchAll } from '../../lib/rekap'
+import { rekapPeriode, SEL_REPORT as SEL, type RekapPeriode } from '../../lib/rekap-periode'
+import RekapFrontliner from '../../components/report/RekapFrontliner'
 
-const SEL = 'id,checkin_at,checkout_at,effective,project:projects!project_id(name),outlets(ext_id,code,name,address,province_name,city_name,district,village,category,account,created_at),fl:profiles(user_id,nama,atasan_id,project:projects!project_id(name)),cabang(nama,tz),sales(qty,price,value,products(product,sku_code,brand,category_product))'
 const up = (s: any) => (s ? String(s).toUpperCase() : '')
 
 function Report() {
@@ -28,6 +29,7 @@ function Report() {
     supabase.from('projects').select('id,name,cabang_id').order('name').then(({ data }) => setProjs(data || []))
     supabase.auth.getUser().then(async ({ data }) => { const { data: p } = await supabase.from('profiles').select('role').eq('id', data.user!.id).single(); setRole(p?.role || '') })
   }, [])
+  const [rk, setRk] = useState<RekapPeriode | null>(null); const [rkMsg, setRkMsg] = useState('')   // rekap frontliner terpilih (tampil di bawah tombol download)
   const multi = ['mdm', 'rmdm'].includes(role)   // MDM/RMDM boleh memilih cabang; kosong = semua cabang dalam wewenangnya
 
   const nmProj = () => (proj ? '_' + String(projs.find(p => p.id === proj)?.name || 'project').replace(/[^A-Za-z0-9]+/g, '_').slice(0, 30) : '')
@@ -56,23 +58,39 @@ function Report() {
     setBusy(false)
   }
 
+  // Kunjungan sesuai filter (frontliner, cabang, project, rentang tanggal lokal cabang). Dipakai Excel dan rekap di bawahnya.
+  async function ambilVisits() {
+    // Batas diperlebar agar mencakup semua zona waktu (WIT paling awal, WIB paling akhir); lalu disaring per tanggal lokal cabangnya.
+    const start = `${from}T00:00:00+09:00`, end = `${to}T23:59:59.999+07:00`
+    const members = fl.filter(x => x.project_id === proj).map(x => x.id)
+    const vsAll = await fetchAll((a, b) => {
+      let q = supabase.from('visits').select(SEL).gte('checkin_at', start).lte('checkin_at', end).order('checkin_at').range(a, b)
+      if (sel) q = q.eq('frontliner_id', sel)
+      if (cab) q = q.eq('cabang_id', cab)
+      // Project: kunjungan yang tercatat di project itu, ditambah kunjungan lama (sebelum fitur project) milik anggotanya
+      if (proj) q = q.or(members.length ? `project_id.eq.${proj},and(project_id.is.null,frontliner_id.in.(${members.join(',')}))` : `project_id.eq.${proj}`)
+      return q
+    })
+    return vsAll.filter(v => { const d = day(v.checkin_at, v.cabang?.tz || 'Asia/Jakarta'); return d >= from && d <= to })
+  }
+  // Rekap muncul otomatis setelah frontliner dan rentang tanggal valid dipilih.
+  useEffect(() => {
+    setRk(null); setRkMsg('')
+    if (!sel) return
+    if (!from || !to || from > to) return setRkMsg('Rentang tanggal tidak valid.')
+    if ((+new Date(to) - +new Date(from)) / 864e5 > 92) return setRkMsg('Maksimal rentang 92 hari.')
+    let batal = false; setRkMsg('Menghitung rekap…')
+    ambilVisits().then(vs => { if (!batal) { setRk(rekapPeriode(vs)); setRkMsg('') } }).catch(e => { if (!batal) setRkMsg(friendly(e, 'Gagal menghitung rekap')) })
+    return () => { batal = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sel, cab, proj, from, to, fl])
+
   async function unduh(jenis: 'kunjungan' | 'selling') {
     if (!from || !to || from > to) return setMsg('Rentang tanggal tidak valid.')
     if ((+new Date(to) - +new Date(from)) / 864e5 > 92) return setMsg('Maksimal rentang 92 hari.')
     setBusy(true); setAktif(jenis); setMsg('Mengambil data…')
     try {
-      // Batas diperlebar agar mencakup semua zona waktu (WIT paling awal, WIB paling akhir); lalu disaring per tanggal lokal cabangnya.
-      const start = `${from}T00:00:00+09:00`, end = `${to}T23:59:59.999+07:00`
-      const members = fl.filter(x => x.project_id === proj).map(x => x.id)
-      const vsAll = await fetchAll((a, b) => {
-        let q = supabase.from('visits').select(SEL).gte('checkin_at', start).lte('checkin_at', end).order('checkin_at').range(a, b)
-        if (sel) q = q.eq('frontliner_id', sel)
-        if (cab) q = q.eq('cabang_id', cab)
-        // Project: kunjungan yang tercatat di project itu, ditambah kunjungan lama (sebelum fitur project) milik anggotanya
-        if (proj) q = q.or(members.length ? `project_id.eq.${proj},and(project_id.is.null,frontliner_id.in.(${members.join(',')}))` : `project_id.eq.${proj}`)
-        return q
-      })
-      const vs = vsAll.filter(v => { const d = day(v.checkin_at, v.cabang?.tz || 'Asia/Jakarta'); return d >= from && d <= to })
+      const vs = await ambilVisits()
       const ids = [...new Set(vs.map(v => v.fl?.atasan_id).filter(Boolean))]
       const { data: at } = ids.length ? await supabase.from('profiles').select('id,user_id,nama').in('id', ids) : { data: [] as any[] }
       const atasan = Object.fromEntries((at || []).map(x => [x.id, x]))
@@ -121,6 +139,9 @@ function Report() {
         <button className="ghost" disabled={busy} aria-busy={busy && aktif === 'stok'} onClick={unduhStok}><Icon name="download" size={18} /> Download Stok Pembawaan</button></div>
       {msg && <p className={msg.startsWith('Selesai') || msg.endsWith('…') ? 'muted' : 'err'} role="status">{msg}</p>}
     </div>
+    {rkMsg && <p className={rkMsg.endsWith('…') ? 'muted' : 'err'} role="status">{rkMsg}</p>}
+    {rk && sel && <RekapFrontliner judul={fl.find(x => x.id === sel)?.nama || 'frontliner'} rk={rk} />}
+    {!sel && <p className="muted">Pilih satu frontliner untuk melihat rekap OC, EC per produk, qty, value, dan outlet yang bertransaksi di bawah tombol download.</p>}
     <p className="muted">Kolom mengikuti contoh file CHECKIN dan SELLING. Tanggal dan jam mengikuti zona waktu cabang (WIB/WITA/WIT). Rentang tanggal wajib. Cabang, project, dan frontliner yang dikosongkan berarti semua. Jika project dipilih, daftar frontliner dan datanya hanya yang masuk project itu. Kolom Project berisi nama dari halaman Project.</p>
   </>)
 }

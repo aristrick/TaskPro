@@ -216,7 +216,7 @@ export default function ProjectDialog({ proj, kode, fls, cabangId, katalog, awal
                   <input type="search" aria-label="Cari produk" placeholder="Cari produk atau brand" value={cari} onChange={e => setCari(e.target.value)} autoComplete="off" /></label>
                 <ul className="pm-daftar" aria-label="Daftar katalog produk">
                   {tersedia.map(x => <li key={x.id} className="pm-item">
-                    <span className="lrow-tx"><b>{x.product}</b><small>{x.brand || ' '}</small></span>
+                    <span className="lrow-tx"><b>{x.product}</b><small>{[x.category_product, x.brand].filter(Boolean).join(' · ') || ' '}</small></span>
                     <button type="button" className="pm-add" aria-label={`Tambah produk ${x.product}`} onClick={() => tambahProduk(x.id)}><Icon name="plus" size={14} /> Tambah</button>
                   </li>)}
                   {tersedia.length === 0 && <li className="pm-kosong"><Icon name="box" size={22} />

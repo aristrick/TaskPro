@@ -38,3 +38,14 @@ test('outlet tanpa koordinat tetap diterima', () => {
 test('file tanpa kolom wajib ditolak dengan pesan jelas', () => {
   assert.throws(() => parseDmp([['a', 'b'], [1, 2]], '0300'), /Header tidak ditemukan/)
 })
+
+test('ID outlet sama dengan KODE MD berbeda = cloning; KODE MD sama = data ganda', () => {
+  const r = parseDmp(sheet(
+    row({ 'code outlet': 'K1', 'KODE MD': '0300-TMTB01' }),
+    row({ 'code outlet': 'K1', 'KODE MD': '0300-TMTB02', RAYON: 'R03' }),   // cloning
+    row({ 'code outlet': 'K1', 'KODE MD': '0300-TMTB01' }),                // ganda murni
+  ), '0300')
+  assert.equal(r.valid.length, 1)
+  assert.deepEqual(r.klon.map(k => [k.src_id, k.kode_md, k.rayon]), [['K1', '0300-TMTB02', 3]])
+  assert.equal(r.dupes.length, 1); assert.match(r.dupes[0].reason, /KODE MD sama/)
+})

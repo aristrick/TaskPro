@@ -88,6 +88,18 @@ export function useOutlets(me: Me | null, visitId: string | undefined, tz: strin
         const { data } = await supabase.from('outlets').select(SEL_GANDA).eq('kode_md', me.user_id).eq('status', 'AKTIF').in('id', ids.slice(i, i + 150))
         all = all.concat((data || []) as unknown as Outlet[])
       }
+      // Outlet cloning (migrasi 31): outlet milik frontliner lain yang juga saya cover. Rayon yang berlaku = rayon clone (jika diisi), bukan rayon pemilik asli.
+      // Jika tabelnya belum ada, bacaan gagal dan diabaikan.
+      const { data: kl } = await supabase.from('outlet_clone').select('outlet_id,rayon').eq('kode_md', me.user_id)
+      const klonRayon: Record<number, number | null> = Object.fromEntries(((kl || []) as { outlet_id: number; rayon: number | null }[]).map(x => [x.outlet_id, x.rayon]))
+      const idKlon = Object.keys(klonRayon).map(Number).filter(id => !all.some(o => o.id === id))
+      for (let i = 0; i < idKlon.length; i += 150) {
+        const { data } = await supabase.from('outlets').select(SEL_GANDA).eq('status', 'AKTIF').in('id', idKlon.slice(i, i + 150))
+        for (const o of (data || []) as unknown as Outlet[]) {
+          const r = klonRayon[o.id] ?? o.rayon
+          if (r != null && (kunciRayon ? kunciRayon.includes(r) : r === rayon)) all.push({ ...o, rayon: r, klon: true } as Outlet)
+        }
+      }
       setRows(all.map(({ outlet_rayon_tambahan: t, ...o }) => ({ ...o, rayons: gabungRayon(o.rayon, t as { rayon: number }[] | null) } as Outlet))); setLoading(false)
     })()
   }, [me, rayon, kunci])

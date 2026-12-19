@@ -40,7 +40,7 @@ function Project() {
     const [{ data: p }, { data: f }, { data: pr }, { data: fo }, { data: pp, error: e26 }, { data: bi, error: e27 }] = await Promise.all([
       supabase.from('projects').select('id,name,cabang_id').order('name'),
       supabase.from('profiles').select('id,user_id,nama,cabang_id,project_id').eq('role', 'frontliner').order('user_id'),
-      supabase.from('products').select('id,product,brand,price,active').order('product'),
+      supabase.from('products').select('id,product,brand,category_product,price,active').order('product'),
       supabase.from('project_focus').select('project_id,product_id'),
       supabase.from('project_products').select('project_id,product_id,urutan').order('urutan', { ascending: true }),
       supabase.from('project_biaya_bulanan').select('project_id,periode,hari_kerja,gaji,uang_bensin,uang_makan,sewa_motor,insentif')])

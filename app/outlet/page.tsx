@@ -16,6 +16,8 @@ import MenuAksi from '../../components/ui/MenuAksi'
 import StatusChip from '../../components/ui/StatusChip'
 import SidePanel from '../../components/ui/SidePanel'
 import { n as fmtN } from '../../lib/angka'
+import { meters, fmt as fmtJarak } from '../../lib/hp'
+import { infoCloning, prosesClone, barisSingle, barisPerFrontliner, type InfoClone, type BarisClone } from '../../lib/klon'
 
 const PAGE = 50
 function Outlet() {
@@ -24,7 +26,10 @@ function Outlet() {
   const [pindah, setPindah] = useState(false)
   const [hapusMassal, setHapusMassal] = useState(false)
   const [mdm, setMdm] = useState(false)
-  useEffect(() => { loadMe().then(({ me }) => setMdm(me?.role === 'mdm')) }, [])
+  const [kelolaClone, setKelolaClone] = useState(false)   // MDM, RMDM, MDS boleh menambah/melepas frontliner cloning
+  const [pos, setPos] = useState<{ lat: number; lng: number } | null>(null); const [lokMsg, setLokMsg] = useState('')   // lokasi perangkat saat ini, untuk kolom Jarak
+  const [info, setInfo] = useState<Record<number, InfoClone>>({})   // ringkasan cloning per outlet
+  useEffect(() => { loadMe().then(({ me }) => { setMdm(me?.role === 'mdm'); setKelolaClone(['mdm', 'rmdm', 'mds'].includes(me?.role || '')) }) }, [])
   const refreshKmds = () => supabase.rpc('kode_md_list').then(({ data }) => setKmds((data as string[]) || []))
   const [kmd, setKmd] = useState(''); const [kmds, setKmds] = useState<string[]>([])
   const [cid, setCid] = useState(''); const [q, setQ] = useState(''); const [rayon, setRayon] = useState(''); const [page, setPage] = useState(0)
@@ -32,10 +37,25 @@ function Outlet() {
   const [ed, setEd] = useState<any>(null); const [err, setErr] = useState(''); const [tanpa, setTanpa] = useState(false)
   useEffect(() => { supabase.rpc('kode_md_list').then(({ data }) => setKmds((data as string[]) || [])) }, [])
   useEffect(() => { supabase.from('cabang').select('id,kode,nama').order('kode').then(({ data }) => setCabang(data || [])) }, [])
-  const filt = (s: any) => {
+  // Jarak dari lokasi perangkat ke outlet. Tujuannya mendeteksi outlet yang dibuat di kantor (tidak sempat tagging di lapangan): jarak sangat dekat dari lokasi kantor patut dicek.
+  function ambilLokasi() {
+    if (!navigator.geolocation) return setLokMsg('Peramban ini tidak mendukung lokasi.')
+    setLokMsg('Mengambil lokasi…')
+    navigator.geolocation.getCurrentPosition(p => { setPos({ lat: p.coords.latitude, lng: p.coords.longitude }); setLokMsg('') },
+      e => setLokMsg(e.code === 1 ? 'Izin lokasi ditolak. Izinkan lokasi di pengaturan peramban untuk melihat jarak.' : 'Lokasi tidak bisa diambil. Coba lagi.'),
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 })
+  }
+  const jarakM = (o: { lat: number | null; long: number | null }) => (pos && o.lat != null && o.long != null ? meters(pos.lat, pos.lng, o.lat, o.long) : null)
+  // Outlet yang dicover frontliner ini sebagai clone (agar filter Kode MD menampilkan juga outlet cloning-nya)
+  const idsKlon = async (): Promise<number[]> => {
+    if (!kmd) return []
+    const { data } = await supabase.from('outlet_clone').select('outlet_id').eq('kode_md', kmd)
+    return ((data || []) as { outlet_id: number }[]).map(x => x.outlet_id)
+  }
+  const filt = (s: any, ids: number[] = []) => {
     if (cid) s = s.eq('cabang_id', cid)
     if (rayon) s = s.eq('rayon', +rayon)
-    if (kmd) s = s.eq('kode_md', kmd)
+    if (kmd) s = ids.length ? s.or(`kode_md.eq.${kmd},id.in.(${ids.join(',')})`) : s.eq('kode_md', kmd)
     if (tanpa) s = s.or('lat.is.null,long.is.null')
     const t = q.replace(/[,()%]/g, ' ').trim()
     if (t) s = s.or(`name.ilike.%${t}%,code.ilike.%${t}%,kode_md.ilike.%${t}%`)
@@ -43,21 +63,63 @@ function Outlet() {
   }
   async function load() {
     setLoading(true)
-    const { data, count } = await filt(supabase.from('outlets').select('*', { count: 'exact' }).order('code').range(page * PAGE, page * PAGE + PAGE - 1))
+    const ids = await idsKlon()
+    const { data, count } = await filt(supabase.from('outlets').select('*', { count: 'exact' }).order('code').range(page * PAGE, page * PAGE + PAGE - 1), ids)
     setRows(data || []); setTotal(count || 0); setLoading(false)
+    infoCloning().then(setInfo)
   }
-  async function unduh() {
+  // single=false: DMP per frontliner (outlet cloning muncul di tiap frontliner yang mengcover). single=true: DMP single counting (satu baris per outlet).
+  async function unduh(single = false) {
     try {
-      const all = await fetchAll((a, b) => filt(supabase.from('outlets').select('*').order('code').range(a, b)))
+      const ids = await idsKlon()
+      const all = await fetchAll((a, b) => filt(supabase.from('outlets').select('*').order('code').range(a, b), ids))
       if (!all.length) return void dlg.alert({ title: 'Tidak ada data', message: 'Tidak ada outlet yang cocok dengan filter saat ini.' })
       const kd = Object.fromEntries(cabang.map(c => [c.id, c.kode]))
-      const data = all.map(o => ({ 'Outlet ID': o.ext_id || '', 'Outlet Code': o.code, Cabang: kd[o.cabang_id] || '', 'Kode MD': o.kode_md || '', Rayon: o.rayon ? 'R' + String(o.rayon).padStart(2, '0') : '',
+      const inf = await infoCloning()
+      let rows: any[]
+      if (single) rows = barisSingle(all, inf)
+      else {
+        const klon = (await fetchAll((a, b) => supabase.from('outlet_clone').select('outlet_id,kode_md,rayon').order('outlet_id').range(a, b))) as BarisClone[]
+        const { data: pf } = await supabase.from('profiles').select('user_id,nama').eq('role', 'frontliner')
+        const nama = Object.fromEntries(((pf || []) as { user_id: string; nama: string }[]).map(x => [x.user_id, x.nama]))
+        rows = barisPerFrontliner(all, klon, inf, nama, kmd)
+      }
+      const data = rows.map(o => ({ 'Outlet ID': o.ext_id || '', 'Outlet Code': o.code, Cabang: kd[o.cabang_id] || '', 'Kode MD': o.kode_md || '', Rayon: o.rayon ? 'R' + String(o.rayon).padStart(2, '0') : '',
         Cycle: o.cycle || '', Name: o.name, Address: o.address, Province: o.province_name || '', City: o.city_name || '', District: o.district || '', Village: o.village || '',
         Latitude: o.lat ?? '', Longitude: o.long ?? '', Category: o.category || '', Account: o.account || '', 'Profile Outlet': o.profile_outlet || '', Owner: o.owner || '', Phone: o.phone || '',
-        Status: o.status, 'Created at': o.created_at ? dt(o.created_at) : '' }))
+        Status: o.status, 'Created at': o.created_at ? dt(o.created_at) : '', ...o._klon, ...(pos ? { 'Jarak (m)': jarakM(o) == null ? '' : Math.round(jarakM(o)!) } : {}) }))
       const { unduhXlsx } = await import('../../lib/excel')
-      await unduhXlsx(`OUTLET_${day(new Date())}.xlsx`, 'OUTLET', data)
+      await unduhXlsx(`${single ? 'DMP_SINGLE_COUNTING' : 'OUTLET'}_${day(new Date())}.xlsx`, single ? 'DMP SINGLE' : 'OUTLET', data)
     } catch (e: any) { dlg.alert({ title: 'Gagal mengunduh', message: e.message || 'Terjadi kesalahan.', tone: 'danger', icon: 'close' }) }
+  }
+  // Tambah frontliner cloning ke satu outlet. Bentrok produk TIDAK memblokir: ditampilkan, lalu pengguna memilih Lanjut atau Batal.
+  async function tambahClone(o: any) {
+    const k = kode(o.cabang_id)
+    const v = await dlg.form({ title: `Tambah frontliner cloning`, okText: 'Periksa',
+      message: <>Outlet <b>{o.name}</b> dimiliki <b>{o.kode_md}</b>. Frontliner kedua mengcover outlet yang sama (kode outlet tetap satu).</>,
+      fields: [{ key: 'kode_md', label: 'KODE MD frontliner kedua', placeholder: `${k}-…`, pilihan: kmds.filter(x => x !== o.kode_md && x.startsWith(k + '-')).slice(0, 8).map(x => ({ value: x, label: x })) },
+        { key: 'rayon', label: 'Rayon untuk frontliner ini (kosong = ikut rayon outlet)', inputMode: 'numeric' }],
+      validate: x => !x.kode_md.trim() ? 'KODE MD wajib diisi' : x.rayon && !(+x.rayon >= 1 && +x.rayon <= 24) ? 'Rayon harus 1–24' : null })
+    if (!v) return
+    const item = { outlet_id: o.id, kode_md: v.kode_md.trim(), rayon: v.rayon ? +v.rayon : null }
+    try {
+      const cek = await prosesClone(o.cabang_id, [item], false)
+      if (cek.ditolak.length) return void dlg.alert({ title: 'Tidak bisa ditambahkan', message: cek.ditolak[0].alasan, tone: 'danger', icon: 'close' })
+      if (cek.bentrok.length) {
+        const lanjut = await dlg.confirm({ title: 'Ada produk yang sama', okText: 'Lanjut', cancelText: 'Batal', tone: 'danger',
+          message: <>Project kedua frontliner sama-sama membawa: <b>{cek.bentrok[0].produk.join(', ')}</b>. Outlet tetap bisa dicover keduanya. Lanjutkan?</> })
+        if (!lanjut) return
+      }
+      await prosesClone(o.cabang_id, [item], true)
+      dlg.alert({ title: 'Cloning ditambahkan', tone: 'ok', message: <><b>{o.name}</b> sekarang dicover {o.kode_md} dan {item.kode_md}.</> }); load()
+    } catch (e: any) { dlg.alert({ title: 'Gagal', message: e.message, tone: 'danger', icon: 'close' }) }
+  }
+  async function lepasClone(o: any) {
+    const kmdClone = (info[o.id]?.kode_mds || '').split(' / ').filter(x => x && x !== o.kode_md)[0]
+    if (!kmdClone) return
+    if (!(await dlg.confirm({ title: 'Lepas cloning?', okText: 'Lepas', tone: 'danger', message: <>{kmdClone} tidak lagi mengcover <b>{o.name}</b>. Riwayat penjualannya tetap utuh.</> }))) return
+    const { error } = await supabase.rpc('outlet_clone_lepas', { p_outlet: o.id, p_kode_md: kmdClone })
+    if (error) return void dlg.alert({ title: 'Gagal', message: error.message, tone: 'danger', icon: 'close' }); load()
   }
   useEffect(() => { const t = setTimeout(load, 300); return () => clearTimeout(t) }, [cid, rayon, q, page, kmd, tanpa])
   const kode = (id: string) => cabang.find(c => c.id === id)?.kode
@@ -81,7 +143,7 @@ function Outlet() {
   const f = (k: string, label: string) => <label className="fld" key={k}><span className="label">{label}</span><input value={ed[k] ?? ''} onChange={e => setEd({ ...ed, [k]: e.target.value })} /></label>
 
   return (<>
-    <PageHead title="Outlet" desc="Kelola outlet per cabang dan KODE MD: cari, ubah, pindahkan, unduh ke Excel, atau impor dari DMP.">{mdm && <button className="ghost danger" onClick={() => setHapusMassal(p => !p)}><Icon name="trash" size={18} /> Hapus paksa outlet</button>}<button className="ghost" onClick={() => setPindah(p => !p)}><Icon name="store" size={18} /> Pindahkan outlet</button><button className="ghost" onClick={unduh}><Icon name="download" size={18} /> Download Excel</button><Link href="/import"><button>Import DMP</button></Link></PageHead>
+    <PageHead title="Outlet" desc="Kelola outlet per cabang dan KODE MD: cari, ubah, pindahkan, unduh ke Excel, atau impor dari DMP.">{mdm && <button className="ghost danger" onClick={() => setHapusMassal(p => !p)}><Icon name="trash" size={18} /> Hapus paksa outlet</button>}<button className="ghost" onClick={() => setPindah(p => !p)}><Icon name="store" size={18} /> Pindahkan outlet</button><button className="ghost" onClick={() => unduh(false)}><Icon name="download" size={18} /> Download Excel</button><button className="ghost" onClick={() => unduh(true)}><Icon name="download" size={18} /> DMP single counting</button><Link href="/import"><button>Import DMP</button></Link></PageHead>
     {hapusMassal && <HapusMassalOutlet kmds={kmds} onDone={() => { load(); refreshKmds() }} />}
     {pindah && <PindahOutlet kmds={kmds} onDone={() => { load(); refreshKmds() }} />}
     <div className="searchbar">
@@ -95,8 +157,10 @@ function Outlet() {
         <option value="">Semua rayon</option>{Array.from({ length: 24 }, (_, i) => <option key={i} value={i + 1}>R{String(i + 1).padStart(2, '0')}</option>)}</select></label>
       <label className={`fchip ${kmd ? 'on' : ''}`}><Icon name="users" size={16} /><select aria-label="Filter Kode MD" value={kmd} onChange={e => { setKmd(e.target.value); setPage(0) }}>
         <option value="">Semua Kode MD</option>{kmds.map(k => <option key={k} value={k}>{k}</option>)}</select></label>
+      <button type="button" className={`fchip ${pos ? 'on' : ''}`} onClick={ambilLokasi} aria-label="Hitung jarak dari lokasi saya"><Icon name="pin" size={16} /> {pos ? 'Jarak aktif · perbarui' : 'Hitung jarak dari lokasi saya'}</button>
       <label className={`fchip chipcheck ${tanpa ? 'on' : ''}`}><input type="checkbox" checked={tanpa} onChange={e => { setTanpa(e.target.checked); setPage(0) }} /><Icon name="alert" size={16} /> Tanpa koordinat</label>
     </div>
+    {lokMsg && <p className={lokMsg.endsWith('…') ? 'muted' : 'err'} role="status">{lokMsg}</p>}
     {ed && <SidePanel judul={`Edit ${ed.code}`} onClose={() => { setEd(null); setErr('') }}>
       {(ed.lat == null || ed.lat === '') && <p><span className="nolat-badge"><Icon name="alert" size={14} /> Belum ada lokasi</span></p>}
       <div className="formstack">{f('name', 'Nama')}{f('address', 'Alamat')}{f('lat', 'Latitude')}{f('long', 'Longitude')}{f('rayon', 'Rayon (1–24)')}{f('kode_md', 'KODE MD')}
@@ -107,10 +171,11 @@ function Outlet() {
     </SidePanel>}
     <p className="muted">{fmtN(total)} outlet · halaman {page + 1} dari {Math.max(1, Math.ceil(total / PAGE))}</p>
     <div className="scroll"><table>
-      <thead><tr><th>Kode</th><th>Nama</th><th>Alamat</th><th>Rayon</th><th>KODE MD</th><th>Lat, Long</th><th>Status</th><th /></tr></thead>
-      <tbody>{loading ? <tr><td colSpan={9}><SkelRows n={5} /></td></tr> : rows.map(r => <tr key={r.id} className={`klik ${r.lat == null || r.long == null ? 'nolat-tr' : ''}`} onClick={() => { setEd({ ...r }); setErr('') }}><td className="nowrap">{r.code}</td><td>{r.name}</td><td>{r.address}</td><td>{r.rayon ? 'R' + String(r.rayon).padStart(2, '0') : '-'}</td>
-        <td>{r.kode_md || '-'}</td><td>{r.lat == null || r.long == null ? <span className="nolat-badge"><Icon name="alert" size={14} /> Belum ada lokasi</span> : `${r.lat}, ${r.long}`}</td><td><StatusChip tone={r.status === 'AKTIF' ? 'on' : 'off'}>{r.status === 'AKTIF' ? 'Aktif' : 'Nonaktif'}</StatusChip></td>
-        <td className="td-aksi"><MenuAksi label={`Aksi untuk ${r.name}`} items={[{ label: 'Edit outlet', icon: 'edit', onClick: () => { setEd({ ...r }); setErr('') } }, { label: 'Hapus outlet', icon: 'trash', danger: true, onClick: () => hapus(r) }]} /></td></tr>)}</tbody>
+      <thead><tr><th>Kode</th><th>Nama</th><th>Alamat</th><th>Rayon</th><th>KODE MD</th><th>Lat, Long</th><th>Status Cloning</th><th>Status</th><th>Jarak</th><th /></tr></thead>
+      <tbody>{loading ? <tr><td colSpan={11}><SkelRows n={5} /></td></tr> : rows.map(r => <tr key={r.id} className={`klik ${r.lat == null || r.long == null ? 'nolat-tr' : ''}`} onClick={() => { setEd({ ...r }); setErr('') }}><td className="nowrap">{r.code}</td><td>{r.name}</td><td>{r.address}</td><td>{r.rayon ? 'R' + String(r.rayon).padStart(2, '0') : '-'}</td>
+        <td>{r.kode_md || '-'}</td><td>{r.lat == null || r.long == null ? <span className="nolat-badge"><Icon name="alert" size={14} /> Belum ada lokasi</span> : `${r.lat}, ${r.long}`}</td><td>{info[r.id] ? <span title={`${info[r.id].frontliners} · ${info[r.id].kode_mds}${info[r.id].produk_bentrok ? ' · Produk sama: ' + info[r.id].produk_bentrok : ''}`}><StatusChip tone="on">Cloning{info[r.id].produk_bentrok ? ' ⚠' : ''}</StatusChip></span> : <span className="muted">Single</span>}</td><td><StatusChip tone={r.status === 'AKTIF' ? 'on' : 'off'}>{r.status === 'AKTIF' ? 'Aktif' : 'Nonaktif'}</StatusChip></td>
+        <td className="nowrap">{(() => { const d = jarakM(r); return d == null ? <span className="muted">-</span> : <span className={d <= 100 ? 'jarak-dekat' : ''} title={d <= 100 ? 'Sangat dekat dengan lokasi Anda sekarang. Jika Anda sedang di kantor, cek apakah outlet ini dibuat di kantor.' : undefined}>{fmtJarak(d)}</span> })()}</td>
+        <td className="td-aksi"><MenuAksi label={`Aksi untuk ${r.name}`} items={[{ label: 'Edit outlet', icon: 'edit', onClick: () => { setEd({ ...r }); setErr('') } }, ...(kelolaClone && !info[r.id] && r.status === 'AKTIF' ? [{ label: 'Tambah frontliner (cloning)', icon: 'users', onClick: () => tambahClone(r) }] : []), ...(kelolaClone && info[r.id] ? [{ label: 'Lepas cloning', icon: 'users', onClick: () => lepasClone(r) }] : []), { label: 'Hapus outlet', icon: 'trash', danger: true, onClick: () => hapus(r) }]} /></td></tr>)}</tbody>
     </table></div>
     <div className="row" style={{ marginTop: 12 }}>
       <button className="ghost" disabled={page === 0} onClick={() => setPage(page - 1)}>← Sebelumnya</button>

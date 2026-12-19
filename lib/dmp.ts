@@ -2,6 +2,7 @@ export type Row = { src_id: string; name: string; address: string; category: str
   province_name: string | null; city_name: string | null; district: string | null; profile_outlet: string | null
   lat: number | null; long: number | null; kode_md: string; rayon: number; cycle: string | null; status: string }
 export type Rejected = { row: number; reason: string }
+export type KlonRow = { _row: number; src_id: string; name: string; kode_md: string; rayon: number }
 
 const s = (v: any) => (v == null || String(v).trim() === '' ? null : String(v).trim())
 
@@ -15,8 +16,8 @@ export function parseDmp(sheet: any[][], kodeCabang: string) {
   if (miss.length) throw new Error('Kolom tidak ada: ' + miss.join(', '))
   const g = (r: any[], k: string) => (k in col ? s(r[col[k]]) : null)
 
-  const valid: (Row & { _row: number })[] = [], rejected: Rejected[] = [], dupes: Rejected[] = []
-  const seenExt = new Set<string>(), seenKey = new Set<string>()
+  const valid: (Row & { _row: number })[] = [], rejected: Rejected[] = [], dupes: Rejected[] = [], klon: KlonRow[] = []
+  const seenExt = new Map<string, Set<string>>(), seenKey = new Set<string>()   // seenExt: ID outlet -> KODE MD yang sudah muncul
   for (let i = h + 1; i < sheet.length; i++) {
     const r = sheet[i]; const row = i + 1
     if (!r || r.every(c => c == null || c === '')) continue
@@ -33,22 +34,27 @@ export function parseDmp(sheet: any[][], kodeCabang: string) {
       : (lat !== null && (isNaN(lat) || isNaN(long!) || Math.abs(lat) > 90 || Math.abs(long!) > 180)) ? 'Lat/long tidak valid'
       : status !== 'AKTIF' && status !== 'INAKTIF' ? 'STATUS harus AKTIF atau INAKTIF (kosong dianggap AKTIF)' : ''
     if (why) { rejected.push({ row, reason: why }); continue }
-    if (seenExt.has(src_id!)) { dupes.push({ row, reason: 'ID outlet ganda di file' }); continue }
+    // ID outlet yang sama dengan KODE MD BERBEDA = outlet cloning (dicover frontliner lain), bukan data ganda.
+    const pernah = seenExt.get(src_id!)
+    if (pernah) {
+      if (pernah.has(kode_md!)) { dupes.push({ row, reason: 'ID outlet ganda di file (KODE MD sama)' }); continue }
+      pernah.add(kode_md!); klon.push({ _row: row, src_id: src_id!, name: name!, kode_md: kode_md!, rayon }); continue
+    }
     const key = lat === null ? '' : `${name!.toLowerCase()}|${lat}|${long}`
     if (key && seenKey.has(key)) { dupes.push({ row, reason: 'Double data (nama dan koordinat sama)' }); continue }
-    seenExt.add(src_id!); if (key) seenKey.add(key)
+    seenExt.set(src_id!, new Set([kode_md!])); if (key) seenKey.add(key)
     valid.push({ _row: row, src_id: src_id!, name: name!, address: address!, category: g(r, 'category'), account: g(r, 'account'),
       province_name: g(r, 'province'), city_name: g(r, 'city'), district: g(r, 'district / kecamatan'), profile_outlet: g(r, 'profile outlet'),
       lat, long, kode_md: kode_md!, rayon, cycle: g(r, 'cycle'), status })
   }
-  return { valid, rejected, dupes }
+  return { valid, rejected, dupes, klon }
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Format file DMP: satu sumber kebenaran untuk pemeriksaan sebelum upload, format contoh yang bisa diunduh, dan petunjuk pengisian.
 export type KolomDmp = { nama: string; judul: string; wajib: boolean; ket: string; contoh: string }
 export const KOLOM_DMP: KolomDmp[] = [
-  { nama: 'code outlet', judul: 'code outlet', wajib: true, ket: 'ID unik outlet dari DMP. Tidak boleh kosong dan tidak boleh ganda dalam satu file.', contoh: '300123456' },
+  { nama: 'code outlet', judul: 'code outlet', wajib: true, ket: 'ID unik outlet dari DMP. Tidak boleh kosong. ID yang sama pada baris lain dengan KODE MD berbeda dianggap outlet cloning (dicover 2 frontliner); dengan KODE MD sama dianggap data ganda.', contoh: '300123456' },
   { nama: 'name', judul: 'name', wajib: true, ket: 'Nama outlet.', contoh: 'Warung Sumber Rejeki' },
   { nama: 'category', judul: 'category', wajib: false, ket: 'Kategori outlet.', contoh: 'General Trade' },
   { nama: 'account', judul: 'account', wajib: false, ket: 'Account outlet.', contoh: 'Retail' },

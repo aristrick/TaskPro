@@ -43,3 +43,9 @@ test('format jam, durasi, rupiah, dan awal hari', () => {
   assert.match(startOfDay('Asia/Makassar'), /T00:00:00\+08:00$/)
   assert.match(startOfDay('Asia/Jayapura', 3), /T00:00:00\+09:00$/)
 })
+
+test('rekap: outlet menyimpan rincian produk (qty & value) untuk accordion', () => {
+  const r = rekap([visit('a', '2026-09-29T01:00:00Z', 7, [{ qty: 2, value: 10, is_focus: false, products: { product: 'A' } }, { qty: 3, value: 30, is_focus: false, products: { product: 'B' } }])])['2026-09-29']
+  assert.equal(r.outlets[0].id, 7)
+  assert.deepEqual(r.outlets[0].prod, [{ name: 'B', qty: 3, value: 30 }, { name: 'A', qty: 2, value: 10 }])
+})

@@ -3,7 +3,7 @@ export type Me = {
   id: string; user_id: string; nama: string; role: string; cabang_id: string | null
   project_id?: string | null; gps_required?: boolean | null; min_checkout_menit?: number | null; schedule_locked?: boolean | null
 }
-export type Outlet = { id: number; name: string; address: string; lat: number | null; long: number | null; kode_md?: string; rayon?: number; status?: string; rayons?: number[]; [kolom: string]: unknown }   // rayons: rayon utama + rayon tambahan (outlet ganda); lebih dari satu = ganda
+export type Outlet = { id: number; name: string; address: string; lat: number | null; long: number | null; kode_md?: string; rayon?: number; status?: string; rayons?: number[]; klon?: boolean; [kolom: string]: unknown }   // rayons: rayon utama + rayon tambahan (outlet ganda); lebih dari satu = ganda
 export type Kunjungan = {
   id: string; outlet_id: number; checkin_at: string; project_id: string | null; no_faktur?: string | null
   outlets: { name: string; address: string; code?: string | null; lat: number | null; long: number | null } | null
