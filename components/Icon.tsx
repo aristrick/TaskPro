@@ -33,6 +33,8 @@ const P: Record<string, React.ReactNode> = {
   search: <><circle cx="11" cy="11" r="6" /><path d="m20 20-4-4" /></>,
   up: <path d="m4 16 6-6 4 4 6-7M15 7h5v5" />,
   down: <path d="m4 8 6 6 4-4 6 7M15 17h5v-5" />,
+  naik: <path d="M12 19V6M6 11.500l6-6 6 6" />,
+  turun: <path d="M12 5v13M6 12.500l6 6 6-6" />,
   alert: <><path d="M12 4 3 19.500h18z" /><path d="M12 10v4.500M12 17.500h.01" /></>,
   calendar: <><rect x="4" y="5.500" width="16" height="14.500" rx="2" /><path d="M4 10h16M8.500 3.500v4M15.500 3.500v4" /></>,
   settings: <><circle cx="12" cy="12" r="3" /><path d="M12 3v2.500M12 18.500V21M3 12h2.500M18.500 12H21M5.600 5.600l1.800 1.800M16.600 16.600l1.800 1.800M5.600 18.400l1.800-1.800M16.600 7.400l1.800-1.800" /></>,

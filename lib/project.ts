@@ -98,10 +98,9 @@ export const susunBiaya = (f: FormProject, perMinggu: HariPerMinggu) => ({
   ...Object.fromEntries(KOLOM_BIAYA.map(([k]) => [k, angka(f.biaya[k])])),
 }) as { periode: string; hari_kerja: number } & Record<KunciBiaya, number>
 
-// Pesan galat untuk form; null = boleh disimpan. Project baru wajib punya SDM dan produk (data diisi dulu, baru dibuat).
+// Pesan galat untuk form; null = boleh disimpan. Project baru wajib punya produk. SDM boleh menyusul (ditambahkan nanti lewat Detail project).
 export function periksaProject(f: FormProject, baru: boolean, perMinggu: HariPerMinggu = 6): string | null {
   if (!f.nama.trim()) return 'Nama project wajib diisi.'
-  if (baru && f.sdm.length === 0) return 'Tambahkan minimal satu SDM ke project ini.'
   if (baru && f.produk.length === 0) return 'Pilih minimal satu produk untuk project ini.'
   if (!periodeValid(f.periode)) return 'Pilih bulan periode biaya.'
   if (f.hari.trim() !== '' && (!/^\d{1,2}$/.test(f.hari.trim()) || Number(f.hari) > 31)) return 'Hari kerja harus angka antara 0 dan 31.'

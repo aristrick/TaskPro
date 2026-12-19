@@ -82,11 +82,11 @@ test('SDM yang bisa ditambahkan: satu cabang, belum di project lain, belum dipil
   assert.deepEqual(cariSdm(bebas, '  ').map(f => f.id), ['f3', 'f5']); assert.deepEqual(cariSdm(bebas, 'zzz'), [])
 })
 
-test('validasi form: project baru wajib nama, SDM, produk, dan periode; fokus harus bagian dari produk; hari kerja 0-31', () => {
+test('validasi form: project baru wajib nama, produk, dan periode (SDM boleh menyusul); fokus harus bagian dari produk; hari kerja 0-31', () => {
   const ok = form()
   assert.equal(periksaProject(ok, true), null)
   assert.match(periksaProject({ ...ok, nama: '  ' }, true)!, /Nama project/)
-  assert.match(periksaProject({ ...ok, sdm: [] }, true)!, /minimal satu SDM/)
+  assert.equal(periksaProject({ ...ok, sdm: [] }, true), null)                                                   // SDM boleh menyusul
   assert.match(periksaProject({ ...ok, produk: [], fokus: [] }, true)!, /minimal satu produk/)
   assert.match(periksaProject({ ...ok, fokus: ['b'] }, true)!, /Produk fokus harus termasuk/)
   assert.match(periksaProject({ ...ok, periode: '' }, true)!, /bulan periode/)
@@ -182,4 +182,19 @@ test('layar penjualan dan stok frontliner: satu daftar sesuai urutan project, fo
   const jual = readFileSync('components/hp/SellScreen.tsx', 'utf8'), stok = readFileSync('components/StokForm.tsx', 'utf8')
   for (const src of [jual, stok]) { assert.doesNotMatch(src, /Produk lain/); assert.doesNotMatch(src, /Produk fokus<\/(span|h4)>/) }
   assert.match(jual, /shown\.map\(prodRow\)/); assert.doesNotMatch(stok, /focusIds\.has\(b\.id\)/)
+})
+
+test('popup project: katalog dikelompokkan per kategori (abjad, tanpa kategori paling bawah), tiap kelompok punya tombol tambah semua', () => {
+  const kat = [{ id: 'a', product: 'BONTEH MATCHA', brand: 'BONTEH', category_product: 'BONTEH FESTIVE', active: true }, { id: 'b', product: 'BIO+ 90ML', brand: 'BIO', category_product: 'BD NON FOOD', active: true },
+    { id: 'c', product: 'BIO+ 210ML', brand: 'BIO', category_product: 'BD NON FOOD', active: true }, { id: 'd', product: 'LAIN', brand: 'X', active: true }]
+  const html = popup({ katalog: kat })
+  const pos = (t: string) => html.indexOf(t)
+  assert.ok(pos('BD NON FOOD') > 0 && pos('BD NON FOOD') < pos('BONTEH FESTIVE') && pos('BONTEH FESTIVE') < pos('Tanpa kategori'))
+  assert.match(html, /aria-label=\"Tambah semua produk BD NON FOOD\">Tambah 2</); assert.doesNotMatch(html, /Tambah semua produk BONTEH FESTIVE/)   // kelompok satu produk tidak perlu tombol
+  assert.match(html, /aria-expanded=\"true\"/)
+})
+
+test('popup project: tombol urutan memakai panah naik/turun (bukan ikon grafik tren)', () => {
+  const html = popup({ awal: form({ produk: ['a', 'b'], fokus: [] }), proj: { id: 'p1', name: 'X' } })
+  assert.match(html, /M12 19V6M6 11\.500l6-6 6 6/); assert.match(html, /M12 5v13M6 12\.500l6 6 6-6/); assert.doesNotMatch(html, /m4 16 6-6 4 4 6-7/)
 })

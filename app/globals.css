@@ -1726,3 +1726,14 @@ button.rk-tog,button.rp-out-btn{padding-inline:8px;margin-inline:-8px;width:calc
 .rk-tog .rk-name,.rk-tog .rk-val,.rp-out-btn .rp-out-info b,.rp-out-btn .rp-out-val{color:var(--text,#1c2433)}
 @media (hover:none){button.rk-tog:hover:not(:disabled),button.rp-out-btn:hover:not(:disabled){background:transparent}}
 button.rk-tog:hover:not(:disabled) .rk-rank,button.rk-tog:active:not(:disabled) .rk-rank{background:#fff}
+
+/* Katalog produk di popup Project: dikelompokkan per kategori, header menempel saat digulir */
+.pm-daftar>.pm-grup{list-style:none;flex:none;display:block;padding:0}
+.pm-grup-h{position:sticky;top:-6px;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 4px 6px 2px;margin:0 -2px;background:var(--surface);border-bottom:1px solid var(--line)}
+.pm-grup-t{flex:1;min-width:0;display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 8px;border:0;border-radius:8px;background:none;box-shadow:none;color:var(--navy);font-size:12px;letter-spacing:.04em;text-transform:uppercase;text-align:left;justify-content:flex-start}
+.pm-grup-t b{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pm-grup-t .cnt{flex:none}
+.pm-grup-t svg{flex:none;transition:transform .18s var(--ease);transform:rotate(90deg)} .pm-grup-t[aria-expanded=false] svg{transform:none}
+.pm-grup-t:hover:not(:disabled){background:var(--navy-100)}
+.pm-grup-isi{list-style:none;margin:0;padding:2px 0 6px;display:flex;flex-direction:column;gap:2px}
+@media (prefers-reduced-motion:reduce){.pm-grup-t svg{transition:none}}
