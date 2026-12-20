@@ -47,7 +47,7 @@ function Mds() {
     const e = await api('/api/mds', 'DELETE', { id: m.id }); if (e) await dlg.alert({ title: 'Gagal menghapus', message: e, tone: 'danger', icon: 'close' }); load()
   }
   async function op(body: Record<string, unknown>, konfirmasi?: Konfirmasi, tanpaUndo = false) {
-    if (konfirmasi && !(await dlg.confirm({ ...konfirmasi, okText: 'Ya, lanjut' }))) return
+    if (konfirmasi && !(await dlg.confirm({ okText: 'Ya, lanjut', ...konfirmasi }))) return
     const e = await api('/api/mds', 'PATCH', body)
     if (e) await dlg.alert({ title: 'Gagal menyimpan', message: e, tone: 'danger', icon: 'close' })
     else if (!tanpaUndo && (body.op === 'rmdm_add' || body.op === 'rmdm_remove')) {   // menambah/melepas cakupan RMDM bisa dibalik: beri tombol Urungkan

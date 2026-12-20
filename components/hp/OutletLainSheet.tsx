@@ -6,6 +6,7 @@ import RayonTag from '../schedule/RayonTag'
 import { SkelRows, Spinner } from '../Loaders'
 import { supabase } from '../../lib/supabase'
 import { friendly } from '../../lib/friendly'
+import { useDialog } from '../Dialog'
 import { buzz, ringkasAlamat } from '../../lib/hp'
 import { gabungRayon, kodeRayon, ronaRayon } from '../../lib/jadwal'
 import type { Me } from '../../lib/types'
@@ -20,6 +21,7 @@ const HAL = 40   // jumlah outlet per halaman. Halaman berikutnya dimuat otomati
 // `targets`: rayon tujuan yang boleh dipilih (rayon yang dibuka, atau rayon jadwal hari ini jika jadwal dikunci). Aturannya dijaga juga di database.
 export default function OutletLainSheet({ me, targets, onClose, onChanged, onToast }: {
   me: Me; targets: number[]; onClose: () => void; onChanged: () => void; onToast: (t: string) => void }) {
+  const dlg = useDialog()
   const [target, setTarget] = useState(targets[0])
   const [tab, setTab] = useState<'cari' | 'sudah'>('cari')
   const [q, setQ] = useState('')
@@ -104,6 +106,11 @@ export default function OutletLainSheet({ me, targets, onClose, onChanged, onToa
 
   async function ubah(id: number, tambah: boolean) {
     if (sibuk) return
+    if (!tambah) {
+      const nama = sudah.find(x => x.outlet_id === id)?.outlets?.name
+      if (!(await dlg.confirm({ title: 'Lepas outlet dari rayon?', tone: 'danger', okText: 'Lepas', icon: 'minus',
+        message: <>{nama ? <b>{nama}</b> : 'Outlet ini'} tidak lagi ditampilkan di <b>{kodeRayon(target)}</b>. Outlet tetap ada di rayon asalnya.</> }))) return
+    }
     setSibuk(id); setErr('')
     const { error } = await supabase.rpc(tambah ? 'outlet_rayon_tambah' : 'outlet_rayon_lepas', { p_outlets: [id], p_rayon: target })
     setSibuk(null)

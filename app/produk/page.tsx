@@ -54,11 +54,14 @@ function Produk() {
   async function upd(id: string, patch: any) { const { error } = await supabase.from('products').update(patch).eq('id', id); if (error) setErr(error.message); load() }
   async function tambahCat() {
     const nama = catBaru.trim(); if (!nama) return
+    if (!(await dlg.confirm({ title: 'Tambah kategori?', okText: 'Tambah', icon: 'plus', tone: 'default', message: <>Kategori <b>{nama}</b> akan ditambahkan ke katalog produk.</> }))) return
     const { error } = await supabase.from('product_categories').insert({ name: nama, urut: cats.length + 1 })
     setCatErr(error ? (error.message.includes('duplicate') ? 'Nama kategori sudah ada' : error.message) : ''); if (!error) { setCatBaru(''); load() }
   }
   async function ubahCat(c: Cat) {
     const nama = (catEdit[c.id] ?? c.name).trim(); if (!nama || nama === c.name) return setCatEdit(({ [c.id]: _, ...r }) => r)
+    const n = rows.filter(r => r.category_id === c.id).length
+    if (!(await dlg.confirm({ title: 'Ubah nama kategori?', okText: 'Ubah', icon: 'edit', tone: 'default', message: <>Kategori <b>{c.name}</b> diganti menjadi <b>{nama}</b>{n > 0 ? `; ${n} produk di dalamnya ikut memakai nama baru.` : '.'}</> }))) return setCatEdit(({ [c.id]: _, ...r }) => r)
     const { error } = await supabase.from('product_categories').update({ name: nama }).eq('id', c.id)
     setCatErr(error ? (error.message.includes('duplicate') ? 'Nama kategori sudah ada' : error.message) : ''); if (!error) { setCatEdit(({ [c.id]: _, ...r }) => r); load() }
   }

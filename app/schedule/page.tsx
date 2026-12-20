@@ -113,6 +113,8 @@ function Schedule() {
     const ada = (det?.rows || []).filter(x => x.minggu === minggu && x.hari === hari)
     const baru = pilih.filter(r => !ada.some(x => x.rayon === r)), lepasB = ada.filter(x => !pilih.includes(x.rayon))
     if (!baru.length && !lepasB.length) return
+    if (lepasB.length && !(await dlg.confirm({ title: 'Lepas rayon dari jadwal?', tone: 'danger', okText: 'Lepas', icon: 'minus',
+      message: <>Rayon <b>{ringkasRayon(lepasB.map(x => x.rayon))}</b> dilepas dari <b>{labelHari(minggu, hari)}</b>{pilih.length ? '.' : ', hari ini menjadi tanpa rayon.'}</> }))) return
     for (const b of lepasB) {
       const { error } = await supabase.rpc('schedule_lepas', { p_id: b.id })
       if (error) { await segarkan(); return void galat('Rayon belum bisa diubah', error) }
@@ -143,6 +145,8 @@ function Schedule() {
     undo.tampil(`${n} outlet ditambahkan ke ${kodeRayon(rayon)}.`, async () => { await supabase.rpc('outlet_rayon_lepas', { p_outlets: ids, p_rayon: rayon }); segarkan() })
   }
   async function lepasOutlet(o: OutletJadwal, rayons: number[]) {
+    if (!(await dlg.confirm({ title: 'Lepas outlet dari rayon?', tone: 'danger', okText: 'Lepas', icon: 'minus',
+      message: <><b>{o.name}</b> dilepas dari rayon <b>{ringkasRayon(rayons)}</b>. Outlet tetap ada di rayon lainnya.</> }))) return
     for (const r of rayons) {
       const { error } = await supabase.rpc('outlet_rayon_lepas', { p_outlets: [o.id], p_rayon: r })
       if (error) { await segarkan(); return void galat('Outlet belum bisa dilepas', error) }

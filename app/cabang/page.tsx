@@ -49,7 +49,18 @@ function Cabang() {
     if (error) await dlg.alert({ title: 'Gagal mengubah zona waktu', message: error.message, tone: 'danger', icon: 'close' })
     load()
   }
-  async function setRmdm(id: string, v: string) { await supabase.from('cabang').update({ rmdm_id: v || null }).eq('id', id); load() }
+  // Mengosongkan atau mengganti RMDM berarti melepas RMDM lama dari cabang ini: konfirmasi dulu. Mengisi cabang yang masih kosong tidak melepas siapa pun.
+  async function setRmdm(r: any, v: string) {
+    if (r.rmdm_id && v !== r.rmdm_id) {
+      const lama = nm(r.rmdm_id), baru = v ? nm(v) : ''
+      const ya = await dlg.confirm({ title: v ? 'Ganti RMDM cabang?' : 'Lepas RMDM dari cabang?', tone: 'danger', okText: v ? 'Ganti' : 'Lepas', icon: 'minus',
+        message: v ? <><b>{r.kode} {r.nama}</b> tidak lagi dicover <b>{lama}</b> dan dialihkan ke <b>{baru}</b>.</> : <><b>{lama}</b> tidak lagi mengcover <b>{r.kode} {r.nama}</b>. Cabang ini menjadi tanpa RMDM.</> })
+      if (!ya) return load()   // muat ulang agar pilihan di tabel kembali ke nilai semula
+    }
+    const { error } = await supabase.from('cabang').update({ rmdm_id: v || null }).eq('id', r.id)
+    if (error) await dlg.alert({ title: 'Gagal menyimpan', message: error.message, tone: 'danger', icon: 'close' })
+    load()
+  }
   return (<>
     <PageHead title="Cabang">
       <button onClick={() => { setErr(''); setBuka(true) }}><Icon name="plus" size={18} /> Tambah</button>
@@ -70,7 +81,7 @@ function Cabang() {
         <td className="nowrap">{r.kode}</td><td>{r.nama}</td><td>{r.alamat}</td>
         <td><select value={r.tz || 'Asia/Jakarta'} aria-label={`Zona waktu ${r.kode}`} onChange={e => ubahTz(r, e.target.value)}>{ZONA.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></td><td>{nm(r.mds_id)}</td>
         <td>{me?.role === 'mdm'
-          ? <select aria-label={`RMDM untuk cabang ${r.kode}`} value={r.rmdm_id || ''} onChange={e => setRmdm(r.id, e.target.value)}><option value="">-</option>{ppl.filter(x => x.role === 'rmdm').map(x => <option key={x.id} value={x.id}>{x.nama}</option>)}</select>
+          ? <select aria-label={`RMDM untuk cabang ${r.kode}`} value={r.rmdm_id || ''} onChange={e => setRmdm(r, e.target.value)}><option value="">-</option>{ppl.filter(x => x.role === 'rmdm').map(x => <option key={x.id} value={x.id}>{x.nama}</option>)}</select>
           : nm(r.rmdm_id)}</td>
         <td className="td-aksi"><MenuAksi label={`Aksi untuk cabang ${r.kode}`} items={[{ label: 'Edit cabang', icon: 'edit', onClick: () => edit(r) }, { label: 'Hapus cabang', icon: 'trash', danger: true, onClick: () => del(r) }]} /></td>
       </tr>)}</tbody>

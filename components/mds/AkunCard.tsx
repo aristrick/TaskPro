@@ -4,7 +4,7 @@ import Combobox from '../Combobox'
 
 export type Cabang = { id: string; kode: string; nama: string; mds_id: string | null; rmdm_id: string | null }
 export type Akun = { id: string; user_id: string; nama: string; role: 'mds' | 'rmdm' | 'mdm' }
-export type Konfirmasi = { title: string; message: ReactNode }
+export type Konfirmasi = { title: string; message: ReactNode; okText?: string; tone?: 'default' | 'danger' | 'ok'; icon?: string }
 export type Op = (body: Record<string, unknown>, konfirmasi?: Konfirmasi) => void
 
 export const inisial = (n: string) => n.trim().split(/\s+/).slice(0, 2).map(w => w[0]?.toUpperCase() || '').join('') || '?'
@@ -37,7 +37,7 @@ export default function AkunCard({ m, cabang, bebasMds, bebasR, viewerRole, stat
         <label className="movefield">
           <span className="label">{punya.length ? 'Pindah ke cabang lain' : 'Tetapkan cabang'}</span>
           <select value="" aria-label={punya.length ? 'Pindah ke cabang lain' : 'Tetapkan cabang'} onChange={e => e.target.value && onOp({ id: m.id, op: 'mds_cabang', cabang_id: e.target.value },
-            punya.length ? { title: 'Pindahkan cabang MDS?', message: <><b>{m.nama}</b> hanya bisa memegang 1 cabang, jadi cabang lamanya akan dilepas.</> } : undefined)}>
+            punya.length ? { title: 'Pindahkan cabang MDS?', tone: 'danger', okText: 'Pindahkan', message: <><b>{m.nama}</b> hanya bisa memegang 1 cabang, jadi <b>{punya.map(cb).join(', ')}</b> akan dilepas dan menjadi tanpa MDS.</> } : undefined)}>
             <option value="">Pilih cabang tujuan…</option>{bebasMds.map(c => <option key={c.id} value={c.id}>{cb(c)}</option>)}</select>
         </label>
       </div>}
@@ -47,7 +47,7 @@ export default function AkunCard({ m, cabang, bebasMds, bebasR, viewerRole, stat
         {punya.length > 0
           ? <ul className="lrows">{punya.map(c => <li className="lrow" key={c.id}>
               <span className="lrow-ic" aria-hidden="true"><Icon name="building" size={18} /></span><span className="lrow-tx"><b>{cb(c)}</b></span>
-              {viewerRole === 'mdm' && <button type="button" className="lrow-act" aria-label={`Lepas ${c.kode}`} title={`Lepas ${cb(c)}`} onClick={() => onOp({ id: m.id, op: 'rmdm_remove', cabang_id: c.id })}>Lepas</button>}</li>)}</ul>
+              {viewerRole === 'mdm' && <button type="button" className="lrow-act" aria-label={`Lepas ${c.kode}`} title={`Lepas ${cb(c)}`} onClick={() => onOp({ id: m.id, op: 'rmdm_remove', cabang_id: c.id }, { title: 'Lepas cabang dari RMDM?', tone: 'danger', okText: 'Lepas', icon: 'minus', message: <><b>{cb(c)}</b> tidak lagi dicover oleh <b>{m.nama}</b> dan menjadi tanpa RMDM sampai diberikan ke RMDM lain.</> })}>Lepas</button>}</li>)}</ul>
           : <p className="projempty">Belum mengcover cabang</p>}
         {viewerRole === 'mdm'
           ? <Combobox label="Tambah cabang yang dicover" placeholder="+ Tambah cabang…" kosong="Semua cabang sudah punya RMDM" onPilih={v => onOp({ id: m.id, op: 'rmdm_add', cabang_id: v })}
@@ -56,7 +56,7 @@ export default function AkunCard({ m, cabang, bebasMds, bebasR, viewerRole, stat
       </div>}
 
       {adaAksi && <footer className="accfoot">
-        {m.role === 'mds' && punya.length > 0 && <button className="ghost small" onClick={() => onOp({ id: m.id, op: 'mds_cabang', cabang_id: null }, { title: 'Lepas cabang dari MDS?', message: <>Cabang akan kosong sampai diberikan ke MDS lain.</> })}><Icon name="minus" size={16} /> Lepas cabang</button>}
+        {m.role === 'mds' && punya.length > 0 && <button className="ghost small" onClick={() => onOp({ id: m.id, op: 'mds_cabang', cabang_id: null }, { title: 'Lepas cabang dari MDS?', tone: 'danger', okText: 'Lepas', icon: 'minus', message: <><b>{punya.map(cb).join(', ')}</b> tidak lagi dipegang oleh <b>{m.nama}</b> dan menjadi tanpa MDS sampai diberikan ke MDS lain.</> })}><Icon name="minus" size={16} /> Lepas cabang</button>}
         {bisaPaksa && <button className="ghost danger small" onClick={onPaksa}><Icon name="logout" size={16} /> Logout paksa</button>}
         {m.role !== 'mdm' && <button className="ghost danger small" onClick={onHapus}><Icon name="trash" size={16} /> Hapus</button>}
       </footer>}
