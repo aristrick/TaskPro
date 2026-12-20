@@ -19,7 +19,8 @@ export default function RekapTab({ rk, sel, sub, tz, onPick }: { rk: Record<stri
   return (
     <>
       {!rk ? <SkelRows n={5} /> : dd ? (() => {
-        const prods = Object.entries(dd.prod).map(([n, p]: any) => ({ n, ...p })).sort((a: any, b: any) => b.value - a.value)
+        const outlets: any[] = Array.isArray(dd.outlets) ? dd.outlets : []
+        const prods = Object.entries(dd.prod || {}).map(([n, p]: any) => ({ n, ...p })).sort((a: any, b: any) => b.value - a.value)
         const fokus = prods.filter((p: any) => p.focus), pcsHari = prods.reduce((a: number, p: any) => a + p.qty, 0)
         const pct = avg > 0 && dd.value > 0 ? Math.round((dd.value / avg - 1) * 100) : null
         return <div className={`rk ${sub}`}>
@@ -43,16 +44,16 @@ export default function RekapTab({ rk, sel, sub, tz, onPick }: { rk: Record<stri
               : prods.map((p: any) => <div className="rk-row" key={p.n}>
                 <div><div className="rk-name">{p.n}</div><div className="rk-meta">{p.qty} pcs</div></div><div className="rk-val">{rp(p.value)}</div>
                 <div className="rk-bar" aria-hidden="true"><i style={{ width: `${prods[0]?.value ? Math.max(3, (p.value / prods[0].value) * 100) : 0}%` }} /></div></div>)}</section>
-          <section className="rk-card"><header><h4>Outlet bertransaksi</h4><small>{dd.outlets.length} outlet</small></header>
-            {dd.outlets.length === 0 ? <p className="rk-empty">Belum ada outlet bertransaksi.</p>
-              : dd.outlets.map((o: any, i: number) => {
+          <section className="rk-card"><header><h4>Outlet bertransaksi</h4><small>{outlets.length} outlet</small></header>
+            {outlets.length === 0 ? <p className="rk-empty">Belum ada outlet bertransaksi.</p>
+              : outlets.map((o: any, i: number) => {
                 const key = `${sel}:${o.id ?? i}`, open = buka === key
                 return <div className={`rk-out ${open ? 'open' : ''}`} key={key}>
                   <button type="button" className="rk-row rank rk-tog" aria-expanded={open} aria-controls={`rk-det-${i}`} onClick={() => setBuka(open ? null : key)}>
                     <span className="rk-rank">{i + 1}</span><div className="rk-name">{o.name}</div>
                     <div className="rk-val">{rp(o.value)}<Icon name="chevron" size={16} /></div></button>
                   <div className="rk-detw" aria-hidden={!open}><div className="rk-detin"><div className="rk-det" id={`rk-det-${i}`}>
-                    {(o.prod || []).map((p: any) => <div className="rk-drow" key={p.name}><div><div className="rk-dname">{p.name}</div><div className="rk-meta">{p.qty} pcs</div></div><div className="rk-dval">{rp(p.value)}</div></div>)}
+                    {(Array.isArray(o.prod) ? o.prod : []).map((p: any) => <div className="rk-drow" key={p.name}><div><div className="rk-dname">{p.name}</div><div className="rk-meta">{p.qty} pcs</div></div><div className="rk-dval">{rp(p.value)}</div></div>)}
                     <div className="rk-drow tot"><div className="rk-dname">Total</div><div className="rk-dval">{rp(o.value)}</div></div></div></div></div>
                 </div>
               })}

@@ -13,24 +13,28 @@ type Tab = 'sus' | 'audit' | 'err'
 function Pantau() {
   const [role, setRole] = useState('')
   const [tab, setTab] = useState<Tab>('sus')
-  const [rows, setRows] = useState<any[] | null>(null)
+  // Baris disimpan bersama tab asalnya: setelah pindah tab, baris tab sebelumnya tidak pernah dipakai untuk tabel tab baru
+  // (sebelumnya sempat tampil sekejap dan memicu error), dan jawaban yang telat dari tab lama diabaikan.
+  const [dimuat, setDimuat] = useState<{ tab: Tab; rows: any[] } | null>(null)
+  const rows = dimuat && dimuat.tab === tab ? dimuat.rows : null
   const [nama, setNama] = useState<Record<string, string>>({})
   const [aksi, setAksi] = useState('')
   const mdm = role === 'mdm'
   useEffect(() => { loadMe().then(({ me }) => setRole(me?.role || '')) }, [])
   useEffect(() => {
     if (!role) return
-    setRows(null); setAksi('')
+    setDimuat(null); setAksi('')
+    const kini = tab
     ;(async () => {
       if (tab === 'sus') {
         const { data } = await supabase.from('visits').select('id,checkin_at,checkin_dist,checkin_acc,suspect_reason,cabang(tz),fl:profiles(user_id,nama),outlets(name,code)').eq('suspect', true).order('checkin_at', { ascending: false }).limit(200)
-        return setRows(data || [])
+        return setDimuat({ tab: kini, rows: data || [] })
       }
-      if (tab === 'audit') { const { data } = await supabase.from('audit_log').select('*').order('at', { ascending: false }).limit(200); return setRows(data || []) }
+      if (tab === 'audit') { const { data } = await supabase.from('audit_log').select('*').order('at', { ascending: false }).limit(200); return setDimuat({ tab: kini, rows: data || [] }) }
       const { data } = await supabase.from('error_log').select('*').order('at', { ascending: false }).limit(100)
       const ids = [...new Set((data || []).map((x: any) => x.user_id).filter(Boolean))]
       if (ids.length) { const { data: p } = await supabase.from('profiles').select('id,user_id,nama').in('id', ids); setNama(Object.fromEntries((p || []).map(x => [x.id, `${x.user_id} · ${x.nama}`]))) }
-      setRows(data || [])
+      setDimuat({ tab: kini, rows: data || [] })
     })()
   }, [tab, role])
   const batas = tab === 'err' ? 100 : 200, penuh = !!rows && rows.length >= batas
@@ -49,7 +53,7 @@ function Pantau() {
       <div className="row"><select value={aksi} onChange={e => setAksi(e.target.value)} aria-label="Filter aksi"><option value="">Semua aksi</option>{aksiList.map(a => <option key={a}>{a}</option>)}</select><span className="muted">{rows.length} catatan terbaru (disimpan 180 hari)</span></div>
       <div className="scroll"><table className="rc"><thead><tr><th>Waktu</th><th>Pelaku</th><th>Aksi</th><th>Tabel</th><th>Baris</th><th>Detail</th></tr></thead>
         <tbody>{rows.filter(r => !aksi || r.action === aksi).map(r => <tr key={r.id}><td>{dt(r.at)}</td><td>{r.actor_user_id || 'sistem'}</td><td>{r.action}</td><td>{r.tabel}</td><td style={{ maxWidth: 160, overflowWrap: 'anywhere' }}>{r.row_id}</td>
-          <td><details><summary>Lihat</summary><pre className="pre">{JSON.stringify(r.detail, null, 2).slice(0, 1500)}</pre></details></td></tr>)}</tbody></table></div></>
+          <td><details><summary>Lihat</summary><pre className="pre">{(JSON.stringify(r.detail ?? null, null, 2) ?? '').slice(0, 1500)}</pre></details></td></tr>)}</tbody></table></div></>
     : (rows.length === 0 ? <Empty icon="check" title="Belum ada error tercatat">Error aplikasi dari perangkat pengguna akan muncul di sini.</Empty> :
       <div className="scroll"><table className="rc"><thead><tr><th>Waktu</th><th>Pengguna</th><th>Halaman</th><th>Pesan</th></tr></thead>
         <tbody>{rows.map(r => <tr key={r.id}><td>{dt(r.at)}</td><td>{nama[r.user_id] || '-'}</td><td>{r.url}</td>

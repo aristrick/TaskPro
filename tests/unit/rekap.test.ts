@@ -49,3 +49,12 @@ test('rekap: outlet menyimpan rincian produk (qty & value) untuk accordion', () 
   assert.equal(r.outlets[0].id, 7)
   assert.deepEqual(r.outlets[0].prod, [{ name: 'B', qty: 3, value: 30 }, { name: 'A', qty: 2, value: 10 }])
 })
+
+test('rapikanRekap: hari tanpa outlets/prod (rekap_saya versi lama) dilengkapi, tidak ada yang undefined', async () => {
+  const { rapikanRekap } = await import('../../lib/rekap')
+  const r = rapikanRekap({ '2026-12-19': { value: 336800, oc: 9, visits: 11 }, '2026-12-18': { value: '100', oc: 1, visits: 1, prod: { A: { qty: 2, value: 100, focus: true, ec: 1 } }, outlets: [{ id: 1, name: 'T', value: 100 }, null] }, rusak: null })
+  assert.deepEqual(Object.keys(r).sort(), ['2026-12-18', '2026-12-19'])
+  assert.deepEqual(r['2026-12-19'].outlets, []); assert.deepEqual(r['2026-12-19'].prod, {})
+  assert.equal(r['2026-12-18'].value, 100); assert.deepEqual(r['2026-12-18'].outlets, [{ id: 1, name: 'T', value: 100, prod: [] }])
+  assert.deepEqual(rapikanRekap(null), {}); assert.deepEqual(rapikanRekap([1, 2]), {})
+})

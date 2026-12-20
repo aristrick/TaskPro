@@ -43,6 +43,24 @@ export function rekap(visits: any[]): Record<string, DayRekap> {
   return out
 }
 
+// Rekap dari database bisa kekurangan kolom (fungsi rekap_saya versi lama, atau data tersimpan lama). Dirapikan agar tampilan tidak pernah
+// membaca .map/.length dari undefined: tiap hari selalu punya prod (objek) dan outlets (larik, tiap outlet punya prod larik).
+export function rapikanRekap(data: unknown): Record<string, DayRekap> {
+  const out: Record<string, DayRekap> = {}
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return out
+  for (const [d, v] of Object.entries(data as Record<string, any>)) {
+    if (!v || typeof v !== 'object') continue
+    const prod: DayRekap['prod'] = {}
+    for (const [n, p] of Object.entries(v.prod && typeof v.prod === 'object' && !Array.isArray(v.prod) ? v.prod : {}) as [string, any][])
+      prod[n] = { qty: Number(p?.qty) || 0, value: Number(p?.value) || 0, focus: !!p?.focus, ec: Number(p?.ec) || 0 }
+    const outlets: OutletRekap[] = (Array.isArray(v.outlets) ? v.outlets : []).filter((o: any) => o && typeof o === 'object').map((o: any) => ({
+      id: o.id, name: o.name || '-', value: Number(o.value) || 0,
+      prod: (Array.isArray(o.prod) ? o.prod : []).filter((p: any) => p && typeof p === 'object').map((p: any) => ({ name: p.name || '-', qty: Number(p.qty) || 0, value: Number(p.value) || 0 })) }))
+    out[d] = { value: Number(v.value) || 0, oc: Number(v.oc) || 0, visits: Number(v.visits) || 0, prod, outlets }
+  }
+  return out
+}
+
 // Rupiah ringkas untuk grafik dan kartu: Rp 850 rb, Rp 1,2 jt, Rp 3,4 M
 export const rpk = (n: number) => {
   const a = Math.abs(n), f = (x: number) => x.toFixed(1).replace('.', ',')

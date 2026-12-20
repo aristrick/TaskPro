@@ -28,7 +28,7 @@ function Report() {
     supabase.from('profiles').select('id,user_id,nama,cabang_id,project_id').eq('role', 'frontliner').order('user_id').then(({ data }) => setFl(data || []))
     supabase.from('cabang').select('id,kode,nama').order('kode').then(({ data }) => setCabs(data || []))
     supabase.from('projects').select('id,name,cabang_id').order('name').then(({ data }) => setProjs(data || []))
-    supabase.auth.getUser().then(async ({ data }) => { const { data: p } = await supabase.from('profiles').select('role').eq('id', data.user!.id).single(); setRole(p?.role || '') })
+    supabase.auth.getUser().then(async ({ data }) => { const uid = data?.user?.id; if (!uid) return; const { data: p } = await supabase.from('profiles').select('role').eq('id', uid).maybeSingle(); setRole(p?.role || '') }).catch(() => { /* sesi tidak ada/kedaluwarsa: Shell yang mengarahkan ke login */ })
   }, [])
   const [rk, setRk] = useState<RekapPeriode | null>(null); const [rkMsg, setRkMsg] = useState('')   // rekap frontliner terpilih (tampil di bawah tombol download)
   const multi = ['mdm', 'rmdm'].includes(role)   // MDM/RMDM boleh memilih cabang; kosong = semua cabang dalam wewenangnya

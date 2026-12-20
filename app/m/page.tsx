@@ -7,7 +7,7 @@ import { supabase } from '../../lib/supabase'
 import { loadMe } from '../../lib/auth'
 import { logout, keluarLokal, useHeartbeat } from '../../lib/sesi'
 import { useDialog } from '../../components/Dialog'
-import { rekap, VSEL, startOfDay, fetchAll, day } from '../../lib/rekap'
+import { rekap, rapikanRekap, VSEL, startOfDay, fetchAll, day } from '../../lib/rekap'
 import { ringkasRayon } from '../../lib/jadwal'
 import { friendly } from '../../lib/friendly'
 import StokForm from '../../components/StokForm'
@@ -157,7 +157,7 @@ export default function Frontliner() {
   useEffect(() => {
     if ((tab !== 'rekap' && tab !== 'profile') || !me) return   // Profile ikut memuat rekap untuk kartu "Hari ini"
     supabase.rpc('rekap_saya', { p_from: startOfDay(tz, 35) }).then(async ({ data, error }) => {
-      if (!error && data) return setRk(data)
+      if (!error && data) return setRk(rapikanRekap(data))
       try { setRk(rekap(await fetchAll((a, b) => supabase.from('visits').select(VSEL).eq('frontliner_id', me.id).gte('checkin_at', startOfDay(tz, 35)).order('checkin_at').range(a, b)))) } catch { setRk({}) }
     })
   }, [tab, me, tz])    
