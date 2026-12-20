@@ -11,12 +11,13 @@ import { KOLOM_BIAYA, bersihkanAngka, cariSdm, hariEfektif, hariKerjaOtomatis, k
 export type Awal = FormProject
 export type Kirim = { p_name: string; p_sdm: string[]; p_produk: string[]; p_fokus: string[]; p_biaya: ReturnType<typeof susunBiaya> }
 
-// Popup satu project: nama, SDM, biaya project (periode, hari kerja, gaji, bensin, makan, sewa motor, insentif), produk, dan produk fokus.
+// Popup satu project: nama, frontliner, biaya project (periode, hari kerja, gaji, bensin, makan, sewa motor, insentif), produk, dan produk fokus.
 // Dipakai untuk membuat project baru maupun melihat/mengubah yang ada. Biaya hanya muncul di sini, dan popup hanya bisa dibuka MDS, RMDM, dan MDM.
-export default function ProjectDialog({ proj, kode, fls, cabangId, katalog, awal, omzet, lain, produkLain, onSimpan, onHapus, onTutup }: {
+export default function ProjectDialog({ proj, kode, fls, cabangId, katalog, awal, omzet, lain, produkLain, tabAwal = 'sdm', onSimpan, onHapus, onTutup }: {
   proj: Proj | null; kode: string; fls: Fl[]; cabangId: string; katalog: Prod[]; awal: Awal
   omzet: Record<string, number> | null                     // omzet per SDM pada periode tersimpan (null = belum/ tidak tersedia)
   lain: Proj[]; produkLain: Record<string, string[]>       // project lain di cabang yang sama, untuk menyalin daftar produk
+  tabAwal?: 'sdm' | 'biaya' | 'produk'
   onSimpan: (k: Kirim) => Promise<string | null>; onHapus?: () => void; onTutup: () => void }) {
   const dlg = useDialog()
   const baru = !proj
@@ -37,6 +38,7 @@ export default function ProjectDialog({ proj, kode, fls, cabangId, katalog, awal
   const [cari, setCari] = useState('')
   const [cariOrang, setCariOrang] = useState('')
   const [galat, setGalat] = useState('')
+  const [tab, setTab] = useState<'sdm' | 'biaya' | 'produk'>(tabAwal)
   const [sibuk, setSibuk] = useState(false)
   const kotak = useRef<HTMLDivElement>(null)
   const kunciAwal = useMemo(() => kunciForm(awal, mula.mgg), [])   // eslint-disable-line react-hooks/exhaustive-deps
@@ -103,7 +105,7 @@ export default function ProjectDialog({ proj, kode, fls, cabangId, katalog, awal
 
   async function simpan() {
     const e = periksaProject(form, baru, mgg)
-    if (e) { setGalat(e); return }
+    if (e) { setGalat(e); if (/produk/i.test(e)) setTab('produk'); else if (/periode|hari kerja/i.test(e)) setTab('biaya'); return }
     const keluar = proj ? awal.sdm.filter(a => !sdm.includes(a)) : []
     const lepas = proj ? awal.produk.filter(a => !produk.includes(a)) : []
     if (baru || keluar.length || lepas.length) {
@@ -111,10 +113,10 @@ export default function ProjectDialog({ proj, kode, fls, cabangId, katalog, awal
         title: baru ? 'Buat project ini?' : 'Simpan perubahan project?', okText: baru ? 'Buat project' : 'Simpan', tone: 'default', icon: 'check',
         message: <>
           <b>{nama.trim()}</b> · cabang {kode}<br />
-          {sdm.length > 0 ? `${sdm.length} SDM` : 'Belum ada SDM (bisa menyusul)'} · {hariEfektif(form, mgg)} hari kerja · {namaPeriode(periode)}<br />
+          {sdm.length > 0 ? `${sdm.length} frontliner` : 'Belum ada frontliner (bisa menyusul)'} · {hariEfektif(form, mgg)} hari kerja · {namaPeriode(periode)}<br />
           Total biaya {rupiah(ring.total)}<br />
           {produk.length} produk · {fokus.length} fokus
-          {keluar.length > 0 && <><br /><span className="err">{keluar.length} SDM dikeluarkan dari project.</span></>}
+          {keluar.length > 0 && <><br /><span className="err">{keluar.length} frontliner dikeluarkan dari project.</span></>}
           {lepas.length > 0 && <><br /><span className="err">{lepas.length} produk dilepas dari project (fokusnya ikut lepas).</span></>}
         </> })
       if (!ok) return
@@ -134,37 +136,46 @@ export default function ProjectDialog({ proj, kode, fls, cabangId, katalog, awal
     }
   }
 
+  const tabs: [typeof tab, string, string][] = [
+    ['sdm', 'Frontliner', String(sdm.length)],
+    ['biaya', 'Biaya', ring.total > 0 ? rupiah(ring.total) : ''],
+    ['produk', 'Produk', String(produk.length)],
+  ]
+
   return (
     <div className="overlay pm-overlay" onMouseDown={e => e.target === e.currentTarget && void tutup()} onKeyDown={tombol}>
       <div className="pmodal" role="dialog" aria-modal="true" aria-labelledby="pm-judul" ref={kotak}>
         <header className="pm-head">
-          <div><h3 id="pm-judul">{baru ? 'Buat project baru' : proj!.name}</h3><p className="muted">{baru ? 'Isi data project, lalu konfirmasi. SDM boleh menyusul.' : 'Detail project'} · cabang {kode}</p></div>
+          <div><h3 id="pm-judul">{baru ? 'Buat project baru' : proj!.name}</h3><p className="muted">{baru ? 'Project baru' : 'Detail project'} · cabang {kode}</p></div>
           <button type="button" className="ghost iconbtn" aria-label="Tutup" onClick={() => void tutup()}><Icon name="close" size={18} /></button>
         </header>
 
-        <div className="pm-body">
-          <section className="pm-sec" aria-label="Nama project">
-            <label className="fld" style={{ margin: 0 }}><span className="label">Nama project</span>
-              <input value={nama} onChange={e => { setNama(e.target.value); setGalat('') }} placeholder="mis. Taskforce Beverage Pulogadung Des 2026" maxLength={120} aria-invalid={galat.startsWith('Nama')} /></label>
-          </section>
+        <div className="pm-top">
+          <label className="fld" style={{ margin: 0 }}><span className="label">Nama project</span>
+            <input value={nama} onChange={e => { setNama(e.target.value); setGalat('') }} placeholder="mis. Taskforce Beverage Pulogadung Des 2026" maxLength={120} aria-invalid={galat.startsWith('Nama')} /></label>
+          <div className="pm-tabs" role="tablist" aria-label="Bagian project">
+            {tabs.map(([k, t, n]) => <button key={k} type="button" role="tab" id={`pm-tab-${k}`} aria-selected={tab === k} aria-controls={`pm-pnl-${k}`} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>
+              <span>{t}</span>{n && <small>{n}</small>}</button>)}
+          </div>
+        </div>
 
-          <section className="pm-sec" aria-label="SDM">
-            <h4 className="projsh"><Icon name="users" size={16} /> SDM <span className="cnt">{sdm.length}</span></h4>
+        <div className="pm-body">
+          {tab === 'sdm' && <section className="pm-sec pm-tabpanel" role="tabpanel" id="pm-pnl-sdm" aria-labelledby="pm-tab-sdm">
             <div className="pm-dua">
-              <div className="pm-kolom" role="group" aria-label="SDM tersedia">
+              <div className="pm-kolom" role="group" aria-label="Frontliner tersedia">
                 <div className="pm-kolom-h"><span>Tersedia di cabang {kode} <span className="cnt">{bebas.length}</span></span>
                   {tampilBebas.length > 1 && <button type="button" className="pm-link" onClick={tambahSemua}>{cariOrang.trim() ? `Tambah ${tampilBebas.length} hasil` : 'Tambah semua'}</button>}</div>
                 <div className="pm-panel">
                 <label className="pm-cari2"><Icon name="search" size={16} />
-                  <input type="search" aria-label="Cari SDM" placeholder="Cari nama atau ID SDM" value={cariOrang} onChange={e => setCariOrang(e.target.value)} autoComplete="off" /></label>
-                <ul className="pm-daftar" aria-label="Daftar SDM tersedia">
+                  <input type="search" aria-label="Cari frontliner" placeholder="Cari nama atau ID frontliner" value={cariOrang} onChange={e => setCariOrang(e.target.value)} autoComplete="off" /></label>
+                <ul className="pm-daftar" aria-label="Daftar frontliner tersedia">
                   {tampilBebas.map(f => <li key={f.id} className="pm-item">
                     <span className="lrow-ic" aria-hidden="true">{inisial(f.nama)}</span>
                     <span className="lrow-tx"><b>{f.nama}</b><small>{f.user_id}</small></span>
                     <button type="button" className="pm-add" aria-label={`Tambah ${f.nama}`} onClick={() => tambahSdm(f.id)}><Icon name="plus" size={14} /> Tambah</button>
                   </li>)}
                   {tampilBebas.length === 0 && <li className="pm-kosong"><Icon name="users" size={22} />
-                    {cariOrang.trim() ? <span>Tidak ada SDM yang cocok dengan “{cariOrang.trim()}”.</span> : bebas.length === 0 && fls.some(f => f.cabang_id === cabangId) ? <span>Semua SDM cabang ini sudah masuk project.</span> : <span>Belum ada SDM di cabang ini.</span>}</li>}
+                    {cariOrang.trim() ? <span>Tidak ada hasil untuk “{cariOrang.trim()}”.</span> : bebas.length === 0 && fls.some(f => f.cabang_id === cabangId) ? <span>Semua frontliner cabang ini sudah masuk project.</span> : <span>Belum ada frontliner di cabang ini.</span>}</li>}
                 </ul>
                 </div>
               </div>
@@ -181,41 +192,49 @@ export default function ProjectDialog({ proj, kode, fls, cabangId, katalog, awal
                       <button type="button" className="pm-out" aria-label={`Keluarkan ${f.nama} dari project`} onClick={() => setSdm(x => x.filter(y => y !== f.id))}>Keluarkan</button>
                     </li>
                   })}
-                  {anggota.length === 0 && <li className="pm-kosong"><Icon name="user" size={22} /><span>{baru ? 'Belum ada anggota. Boleh dikosongkan dan ditambahkan nanti.' : 'Belum ada anggota. Pilih SDM dari daftar.'}</span></li>}
+                  {anggota.length === 0 && <li className="pm-kosong"><Icon name="user" size={22} /><span>Belum ada anggota.</span></li>}
                 </ul>
                 </div>
               </div>
             </div>
-          </section>
+          </section>}
 
-          <section className="pm-sec" aria-label="Biaya project">
-            <h4 className="projsh"><Icon name="receipt" size={16} /> Biaya project</h4>
-            <div className="pm-periode">
-              <label className="fld"><span className="label">Periode</span>
-                <input type="month" value={periode} onChange={e => ubahPeriode(e.target.value)} aria-label="Periode biaya" /></label>
-              <label className="fld"><span className="label">Hari kerja</span>
-                <input inputMode="numeric" autoComplete="off" aria-label="Hari kerja" value={hariTampil} onChange={e => setHari(e.target.value.replace(/\D/g, '').slice(0, 2))} /></label>
-              <label className="fld"><span className="label">Kalender</span>
-                <select value={mgg} aria-label="Hari kerja per minggu" onChange={e => ubahMgg(Number(e.target.value) as HariPerMinggu)}>
-                  <option value={6}>Senin–Sabtu</option><option value={5}>Senin–Jumat</option></select></label>
+          {tab === 'biaya' && <section className="pm-sec pm-tabpanel" role="tabpanel" id="pm-pnl-biaya" aria-labelledby="pm-tab-biaya">
+            <div className="pm-blok">
+              <h4 className="pm-bt">Periode</h4>
+              <div className="pm-periode">
+                <label className="fld"><span className="label">Bulan</span>
+                  <input type="month" value={periode} onChange={e => ubahPeriode(e.target.value)} aria-label="Periode biaya" /></label>
+                <label className="fld"><span className="label">Hari kerja</span>
+                  <input inputMode="numeric" autoComplete="off" aria-label="Hari kerja" value={hariTampil} onChange={e => setHari(e.target.value.replace(/\D/g, '').slice(0, 2))} /></label>
+                <label className="fld"><span className="label">Kalender</span>
+                  <select value={mgg} aria-label="Hari kerja per minggu" onChange={e => ubahMgg(Number(e.target.value) as HariPerMinggu)}>
+                    <option value={6}>Senin–Sabtu</option><option value={5}>Senin–Jumat</option></select></label>
+              </div>
+              {hari.trim() !== '' && <p className="pm-hari">Hari kerja diisi manual. <button type="button" className="pm-link" onClick={() => setHari('')}>Pakai otomatis ({otomatis})</button></p>}
             </div>
-            <p className="pm-hari">{hari.trim() === '' ? <>Hari kerja otomatis dari kalender.</> : <>Hari kerja diisi manual. <button type="button" className="pm-link" onClick={() => setHari('')}>Pakai otomatis ({otomatis})</button></>}</p>
-            <div className="pm-bgrid">{KOLOM_BIAYA.map(([k, label, satuan]) => <label key={k} className="fld"><span className="label">{label} <span className="pm-unit">{satuan}</span></span>
-              <span className="pm-rp"><i aria-hidden="true">Rp</i><input inputMode="numeric" autoComplete="off" aria-label={label} value={tampilAngka(biaya[k])} placeholder="0" onChange={e => ubahBiaya(k, e.target.value)} /></span></label>)}</div>
-            <dl className="pm-rincian" aria-label="Rincian biaya project">
-              {ring.baris.map(b => <div key={b.kunci} className="pm-rr"><dt>{b.label}<small>{b.rumus}</small></dt><dd>{rupiah(b.jumlah)}</dd></div>)}
-              <div className="pm-rr total"><dt>Total biaya project</dt><dd>{rupiah(ring.total)}</dd></div>
-              {sdm.length > 0 && <div className="pm-rr"><dt>Biaya per SDM</dt><dd>{rupiah(ring.perSdm)}</dd></div>}
-              {ring.omzet != null && <div className="pm-rr"><dt>Omzet {namaPeriode(awal.periode)}</dt><dd>{rupiah(ring.omzet)}</dd></div>}
-              {ring.omzet != null && <div className="pm-rr"><dt>Cost ratio project</dt><dd><span className={`pm-ratio ${nilaiRatio(ring.ratio)}`}><b>{persen(ring.ratio)}</b></span></dd></div>}
-            </dl>
-          </section>
+            <div className="pm-blok">
+              <h4 className="pm-bt">Komponen biaya</h4>
+              <div className="pm-bgrid">{KOLOM_BIAYA.map(([k, label, satuan]) => <label key={k} className="fld"><span className="label">{label} <span className="pm-unit">{satuan}</span></span>
+                <span className="pm-rp"><i aria-hidden="true">Rp</i><input inputMode="numeric" autoComplete="off" aria-label={label} value={tampilAngka(biaya[k])} placeholder="0" onChange={e => ubahBiaya(k, e.target.value)} /></span></label>)}</div>
+            </div>
+            <div className="pm-blok">
+              <h4 className="pm-bt">Rincian</h4>
+              <dl className="pm-rincian" aria-label="Rincian biaya project">
+                {ring.baris.map(b => <div key={b.kunci} className="pm-rr"><dt>{b.label}<small>{b.rumus}</small></dt><dd>{rupiah(b.jumlah)}</dd></div>)}
+                <div className="pm-rr total"><dt>Total biaya project</dt><dd>{rupiah(ring.total)}</dd></div>
+                {sdm.length > 0 && <div className="pm-rr"><dt>Biaya per frontliner</dt><dd>{rupiah(ring.perSdm)}</dd></div>}
+                {ring.omzet != null && <div className="pm-rr"><dt>Omzet {namaPeriode(awal.periode)}</dt><dd>{rupiah(ring.omzet)}</dd></div>}
+                {ring.omzet != null && <div className="pm-rr"><dt>Cost ratio project</dt><dd><span className={`pm-ratio ${nilaiRatio(ring.ratio)}`}><b>{persen(ring.ratio)}</b></span></dd></div>}
+              </dl>
+            </div>
+          </section>}
 
-          <section className="pm-sec" aria-label="Produk project">
-            <div className="projsech"><h4 className="projsh"><Icon name="box" size={16} /> Produk project <span className="cnt">{produk.length}</span><span className="cnt" title="Produk fokus">{fokus.length} fokus</span></h4>
+          {tab === 'produk' && <section className="pm-sec pm-tabpanel" role="tabpanel" id="pm-pnl-produk" aria-labelledby="pm-tab-produk">
+            <div className="projsech"><span className="pm-sumprod"><b>{produk.length}</b> produk · <b>{fokus.length}</b> fokus</span>
               {lain.length > 0 && <select className="addsel quiet" value="" aria-label="Salin produk dari project lain" onChange={e => e.target.value && salinDari(e.target.value)}>
                 <option value="">Salin produk dari project lain…</option>{lain.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select>}</div>
-            {katalog.length === 0 && <p className="pm-kosong flat">Katalog produk masih kosong. Minta MDM atau RMDM menambahkan produk di menu Produk.</p>}
+            {katalog.length === 0 && <p className="pm-kosong flat">Katalog produk masih kosong.</p>}
             <div className="pm-dua">
               <div className="pm-kolom" role="group" aria-label="Katalog produk">
                 <div className="pm-kolom-h"><span>Katalog produk <span className="cnt">{tersedia.length}</span></span>
@@ -238,12 +257,12 @@ export default function ProjectDialog({ proj, kode, fls, cabangId, katalog, awal
                     </li>
                   })}
                   {tersedia.length === 0 && <li className="pm-kosong"><Icon name="box" size={22} />
-                    {cari.trim() ? <span>Tidak ada produk yang cocok dengan “{cari.trim()}”.</span> : katalog.length > 0 ? <span>Semua produk katalog sudah masuk project.</span> : <span>Katalog kosong.</span>}</li>}
+                    {cari.trim() ? <span>Tidak ada hasil untuk “{cari.trim()}”.</span> : katalog.length > 0 ? <span>Semua produk katalog sudah masuk project.</span> : <span>Katalog kosong.</span>}</li>}
                 </ul>
                 </div>
               </div>
               <div className="pm-kolom" role="group" aria-label="Produk yang dibawa">
-                <div className="pm-kolom-h"><span>Dibawa frontliner <span className="cnt">{terpilih.length}</span></span><span className="pm-hint">Urutan = urutan di HP</span></div>
+                <div className="pm-kolom-h"><span>Dibawa frontliner <span className="cnt">{terpilih.length}</span></span></div>
                 <div className="pm-panel">
                 <ul className="pm-daftar pm-anggota" aria-label="Daftar produk project">
                   {terpilih.map((x, i) => <li key={x.id} className={`pm-item pm-pitem ${fokus.includes(x.id) ? 'fokus' : ''}`}>
@@ -256,12 +275,12 @@ export default function ProjectDialog({ proj, kode, fls, cabangId, katalog, awal
                     </span>
                     <label className="pm-fokus"><Switch label={`Fokus ${x.product}`} checked={fokus.includes(x.id)} onChange={v => togFokus(x.id, v)} /><span>Produk fokus</span></label>
                   </li>)}
-                  {terpilih.length === 0 && <li className="pm-kosong"><Icon name="box" size={22} /><span>Belum ada produk. Pilih dari katalog.</span></li>}
+                  {terpilih.length === 0 && <li className="pm-kosong"><Icon name="box" size={22} /><span>Belum ada produk.</span></li>}
                 </ul>
                 </div>
               </div>
             </div>
-          </section>
+          </section>}
         </div>
 
         <footer className="pm-foot">

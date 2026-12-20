@@ -1,20 +1,23 @@
 'use client'
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Icon from '../Icon'
-import { RAYON, kodeRayon, labelHari, letakRayon, type Baris } from '../../lib/jadwal'
+import { RAYON, kodeRayon, labelHari, letakRayon, namaHari, outletHari, type Baris, type OutletJadwal } from '../../lib/jadwal'
 
-// Pilih rayon untuk satu hari: 24 tombol R01–R24 beserta jumlah outlet. Rayon yang sudah ada di hari ini dinonaktifkan;
-// rayon yang sudah dipakai di hari lain tetap boleh dipilih, tetapi diberi petunjuk.
-// Memakai gaya dialog aplikasi (overlay/dialog) agar tampil dan bekerja sama: Esc menutup, fokus tidak keluar dari kotak.
-export default function RayonPicker({ minggu, hari, rows, jumlah, onPilih, onTutup }: {
-  minggu: number; hari: number; rows: Baris[]; jumlah: Map<number, number>; onPilih: (rayon: number) => void; onTutup: () => void }) {
+// Atur rayon satu hari: 24 kartu R01–R24, ketuk untuk memilih atau membatalkan (boleh lebih dari satu), lalu Simpan.
+// Rayon yang juga dipakai di hari lain diberi titik dan keterangan di tooltip. Esc menutup, fokus tidak keluar dari kotak.
+export default function RayonPicker({ minggu, hari, rows, per, onSimpan, onTutup }: {
+  minggu: number; hari: number; rows: Baris[]; per: Map<number, OutletJadwal[]>; onSimpan: (rayon: number[]) => void; onTutup: () => void }) {
   const box = useRef<HTMLDivElement>(null)
-  const kembali = useRef<Element | null>(null)
-  const dihari = new Set(rows.filter(x => x.minggu === minggu && x.hari === hari).map(x => x.rayon))
+  const awal = useMemo(() => rows.filter(x => x.minggu === minggu && x.hari === hari).map(x => x.rayon).sort((a, b) => a - b), [rows, minggu, hari])
+  const [pilih, setPilih] = useState<number[]>(awal)
+  const berubah = pilih.length !== awal.length || pilih.some(r => !awal.includes(r))
+  const total = useMemo(() => outletHari(pilih, per).total, [pilih, per])
+  const ganti = (r: number) => setPilih(p => (p.includes(r) ? p.filter(x => x !== r) : [...p, r].sort((a, b) => a - b)))
+
   useEffect(() => {
-    kembali.current = document.activeElement
-    box.current?.querySelector<HTMLElement>('button.rp:not(:disabled)')?.focus()
-    return () => { (kembali.current as HTMLElement | null)?.focus?.() }
+    const kembali = document.activeElement as HTMLElement | null
+    box.current?.querySelector<HTMLElement>('button.rp')?.focus()
+    return () => { kembali?.focus?.() }
   }, [])
   function tombol(e: React.KeyboardEvent) {
     if (e.key === 'Escape') { e.stopPropagation(); onTutup() }
@@ -29,20 +32,29 @@ export default function RayonPicker({ minggu, hari, rows, jumlah, onPilih, onTut
   return (
     <div className="overlay" onMouseDown={e => e.target === e.currentTarget && onTutup()} onKeyDown={tombol}>
       <div className="dialog left rpbox" role="dialog" aria-modal="true" aria-labelledby="rp-judul" ref={box}>
-        <h3 id="rp-judul">Pilih rayon</h3>
-        <p className="rpsub">{labelHari(minggu, hari)}. Rayon yang dipilih menjadi jadwal kunjungan frontliner pada hari ini.</p>
+        <header className="rp-head">
+          <div><h3 id="rp-judul">Atur rayon · {namaHari(hari)}</h3><p className="muted">Minggu ke {minggu}</p></div>
+          <button type="button" className="ghost iconbtn" aria-label="Tutup" onClick={onTutup}><Icon name="close" size={18} /></button>
+        </header>
+        <div className="rp-sum" aria-live="polite">
+          {pilih.length === 0 ? <span className="muted">Belum ada rayon dipilih</span>
+            : <><b>{pilih.length}</b> rayon dipilih · <b>{total}</b> outlet</>}
+          {pilih.length > 0 && <button type="button" className="pm-link" onClick={() => setPilih([])}>Kosongkan</button>}
+        </div>
         <div className="rpgrid" role="group" aria-label="Daftar rayon">
           {RAYON.map(r => {
-            const ada = dihari.has(r), lain = letakRayon(rows, r).filter(x => !(x.minggu === minggu && x.hari === hari))
-            const n = jumlah.get(r) || 0
-            const ket = ada ? 'sudah dijadwalkan di hari ini' : lain.length ? `sudah dipakai di ${lain.map(x => labelHari(x.minggu, x.hari)).join(', ')}` : ''
-            return <button type="button" key={r} className={`rp ${lain.length ? 'dipakai' : ''}`} disabled={ada} title={ket || undefined}
-              aria-label={`${kodeRayon(r)}, ${n} outlet${ket ? `, ${ket}` : ''}`} onClick={() => onPilih(r)}>
-              <b>{ada ? <Icon name="check" size={14} /> : null}{kodeRayon(r)}</b><small>{n} outlet</small></button>
+            const on = pilih.includes(r), lain = letakRayon(rows, r).filter(x => !(x.minggu === minggu && x.hari === hari))
+            const n = per.get(r)?.length || 0
+            const ket = lain.length ? `Juga dijadwalkan di ${lain.map(x => labelHari(x.minggu, x.hari)).join(', ')}` : ''
+            return <button type="button" key={r} className={`rp ${on ? 'on' : ''} ${lain.length ? 'dipakai' : ''}`} aria-pressed={on} title={ket || undefined}
+              aria-label={`${kodeRayon(r)}, ${n} outlet${ket ? `, ${ket}` : ''}`} onClick={() => ganti(r)}>
+              <b>{kodeRayon(r)}</b><small>{n} outlet</small>{on && <span className="rp-ck" aria-hidden="true"><Icon name="check" size={12} /></span>}</button>
           })}
         </div>
-        <p className="rpnote"><i className="rpdot" aria-hidden="true" /> Titik oranye = rayon ini sudah dijadwalkan di hari lain. Tetap boleh dipilih lagi.</p>
-        <div className="dbtns"><button className="ghost" onClick={onTutup}>Tutup</button></div>
+        <div className="dbtns">
+          <button type="button" className="ghost" onClick={onTutup}>Batal</button>
+          <button type="button" disabled={!berubah} onClick={() => onSimpan(pilih)}>Simpan</button>
+        </div>
       </div>
     </div>)
 }

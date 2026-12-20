@@ -43,7 +43,7 @@ test('biaya dihitung per project: gaji dan sewa motor x SDM, bensin dan makan x 
   const h = hitungBiaya(b, 5, 26)
   assert.deepEqual(h.baris.map(x => [x.kunci, x.jumlah]), [['gaji', 15000000], ['uang_bensin', 2600000], ['uang_makan', 3250000], ['sewa_motor', 2500000], ['insentif', 1000000]])
   assert.equal(h.total, 24350000); assert.equal(h.perSdm, 4870000)
-  assert.match(h.baris[1].rumus, /5 SDM × 26 hari × Rp 20\.000/); assert.equal(h.baris[4].rumus, 'total project')
+  assert.match(h.baris[1].rumus, /5 frontliner × 26 hari × Rp 20\.000/); assert.equal(h.baris[4].rumus, 'total project')
   const nol = hitungBiaya(biayaKosong(), 0, 26); assert.equal(nol.total, 0); assert.equal(nol.perSdm, 0)             // tanpa SDM tidak membagi dengan nol
   assert.equal(hitungBiaya(b, 0, 26).total, 1000000); assert.equal(hitungBiaya(b, 0, 26).perSdm, 0)                  // hanya insentif yang tersisa
 })
@@ -107,61 +107,80 @@ test('penanda perubahan form tidak terpengaruh urutan, tetapi peka pada biaya, p
 
 test('baris project: hanya nama dan ringkasan, seluruh baris bisa diklik, total biaya tampil', () => {
   const html = renderToStaticMarkup(h(ProjectRow, { p: { id: 'p1', name: 'TASKFORCE SUNTER' }, sdm: 3, produk: 5, fokus: 2, totalBiaya: 12500000, onBuka: noop }))
-  assert.match(html, /TASKFORCE SUNTER/); assert.match(html, /3 SDM · 5 produk · 2 fokus/); assert.match(html, /Rp 12\.500\.000/)
+  assert.match(html, /TASKFORCE SUNTER/); assert.match(html, /3 frontliner · 5 produk · 2 fokus/); assert.match(html, /Rp 12\.500\.000/)
   assert.match(html, /<button type="button" class="projrow"/); assert.match(html, /aria-label="Buka detail project TASKFORCE SUNTER"/)
 })
 
 const popup = (o: Record<string, unknown> = {}) => renderToStaticMarkup(h(DialogProvider, null, h(ProjectDialog, {
   proj: null, kode: '0300', fls, cabangId: 'c1', katalog, awal: form({ nama: '', sdm: [], produk: [], fokus: [] }), omzet: null, lain: [], produkLain: {}, onSimpan: async () => null, onTutup: noop, ...o } as never)))
 
-test('popup project baru: nama, dua daftar SDM (tersedia dan anggota) dengan pencarian, biaya per project, produk; tanpa catatan panjang', () => {
+test('popup project baru: nama, tiga tab, daftar frontliner (tersedia dan anggota) dengan pencarian; tanpa catatan panjang', () => {
   const html = popup()
-  assert.match(html, /Buat project baru/); assert.match(html, /Nama project/); assert.match(html, /aria-label="Cari SDM"/); assert.match(html, /aria-label="Cari produk"/)
-  assert.match(html, /aria-label="Tambah Sari"/); assert.match(html, /aria-label="Tambah Dewi"/)
-  assert.doesNotMatch(html, /Marianah/); assert.doesNotMatch(html, /Budi/); assert.doesNotMatch(html, /Lain Cabang/)                      // SDM project lain dan cabang lain tidak muncul sama sekali
+  assert.match(html, /Buat project baru/); assert.match(html, /Nama project/)
+  for (const k of ['sdm', 'biaya', 'produk']) assert.match(html, new RegExp(`role=\"tab\" id=\"pm-tab-${k}\"`))
+  assert.match(html, /id=\"pm-tab-sdm\" aria-selected=\"true\"/); assert.match(html, /id=\"pm-tab-biaya\" aria-selected=\"false\"/)
+  assert.match(html, /aria-label=\"Cari frontliner\"/); assert.match(html, /aria-label=\"Tambah Sari\"/); assert.match(html, /aria-label=\"Tambah Dewi\"/)
+  assert.doesNotMatch(html, /Marianah/); assert.doesNotMatch(html, /Budi/); assert.doesNotMatch(html, /Lain Cabang/)                      // frontliner project lain dan cabang lain tidak muncul sama sekali
   assert.match(html, /Tersedia di cabang 0300/); assert.match(html, /Anggota project/); assert.match(html, /Belum ada anggota/); assert.match(html, /Tambah semua/)
-  assert.doesNotMatch(html, /Belum ada SDM di project ini/); assert.doesNotMatch(html, /projempty/); assert.doesNotMatch(html, /combobox/)
-  for (const t of ['hanya terlihat oleh MDS', 'Hanya SDM cabang', 'katalog yang dibuat MDM', 'Pindah project: keluarkan', 'Frontliner tidak bisa melihatnya']) assert.doesNotMatch(html, new RegExp(t))
-  for (const k of ['Gaji', 'Uang bensin', 'Uang makan', 'Sewa motor', 'Insentif']) assert.match(html, new RegExp(`aria-label="${k}"`))
-  assert.match(html, /aria-label="Periode biaya"/); assert.match(html, /aria-label="Hari kerja"/); assert.match(html, /aria-label="Hari kerja per minggu"/)
-  assert.match(html, /per SDM \/ bulan/); assert.match(html, /per SDM \/ hari/); assert.match(html, /total project/)
-  assert.match(html, /BONTEH MATCHA/); assert.match(html, /SAYANG LIQUID/); assert.doesNotMatch(html, />LAMA</)          // produk nonaktif tidak ditawarkan untuk project baru
-  assert.match(html, /aria-label="Tambah produk BONTEH MATCHA"/); assert.doesNotMatch(html, /aria-label="Fokus BONTEH MATCHA"/); assert.match(html, /Belum ada produk\. Pilih dari katalog\./)   // belum dipilih: ada di katalog, belum di daftar dibawa
+  assert.doesNotMatch(html, /SDM/); assert.doesNotMatch(html, /projempty/); assert.doesNotMatch(html, /combobox/)
+  for (const t of ['hanya terlihat oleh MDS', 'Hanya SDM cabang', 'katalog yang dibuat MDM', 'Pindah project: keluarkan', 'Frontliner tidak bisa melihatnya', 'Isi data project, lalu konfirmasi', 'Urutan = urutan di HP']) assert.doesNotMatch(html, new RegExp(t))
+  assert.doesNotMatch(html, /aria-label=\"Gaji\"/); assert.doesNotMatch(html, /aria-label=\"Cari produk\"/)                               // hanya satu bagian tampil sekaligus
   assert.match(html, /Buat project<\/button>/); assert.match(html, /Batal/); assert.doesNotMatch(html, /Hapus project/)
-  assert.doesNotMatch(html, /aria-label="Gaji Marianah"/)                                                    // tidak ada lagi isian biaya per SDM
+})
+
+test('popup project baru, tab Biaya: periode, komponen biaya per frontliner, rincian', () => {
+  const html = popup({ tabAwal: 'biaya' })
+  for (const k of ['Gaji', 'Uang bensin', 'Uang makan', 'Sewa motor', 'Insentif']) assert.match(html, new RegExp(`aria-label=\"${k}\"`))
+  assert.match(html, /aria-label=\"Periode biaya\"/); assert.match(html, /aria-label=\"Hari kerja\"/); assert.match(html, /aria-label=\"Hari kerja per minggu\"/)
+  assert.match(html, /per frontliner \/ bulan/); assert.match(html, /per frontliner \/ hari/); assert.match(html, /total project/); assert.doesNotMatch(html, /SDM/)
+  assert.doesNotMatch(html, /Cari frontliner/); assert.doesNotMatch(html, /aria-label=\"Gaji Marianah\"/)                                 // tidak ada isian biaya per frontliner
+})
+
+test('popup project baru, tab Produk: katalog aktif, daftar dibawa masih kosong', () => {
+  const html = popup({ tabAwal: 'produk' })
+  assert.match(html, /aria-label=\"Cari produk\"/); assert.match(html, /BONTEH MATCHA/); assert.match(html, /SAYANG LIQUID/); assert.doesNotMatch(html, />LAMA</)   // produk nonaktif tidak ditawarkan untuk project baru
+  assert.match(html, /aria-label=\"Tambah produk BONTEH MATCHA\"/); assert.doesNotMatch(html, /aria-label=\"Fokus BONTEH MATCHA\"/); assert.match(html, /Belum ada produk\./)
 })
 
 test('popup project: produk dibawa tampil berurutan sesuai daftar (bukan abjad) dan tidak ada lagi di katalog', () => {
-  const html = popup({ proj: { id: 'p1', name: 'P' }, awal: form({ nama: 'P', sdm: [], produk: ['b', 'a'], fokus: [] }) })
+  const html = popup({ tabAwal: 'produk', proj: { id: 'p1', name: 'P' }, awal: form({ nama: 'P', sdm: [], produk: ['b', 'a'], fokus: [] }) })
   const daftar = html.slice(html.indexOf('aria-label="Daftar produk project"'))
   assert.ok(daftar.indexOf('SAYANG LIQUID') < daftar.indexOf('BONTEH MATCHA'))                              // urutan didaftarkan: b lebih dulu dari a
-  assert.match(daftar, /aria-label="Naikkan BONTEH MATCHA"/); assert.match(daftar, /aria-label="Lepas SAYANG LIQUID dari project"/)
-  assert.doesNotMatch(html, /aria-label="Tambah produk BONTEH MATCHA"/); assert.match(html, /Semua produk katalog sudah masuk project/)   // daftar katalog tidak memanjang
+  assert.match(daftar, /aria-label=\"Naikkan BONTEH MATCHA\"/); assert.match(daftar, /aria-label=\"Lepas SAYANG LIQUID dari project\"/)
+  assert.doesNotMatch(html, /aria-label=\"Tambah produk BONTEH MATCHA\"/); assert.match(html, /Semua produk katalog sudah masuk project/)   // daftar katalog tidak memanjang
 })
 
-test('popup project yang ada: anggota dengan cost ratio, rincian biaya per project (x SDM, x hari kerja), total, tombol hapus', () => {
+test('popup project yang ada: anggota dengan cost ratio, rincian biaya per project (x frontliner, x hari kerja), total, tombol hapus', () => {
   const b = { ...biayaKosong(), gaji: '3000000', uang_bensin: '20000', uang_makan: '30000', sewa_motor: '200000', insentif: '0' }
-  const html = popup({ proj: { id: 'p1', name: 'TASKFORCE SUNTER' }, awal: form({ nama: 'TASKFORCE SUNTER', sdm: ['f1'], produk: ['a'], fokus: ['a'], hari: '26', biaya: b }), omzet: { f1: 20000000 }, onHapus: noop })
-  assert.match(html, />TASKFORCE SUNTER</); assert.match(html, /Marianah/); assert.match(html, /aria-label="Keluarkan Marianah dari project"/)
-  assert.match(html, /value="3\.000\.000"/); assert.match(html, /value="26"/)
-  assert.match(html, /1 SDM × 26 hari × Rp 20\.000/); assert.match(html, /Total biaya project/); assert.match(html, /Rp 4\.500\.000/)               // 3.000.000 + 200.000 + 26x(20.000+30.000)
-  assert.match(html, /Biaya per SDM/); assert.match(html, /Omzet Desember 2026/); assert.match(html, /Rp 20\.000\.000/)
-  assert.match(html, /Cost ratio <b>22,5%/); assert.match(html, /Cost ratio project/); assert.match(html, /pm-ratio pantau/)                        // 4.500.000 / 20.000.000 = 22,5%
-  assert.match(html, /Hapus project/); assert.match(html, />Simpan<\/button>/); assert.match(html, /aria-label="Fokus BONTEH MATCHA"[^>]*checked/)
-  assert.match(html, /Hari kerja diisi manual/)                                                              // 26 beda dari hitungan Senin-Sabtu Des 2026 (27)
-  const oto = popup({ proj: { id: 'p1', name: 'P' }, awal: form({ nama: 'P', sdm: ['f1'], hari: '27' }) })
-  assert.match(oto, /Hari kerja otomatis dari kalender/); assert.match(oto, /value="27"/); assert.doesNotMatch(oto, /Hari kerja diisi manual/)
+  const ada = { proj: { id: 'p1', name: 'TASKFORCE SUNTER' }, awal: form({ nama: 'TASKFORCE SUNTER', sdm: ['f1'], produk: ['a'], fokus: ['a'], hari: '26', biaya: b }), omzet: { f1: 20000000 }, onHapus: noop }
+  const anggota = popup(ada)
+  assert.match(anggota, />TASKFORCE SUNTER</); assert.match(anggota, /Marianah/); assert.match(anggota, /aria-label=\"Keluarkan Marianah dari project\"/)
+  assert.match(anggota, /Cost ratio <b>22,5%/); assert.match(anggota, /pm-ratio pantau/)                                                // 4.500.000 / 20.000.000 = 22,5%
+  assert.match(anggota, /Hapus project/); assert.match(anggota, />Simpan<\/button>/)                                                    // tombol footer ada di semua tab
+  const biaya = popup({ ...ada, tabAwal: 'biaya' })
+  assert.match(biaya, /value=\"3\.000\.000\"/); assert.match(biaya, /value=\"26\"/)
+  assert.match(biaya, /1 frontliner × 26 hari × Rp 20\.000/); assert.match(biaya, /Total biaya project/); assert.match(biaya, /Rp 4\.500\.000/)   // 3.000.000 + 200.000 + 26x(20.000+30.000)
+  assert.match(biaya, /Biaya per frontliner/); assert.match(biaya, /Omzet Desember 2026/); assert.match(biaya, /Rp 20\.000\.000/); assert.match(biaya, /Cost ratio project/)
+  assert.match(biaya, /Hari kerja diisi manual/)                                                              // 26 beda dari hitungan Senin-Sabtu Des 2026 (27)
+  const oto = popup({ tabAwal: 'biaya', proj: { id: 'p1', name: 'P' }, awal: form({ nama: 'P', sdm: ['f1'], hari: '27' }) })
+  assert.match(oto, /value=\"27\"/); assert.doesNotMatch(oto, /Hari kerja diisi manual/)
+  const fokus = popup({ ...ada, tabAwal: 'produk' })
+  assert.match(fokus, /aria-label=\"Fokus BONTEH MATCHA\"[^>]*checked/)
 })
 
 test('popup: hari kerja yang beda dari kalender ditandai manual dan bisa dikembalikan; biaya kosong tidak menampilkan rasio palsu', () => {
-  const html = popup({ proj: { id: 'p1', name: 'P' }, awal: form({ nama: 'P', sdm: ['f1'], hari: '24' }), omzet: { f1: 5000 } })
-  assert.match(html, /Hari kerja diisi manual/); assert.match(html, /Pakai otomatis \(27\)/); assert.match(html, /value="24"/)
-  assert.doesNotMatch(html, /pm-ratio sehat/); assert.match(html, /Cost ratio <b>-<\/b>/)                       // omzet ada tetapi biaya belum diisi
+  const awal = { proj: { id: 'p1', name: 'P' }, awal: form({ nama: 'P', sdm: ['f1'], hari: '24' }), omzet: { f1: 5000 } }
+  const html = popup({ ...awal, tabAwal: 'biaya' })
+  assert.match(html, /Hari kerja diisi manual/); assert.match(html, /Pakai otomatis \(27\)/); assert.match(html, /value=\"24\"/)
+  const anggota = popup(awal)
+  assert.doesNotMatch(anggota, /pm-ratio sehat/); assert.match(anggota, /Cost ratio <b>-<\/b>/)                       // omzet ada tetapi biaya belum diisi
 })
 
 test('popup: tanpa omzet tidak menampilkan rasio; produk nonaktif yang masih di project tetap terlihat agar bisa dilepas', () => {
-  const html = popup({ proj: { id: 'p1', name: 'P' }, awal: form({ nama: 'P', sdm: ['f1'], produk: ['c'], fokus: [] }), omzet: null })
-  assert.doesNotMatch(html, /Cost ratio <b>/); assert.doesNotMatch(html, /Cost ratio belum bisa dihitung/); assert.match(html, />LAMA</); assert.match(html, /nonaktif/)
+  const awal = { proj: { id: 'p1', name: 'P' }, awal: form({ nama: 'P', sdm: ['f1'], produk: ['c'], fokus: [] }), omzet: null }
+  assert.doesNotMatch(popup(awal), /Cost ratio <b>/); assert.doesNotMatch(popup(awal), /Cost ratio belum bisa dihitung/)
+  const html = popup({ ...awal, tabAwal: 'produk' })
+  assert.match(html, />LAMA</); assert.match(html, /nonaktif/)
 })
 
 test('produk project: yang nonaktif tidak ikut, urut nama, hasil gabungan bisa objek atau larik', () => {
@@ -187,7 +206,7 @@ test('layar penjualan dan stok frontliner: satu daftar sesuai urutan project, fo
 test('popup project: katalog dikelompokkan per kategori (abjad, tanpa kategori paling bawah), tiap kelompok punya tombol tambah semua', () => {
   const kat = [{ id: 'a', product: 'BONTEH MATCHA', brand: 'BONTEH', category_product: 'BONTEH FESTIVE', active: true }, { id: 'b', product: 'BIO+ 90ML', brand: 'BIO', category_product: 'BD NON FOOD', active: true },
     { id: 'c', product: 'BIO+ 210ML', brand: 'BIO', category_product: 'BD NON FOOD', active: true }, { id: 'd', product: 'LAIN', brand: 'X', active: true }]
-  const html = popup({ katalog: kat })
+  const html = popup({ katalog: kat, tabAwal: 'produk' })
   const pos = (t: string) => html.indexOf(t)
   assert.ok(pos('BD NON FOOD') > 0 && pos('BD NON FOOD') < pos('BONTEH FESTIVE') && pos('BONTEH FESTIVE') < pos('Tanpa kategori'))
   assert.match(html, /aria-label=\"Tambah semua produk BD NON FOOD\">Tambah 2</); assert.doesNotMatch(html, /Tambah semua produk BONTEH FESTIVE/)   // kelompok satu produk tidak perlu tombol
@@ -195,6 +214,6 @@ test('popup project: katalog dikelompokkan per kategori (abjad, tanpa kategori p
 })
 
 test('popup project: tombol urutan memakai panah naik/turun (bukan ikon grafik tren)', () => {
-  const html = popup({ awal: form({ produk: ['a', 'b'], fokus: [] }), proj: { id: 'p1', name: 'X' } })
+  const html = popup({ tabAwal: 'produk', awal: form({ produk: ['a', 'b'], fokus: [] }), proj: { id: 'p1', name: 'X' } })
   assert.match(html, /M12 19V6M6 11\.500l6-6 6 6/); assert.match(html, /M12 5v13M6 12\.500l6 6 6-6/); assert.doesNotMatch(html, /m4 16 6-6 4 4 6-7/)
 })

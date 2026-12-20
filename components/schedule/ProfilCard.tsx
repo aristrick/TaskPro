@@ -21,9 +21,8 @@ export default function ProfilCard({ nama, userId, project, checkin, terkunci, b
         <div className={`sc-lockbox ${terkunci ? 'on' : ''}`}>
           <span className="sc-lockic" aria-hidden="true"><Icon name="lock" size={18} /></span>
           <div className="sc-locktx"><b>Kunci jadwal</b>
-            <small>{terkunci ? 'Terkunci: frontliner mengikuti jadwal' : 'Terbuka: frontliner bebas memilih rayon'}</small></div>
+            <small>{terkunci ? 'Frontliner mengikuti jadwal' : 'Frontliner bebas memilih rayon'}</small></div>
           {bisaKunci ? <Switch checked={terkunci} onChange={onKunci} label="Kunci jadwal" /> : <span className={terkunci ? 'on-badge' : 'off-badge'}>{terkunci ? 'Aktif' : 'Nonaktif'}</span>}
-          {!bisaKunci && <small className="sc-locknote"><Icon name="lock" size={13} /> Hanya MDM dan RMDM yang dapat mengunci jadwal</small>}
         </div>
       </div>
       <div className="sc-cycle">
@@ -33,7 +32,7 @@ export default function ProfilCard({ nama, userId, project, checkin, terkunci, b
           {awalSiklus ? <span>Minggu ke 1 mulai Senin {tanggalPanjang(awalSiklus)}</span> : <span className="sc-warn">Awal siklus belum diatur</span>}</span>
         <span className="sc-cycle-act">
           {bisaAtur && <button type="button" className="ghost small" onClick={onAtur}>Atur awal siklus</button>}
-          {bisaUbah && <button type="button" className="ghost small" onClick={onIsi} title="Mengisi hari yang masih kosong: Minggu 1 Senin = R01 sampai Minggu 4 Sabtu = R24"><Icon name="list" size={16} /> Isi urut R01–R24</button>}
+          {bisaUbah && <button type="button" className="ghost small" onClick={onIsi}><Icon name="list" size={16} /> Isi urut R01–R24</button>}
         </span>
       </div>
     </section>)

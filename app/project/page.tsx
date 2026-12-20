@@ -1,7 +1,6 @@
 'use client'
 import { useEffect, useMemo, useState } from 'react'
 import { SkelRows } from '../../components/Loaders'
-import TipBantuan from '../../components/ui/TipBantuan'
 import Shell from '../../components/Shell'
 import Icon from '../../components/Icon'
 import { supabase } from '../../lib/supabase'
@@ -18,7 +17,7 @@ type ProjC = Proj & { cabang_id: string }
 type Biaya = BiayaDb & { project_id: string }
 type Buka = { proj: Proj | null; omzet: Record<string, number> | null }
 
-// Project = nama yang tampil di kolom "Project" pada Excel Kunjungan dan Selling. Satu SDM (frontliner) hanya di satu project.
+// Project = nama yang tampil di kolom "Project" pada Excel Kunjungan dan Selling. Satu frontliner hanya di satu project.
 // Daftar hanya menampilkan nama project; seluruh keterangan (SDM, biaya, produk, fokus) ada di popup saat project diklik.
 function Project() {
   const dlg = useDialog()
@@ -86,7 +85,7 @@ function Project() {
     return null
   }
   async function hapus(p: Proj) {
-    if (!(await dlg.confirm({ title: 'Hapus project?', tone: 'danger', okText: 'Hapus', message: <><b>{p.name}</b> akan dihapus, semua SDM dilepas, dan biaya SDM di project ini ikut terhapus.</> }))) return
+    if (!(await dlg.confirm({ title: 'Hapus project?', tone: 'danger', okText: 'Hapus', message: <><b>{p.name}</b> akan dihapus, semua frontliner dilepas dan biaya project ikut terhapus.</> }))) return
     const { error } = await supabase.from('projects').delete().eq('id', p.id)
     if (error) return void dlg.alert({ title: 'Project tidak bisa dihapus', tone: 'danger', icon: 'close',
       message: error.code === '23503' ? 'Project ini sudah tercatat pada data kunjungan. Ganti namanya saja (buka project, ubah nama) agar riwayat tetap utuh.' : error.message })
@@ -94,34 +93,25 @@ function Project() {
   }
 
   return (<>
-    <PageHead title="Project" desc="Buat project, tentukan SDM, biaya, dan produknya. Klik nama project untuk melihat semua keterangannya.">
+    <PageHead title="Project">
       {cabang.length > 1 && <label className="fld-inline cabpick"><span className="label">Cabang</span>
         <select value={cid} onChange={e => setCid(e.target.value)}>{cabang.map(c => <option key={c.id} value={c.id}>{c.kode} {c.nama}</option>)}</select></label>}
       <button onClick={() => bukaProject(null)} disabled={!cid || !siap}><Icon name="plus" size={18} /> Buat project</button>
     </PageHead>
-    <TipBantuan id="project" judul="Bagaimana project bekerja?"><ul>
-        <li>Nama project dipakai untuk kolom <b>Project</b> pada Excel Kunjungan dan Selling.</li>
-        <li>Satu SDM hanya bisa di <b>satu project</b>, dan hanya SDM dari cabang yang sama. Untuk memindahkan, keluarkan dulu dari project asalnya.</li>
-        <li>Tiap project punya <b>daftar produk sendiri</b> yang dipilih dari katalog MDM/RMDM. SDM hanya bisa menjual produk project-nya.</li>
-        <li><b>Biaya diisi per project</b>: gaji dan sewa motor dikalikan jumlah SDM; uang bensin dan uang makan dikalikan jumlah SDM dan hari kerja; insentif adalah total project. Hanya terlihat oleh MDS, RMDM, dan MDM, dan dari situ dihitung <b>cost ratio</b> per SDM.</li>
-        <li>Project dan fokus dicatat saat transaksi, jadi riwayat lama tidak berubah jika SDM pindah project atau fokus diganti.</li>
-      </ul></TipBantuan>
-
     {!siap && <section className="warnbox" role="alert"><h4><Icon name="alert" size={18} /> Database belum diperbarui</h4>
       <p style={{ margin: 0 }}>Fitur produk dan biaya per project butuh <b>26_migration.sql</b> lalu <b>27_migration.sql</b>. Jalankan yang belum di Supabase &gt; SQL Editor, lalu muat ulang halaman ini.</p></section>}
     {ok && <div className="notice ok" role="status"><Icon name="check" size={16} /> {ok}</div>}
     {err && <p className="err" role="alert">{err}</p>}
 
     {!ready && <SkelRows n={3} />}
-    {ready && cid && inCab.length === 0 && <Empty icon="folder" title="Belum ada project di cabang ini">Klik <b>Buat project</b>, isi nama, SDM, biaya, dan produknya, lalu konfirmasi.</Empty>}
+    {ready && cid && inCab.length === 0 && <Empty icon="folder" title="Belum ada project di cabang ini">Buat project pertama untuk cabang ini.</Empty>}
     {inCab.length > 0 && <ul className="projlist2" aria-label={`Project cabang ${cab?.kode || ''}`}>{inCab.map(p => <ProjectRow key={p.id} p={p}
       sdm={flCab.filter(f => f.project_id === p.id).length} produk={(produkLain[p.id] || []).length} fokus={focus.filter(x => x.project_id === p.id).length}
       totalBiaya={totalProject(p.id)} onBuka={() => bukaProject(p)} />)}</ul>}
 
     {cid && free.length > 0 && <section className="warnbox" aria-label="Frontliner belum masuk project">
       <h4><Icon name="alert" size={18} /> {free.length} frontliner belum masuk project</h4>
-      <ul className="lrows">{free.map(f => <li className="lrow" key={f.id}><span className="lrow-ic" aria-hidden="true">{inisial(f.nama)}</span><span className="lrow-tx"><b>{f.nama}</b><small>{f.user_id}</small></span></li>)}</ul>
-      <p>Kolom Project di Excel untuk frontliner ini berisi nama default (TASKFORCE BEVERAGE + nama cabang), dan mereka masih bisa menjual semua produk aktif. Masukkan lewat Buat project atau buka detail project.</p></section>}
+      <ul className="lrows">{free.map(f => <li className="lrow" key={f.id}><span className="lrow-ic" aria-hidden="true">{inisial(f.nama)}</span><span className="lrow-tx"><b>{f.nama}</b><small>{f.user_id}</small></span></li>)}</ul></section>}
 
     {buka && cab && <ProjectDialog key={buka.proj?.id || 'baru'} proj={buka.proj} kode={cab.kode} fls={fls} cabangId={cid} katalog={katalog} awal={awal(buka.proj)} omzet={buka.omzet}
       lain={inCab.filter(x => x.id !== buka.proj?.id)} produkLain={produkLain}

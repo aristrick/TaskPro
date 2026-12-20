@@ -24,7 +24,7 @@ export const letakRayon = (rows: Baris[], rayon: number) => rows.filter(x => x.r
 
 // Outlet per rayon, dari daftar outlet satu frontliner.
 // `rayon` = rayon utama (kolom outlets.rayon). `tambahan` = rayon lain tempat outlet yang SAMA juga dikunjungi (outlet ganda, migrasi 24).
-export type OutletJadwal = { id: number; ext_id: string | null; name: string; address: string; rayon: number | null; tambahan?: number[] }
+export type OutletJadwal = { id: number; ext_id: string | null; name: string; address: string; rayon: number | null; tambahan?: number[]; lat?: number | null; long?: number | null }
 
 // Gabungan rayon utama dan rayon tambahan: terurut, tanpa kembar. Rayon tambahan yang sama dengan rayon utama diabaikan.
 export function gabungRayon(utama: number | null | undefined, tambahan?: ReadonlyArray<number | { rayon: number }> | null): number[] {

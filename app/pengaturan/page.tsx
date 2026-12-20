@@ -8,6 +8,7 @@ import { supabase } from '../../lib/supabase'
 import { loadMe } from '../../lib/auth'
 import { friendly } from '../../lib/friendly'
 import Icon from '../../components/Icon'
+import KetentuanSistem from '../../components/KetentuanSistem'
 import { useTema } from '../../components/TemaProvider'
 import { TEMA, umumkanTema, type TemaId } from '../../lib/tema'
 
@@ -73,7 +74,7 @@ function Pengaturan() {
   const pakai = usage ? Number(usage.bytes) / BATAS : 0
 
   return (<>
-    <PageHead title="Aturan & Sistem" desc="Aturan yang berlaku untuk semua frontliner, dan kapasitas database." />
+    <PageHead title="Aturan & Sistem" />
     <div className="group">
       <SettingRow icon="locate" title="Wajib dekat outlet saat input penjualan" checked={radius} canEdit={mdm}
         desc={radius ? `Aktif: check-in dan input penjualan hanya bisa maksimal 50 m dari outlet${jam?.aktif ? `, pada jam ${ringkas(jam)}` : ''}.` : 'Nonaktif: bisa input di mana saja.'}
@@ -120,6 +121,7 @@ function Pengaturan() {
         {pakai >= .7 && <p className={pakai >= .9 ? 'err' : 'muted'} style={{ margin: '8px 0 0' }}>{pakai >= .9 ? 'Hampir penuh: database bisa menjadi hanya-baca. ' : 'Mulai terisi. '}Ekspor lalu hapus data lama, atau naikkan paket Supabase.</p>}
         <div style={{ marginTop: 10 }}>{(usage.tabel || []).slice(0, 5).map((t: any) => <div className="line" key={t.nama}><span>{t.nama}</span><b>{(Number(t.bytes) / 1048576).toFixed(1)} MB</b></div>)}</div></>}
     </section>}
+    <KetentuanSistem />
   </>)
 }
 export default function Page() { return <Shell roles={['mds', 'mdm', 'rmdm', 'tl', 'kormot']}><Pengaturan /></Shell> }

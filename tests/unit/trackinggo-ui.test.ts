@@ -22,7 +22,7 @@ test('PilihanOpsi: hanya pilihan aktif yang aria-pressed, dan bisa dinonaktifkan
 test('ChecklistOtj: semua butir tampil dan judul subbagian muncul sekali', () => {
   const t = OTJ_TEMPLATES.Taskforce, butir = butirBagian(t, 'kunjungan')
   const html = renderToStaticMarkup(h(ChecklistOtj, { butir, jawab: { [butir[0].id]: 'Ya' }, onJawab: () => {} }))
-  assert.equal((html.match(/class="tg-ceklis"/g) || []).length, butir.length)
+  assert.equal((html.match(/class="otj-row"/g) || []).length, butir.length)
   assert.equal((html.match(/3\. Penjualan/g) || []).length, 1)
   assert.equal((html.match(/aria-pressed="true"/g) || []).length, 1)
 })

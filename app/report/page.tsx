@@ -5,7 +5,7 @@ import PageHead from '../../components/PageHead'
 import { supabase } from '../../lib/supabase'
 import Icon from '../../components/Icon'
 import { friendly } from '../../lib/friendly'
-import PintasanTanggal from '../../components/ui/Pintasan'
+import RentangTanggal from '../../components/ui/RentangTanggal'
 import { day, jam, hari, dt, dur, fetchAll } from '../../lib/rekap'
 import { rekapPeriode, SEL_REPORT as SEL, type RekapPeriode } from '../../lib/rekap-periode'
 import RekapFrontliner from '../../components/report/RekapFrontliner'
@@ -20,8 +20,9 @@ function Report() {
   const [role, setRole] = useState('')
   const [proj, setProj] = useState('')
   const [projs, setProjs] = useState<any[]>([])
-  const [from, setFrom] = useState(() => day(new Date()).slice(0, 8) + '01')
-  const [to, setTo] = useState(() => day(new Date()))
+  const [hariIni] = useState(() => day(new Date()))
+  const [from, setFrom] = useState(hariIni)   // saat dibuka: hari ini
+  const [to, setTo] = useState(hariIni)
   const [msg, setMsg] = useState(''); const [busy, setBusy] = useState(false); const [aktif, setAktif] = useState<'' | 'kunjungan' | 'selling' | 'stok'>('')   // tombol yang sedang berjalan: hanya ini yang berputar
   useEffect(() => {
     supabase.from('profiles').select('id,user_id,nama,cabang_id,project_id').eq('role', 'frontliner').order('user_id').then(({ data }) => setFl(data || []))
@@ -118,31 +119,29 @@ function Report() {
     setBusy(false)
   }
   return (<>
-    <PageHead title="Report" desc="Unduh laporan kunjungan, penjualan, dan stok pembawaan ke Excel." />
-    <div className="card">
-      <div className="rp-grid">
+    <PageHead title="Report" />
+    <div className="card rp-card">
+      <div className={`rp-filter ${multi ? 'multi' : ''}`}>
         {multi && <label className="fld"><span className="label">Cabang</span>
           <select value={cab} onChange={e => { const c = e.target.value; setCab(c); setSel(''); if (proj && c && projs.find(p => p.id === proj)?.cabang_id !== c) setProj('') }}><option value="">Semua cabang</option>{cabs.map(c => <option key={c.id} value={c.id}>{c.kode} · {c.nama}</option>)}</select></label>}
         <label className="fld"><span className="label">Project</span>
           <select value={proj} onChange={e => { setProj(e.target.value); setSel('') }}><option value="">Semua project</option>{projOpsi.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
         <label className="fld"><span className="label">Frontliner</span>
           <select value={sel} onChange={e => setSel(e.target.value)}><option value="">Semua frontliner</option>{flOpsi.map(x => <option key={x.id} value={x.id}>{x.user_id} · {x.nama}</option>)}</select></label>
+        <div className="fld"><span className="label">Tanggal</span><RentangTanggal dari={from} sampai={to} hariIni={hariIni} onPilih={(a, b) => { setFrom(a); setTo(b) }} /></div>
       </div>
-      <div className="rp-grid rp-waktu">
-        <div className="fld"><span className="label">Periode</span><PintasanTanggal dari={from} sampai={to} onPilih={(a, b) => { setFrom(a); setTo(b) }} /></div>
-        <label className="fld"><span className="label">Dari tanggal</span><input type="date" value={from} onChange={e => setFrom(e.target.value)} /></label>
-        <label className="fld"><span className="label">Sampai tanggal</span><input type="date" value={to} onChange={e => setTo(e.target.value)} /></label>
+      <div className="rp-unduh">
+        <span className="rp-unduh-t">Unduh ke Excel</span>
+        <div className="rp-btns">
+          <button disabled={busy} aria-busy={busy && aktif === 'kunjungan'} onClick={() => unduh('kunjungan')}><Icon name="download" size={18} /> Kunjungan (Check-in)</button>
+          <button disabled={busy} aria-busy={busy && aktif === 'selling'} onClick={() => unduh('selling')}><Icon name="download" size={18} /> Selling (Penjualan)</button>
+          <button className="ghost" disabled={busy} aria-busy={busy && aktif === 'stok'} onClick={unduhStok}><Icon name="download" size={18} /> Stok Pembawaan</button>
+        </div>
       </div>
-      <div className="row rp-aksi" style={{ margin: 0 }}>
-        <button disabled={busy} aria-busy={busy && aktif === 'kunjungan'} onClick={() => unduh('kunjungan')}><Icon name="download" size={18} /> Download Kunjungan (Check-in)</button>
-        <button disabled={busy} aria-busy={busy && aktif === 'selling'} onClick={() => unduh('selling')}><Icon name="download" size={18} /> Download Selling (Penjualan)</button>
-        <button className="ghost" disabled={busy} aria-busy={busy && aktif === 'stok'} onClick={unduhStok}><Icon name="download" size={18} /> Download Stok Pembawaan</button></div>
-      {msg && <p className={msg.startsWith('Selesai') || msg.endsWith('…') ? 'muted' : 'err'} role="status">{msg}</p>}
+      {msg && <p className={`rp-msg ${msg.startsWith('Selesai') || msg.endsWith('…') ? 'muted' : 'err'}`} role="status">{msg}</p>}
     </div>
     {rkMsg && <p className={rkMsg.endsWith('…') ? 'muted' : 'err'} role="status">{rkMsg}</p>}
     {rk && sel && <RekapFrontliner judul={fl.find(x => x.id === sel)?.nama || 'frontliner'} rk={rk} />}
-    {!sel && <p className="muted">Pilih satu frontliner untuk melihat rekap Call, OC, EC per produk, qty, value, dan outlet yang bertransaksi di bawah tombol download.</p>}
-    <p className="muted">Kolom mengikuti contoh file CHECKIN dan SELLING. Tanggal dan jam mengikuti zona waktu cabang (WIB/WITA/WIT). Rentang tanggal wajib. Cabang, project, dan frontliner yang dikosongkan berarti semua. Jika project dipilih, daftar frontliner dan datanya hanya yang masuk project itu. Kolom Project berisi nama dari halaman Project.</p>
   </>)
 }
 export default function Page() { return <Shell roles={['mds', 'mdm', 'rmdm', 'tl', 'kormot']}><Report /></Shell> }

@@ -1,6 +1,5 @@
 'use client'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import TipBantuan from '../../components/ui/TipBantuan'
 import Shell from '../../components/Shell'
 import PageHead from '../../components/PageHead'
 import Empty from '../../components/Empty'
@@ -14,6 +13,7 @@ import TambahOutletDialog from '../../components/schedule/TambahOutletDialog'
 import { SkelRows } from '../../components/Loaders'
 import { useDialog } from '../../components/Dialog'
 import { useUndo } from '../../components/UndoToast'
+import { useLokasi } from '../../lib/use-lokasi'
 import { supabase } from '../../lib/supabase'
 import { loadMe } from '../../lib/auth'
 import { dt, fetchAll } from '../../lib/rekap'
@@ -23,16 +23,16 @@ import { HARI, MINGGU, adalahSenin, gabungRayon, hariAwal, hariIniDi, hariTerisi
 type Cab = { id: string; kode: string; nama: string; tz: string; schedule_start: string | null }
 type Fl = { id: string; user_id: string; nama: string; cabang_id: string; project_id: string | null; schedule_locked: boolean }
 type Detail = { rows: Baris[]; outlets: OutletJadwal[]; last: string | null; posisi: { minggu: number; hari: number } | null; ganda24: boolean }   // ganda24: migrasi 24 (outlet ganda) sudah terpasang
-type OutletMentah = { id: number; ext_id: string | null; name: string; address: string; rayon: number | null; outlet_rayon_tambahan?: { rayon: number }[] | null }
+type OutletMentah = { id: number; ext_id: string | null; name: string; address: string; lat: number | null; long: number | null; rayon: number | null; outlet_rayon_tambahan?: { rayon: number }[] | null }
 
 // Outlet satu frontliner beserta rayon tambahannya (outlet ganda). Jika migrasi 24 belum dijalankan, tabel tambahannya belum ada dan pembacaan
 // dengan rayon tambahan gagal: pakai bacaan lama tanpa rayon tambahan, supaya halaman Schedule tetap bekerja seperti sebelumnya.
 async function muatOutlet(kode: string): Promise<{ list: OutletJadwal[]; ganda24: boolean }> {
   const baca = (sel: string) => fetchAll((a, b) => supabase.from('outlets').select(sel).eq('kode_md', kode).eq('status', 'AKTIF').order('id').range(a, b)) as Promise<OutletMentah[]>
   try {
-    const r = await baca('id,ext_id,name,address,rayon,outlet_rayon_tambahan(rayon)')
+    const r = await baca('id,ext_id,name,address,lat,long,rayon,outlet_rayon_tambahan(rayon)')
     return { ganda24: true, list: r.map(({ outlet_rayon_tambahan: t, ...o }) => ({ ...o, tambahan: gabungRayon(o.rayon, t).filter(x => x !== o.rayon) })) }
-  } catch { return { ganda24: false, list: await baca('id,ext_id,name,address,rayon') } }
+  } catch { return { ganda24: false, list: await baca('id,ext_id,name,address,lat,long,rayon') } }
 }
 const KUNCI_PILIH = 'taskpro-schedule-fl'
 
@@ -55,6 +55,7 @@ function Schedule() {
   const [picker, setPicker] = useState<{ minggu: number; hari: number } | null>(null)
   const [tambahOutlet, setTambahOutlet] = useState<{ minggu: number; hari: number } | null>(null)   // dialog "Tambah outlet dari rayon lain"
   const req = useRef(0)
+  const lokasi = useLokasi()
 
   const fl = fls.find(x => x.id === sel)
   const cab = cabang.find(c => c.id === fl?.cabang_id)
@@ -102,28 +103,34 @@ function Schedule() {
   }, [sel, fl?.id])   // eslint-disable-line react-hooks/exhaustive-deps
 
   const per = useMemo(() => perRayon(det?.outlets || []), [det?.outlets])
-  const jumlah = useMemo(() => new Map([...per].map(([r, l]) => [r, l.length])), [per])
   const segarkan = () => (fl ? muatDetail(fl, cab, true) : undefined)
   const galat = (title: string, e: unknown) => dlg.alert({ title, message: friendly(e), tone: 'danger', icon: 'close' })
 
-  async function tambah(minggu: number, hari: number, rayon: number) {
+  // Simpan pilihan rayon satu hari: rayon yang tidak dipilih lagi dilepas, rayon baru ditambahkan. Satu pemberitahuan dengan Urungkan untuk seluruh perubahan.
+  async function simpanRayon(minggu: number, hari: number, pilih: number[]) {
     if (!fl) return
     setPicker(null)
-    const { error } = await supabase.rpc('schedule_tambah', { p_frontliner: fl.id, p_minggu: minggu, p_hari: hari, p_rayon: rayon })
-    if (error) return void galat('Rayon belum bisa ditambahkan', error)
+    const ada = (det?.rows || []).filter(x => x.minggu === minggu && x.hari === hari)
+    const baru = pilih.filter(r => !ada.some(x => x.rayon === r)), lepasB = ada.filter(x => !pilih.includes(x.rayon))
+    if (!baru.length && !lepasB.length) return
+    for (const b of lepasB) {
+      const { error } = await supabase.rpc('schedule_lepas', { p_id: b.id })
+      if (error) { await segarkan(); return void galat('Rayon belum bisa diubah', error) }
+    }
+    for (const r of baru) {
+      const { error } = await supabase.rpc('schedule_tambah', { p_frontliner: fl.id, p_minggu: minggu, p_hari: hari, p_rayon: r })
+      if (error) { await segarkan(); return void galat('Rayon belum bisa diubah', error) }
+    }
     setTab(minggu); setHariSel(hari)   // langsung tampilkan hari yang baru diisi agar hasilnya terlihat
     await segarkan()
-    undo.tampil(`${kodeRayon(rayon)} ditambahkan ke ${labelHari(minggu, hari)}.`, async () => {
-      const id = (await supabase.from('schedule_taskforce').select('id').eq('frontliner_id', fl.id).eq('minggu', minggu).eq('hari', hari).eq('rayon', rayon).maybeSingle()).data?.id
-      if (id) { await supabase.rpc('schedule_lepas', { p_id: id }); segarkan() }
+    undo.tampil(pilih.length ? `Rayon ${labelHari(minggu, hari)}: ${ringkasRayon(pilih)}.` : `Rayon ${labelHari(minggu, hari)} dikosongkan.`, async () => {
+      for (const r of baru) {
+        const id = (await supabase.from('schedule_taskforce').select('id').eq('frontliner_id', fl.id).eq('minggu', minggu).eq('hari', hari).eq('rayon', r).maybeSingle()).data?.id
+        if (id) await supabase.rpc('schedule_lepas', { p_id: id })
+      }
+      for (const b of lepasB) await supabase.rpc('schedule_tambah', { p_frontliner: fl.id, p_minggu: b.minggu, p_hari: b.hari, p_rayon: b.rayon })
+      segarkan()
     })
-  }
-  async function lepas(b: Baris) {
-    if (!fl) return
-    const { error } = await supabase.rpc('schedule_lepas', { p_id: b.id })
-    if (error) return void galat('Rayon tidak bisa dilepas', error)
-    await segarkan()
-    undo.tampil(`${kodeRayon(b.rayon)} dilepas dari ${labelHari(b.minggu, b.hari)}.`, async () => { await supabase.rpc('schedule_tambah', { p_frontliner: fl.id, p_minggu: b.minggu, p_hari: b.hari, p_rayon: b.rayon }); segarkan() })
   }
   // Outlet ganda: memasukkan outlet milik frontliner ini yang ada di rayon lain ke rayon tujuan (outlet tetap satu, ikut tampil di dua rayon).
   async function tambahOutletKe(ids: number[], rayon: number) {
@@ -190,14 +197,7 @@ function Schedule() {
     <button type="button" className="ghost sc-nav" aria-label="Frontliner berikutnya" disabled={idx < 0 || idx >= fls.length - 1} onClick={() => ganti(1)}><Icon name="chevron" size={18} /></button></div>
 
   return (<>
-    <PageHead title="Schedule Taskforce" desc="Jadwal rayon kunjungan per frontliner: Senin sampai Sabtu selama 4 minggu (24 rayon).">{ready && fls.length > 0 && pilihFl}</PageHead>
-    <TipBantuan id="jadwal" judul="Bagaimana jadwal bekerja?"><ul>
-        <li>Pilih frontliner, lalu tekan <b>+</b> pada sebuah hari untuk memilih <b>rayon</b> yang dikunjungi hari itu. Daftar outlet (nama dan Outlet ID) mengikuti rayon tersebut.</li>
-        <li>Siklus berputar: Minggu ke 1 → 4, lalu kembali ke 1. Posisi hari ini ditandai <b>Hari ini</b>.</li>
-        <li><b>Outlet ganda:</b> tombol <b>Outlet dari rayon lain</b> memasukkan outlet yang sama (Outlet ID sama) ke rayon hari itu, misalnya untuk dikunjungi lagi karena ada pesanan. Outlet tetap satu, riwayat penjualannya tidak terpecah, dan di tiap rayon diberi tanda <b>Ganda</b> beserta semua rayonnya.</li>
-        <li><b>Kunci jadwal</b> (MDM dan RMDM): jika menyala, frontliner tidak bisa memilih rayon di HP. Layarnya mengikuti jadwal dan check-in di luar rayon hari itu ditolak. Jika mati, jadwal hanya menjadi petunjuk.</li>
-      </ul></TipBantuan>
-
+    <PageHead title="Schedule Taskforce">{ready && fls.length > 0 && pilihFl}</PageHead>
     {!ready && <SkelRows n={3} />}
     {ready && belumMigrasi && <Empty icon="alert" title="Database belum siap untuk Schedule">Jalankan <b>19_migration.sql</b> sekali di Supabase &gt; SQL Editor, lalu muat ulang halaman ini.</Empty>}
     {ready && gagal && <Empty icon="alert" title="Gagal memuat">{gagal}</Empty>}
@@ -214,10 +214,10 @@ function Schedule() {
       </div></div>
       {muat && !det && <SkelRows n={3} />}
       {det && efektif === 0 && <Ringkasan rows={det.rows} posisi={det.posisi} onBuka={(m, h) => { setTab(m); setHariSel(h) }} />}
-      {det && efektif > 0 && <WeekBoard minggu={efektif} rows={det.rows} per={per} posisi={det.posisi} hari={hari} onHari={setHariSel} bisaUbah onTambah={h => setPicker({ minggu: efektif, hari: h })} onLepas={lepas}
-        onTambahOutlet={h => bukaTambahOutlet(efektif, h)} onLepasOutlet={lepasOutlet} />}
+      {det && efektif > 0 && <WeekBoard minggu={efektif} rows={det.rows} per={per} posisi={det.posisi} hari={hari} onHari={setHariSel} bisaUbah onAtur={h => setPicker({ minggu: efektif, hari: h })}
+        onTambahOutlet={h => bukaTambahOutlet(efektif, h)} onLepasOutlet={lepasOutlet} lokasi={lokasi} />}
     </>}
-    {picker && det && <RayonPicker minggu={picker.minggu} hari={picker.hari} rows={det.rows} jumlah={jumlah} onTutup={() => setPicker(null)} onPilih={r => tambah(picker.minggu, picker.hari, r)} />}
+    {picker && det && <RayonPicker minggu={picker.minggu} hari={picker.hari} rows={det.rows} per={per} onTutup={() => setPicker(null)} onSimpan={r => simpanRayon(picker.minggu, picker.hari, r)} />}
     {tambahOutlet && det && <TambahOutletDialog rayons={det.rows.filter(x => x.minggu === tambahOutlet.minggu && x.hari === tambahOutlet.hari).map(x => x.rayon).sort((a, b) => a - b)}
       outlets={det.outlets} onTutup={() => setTambahOutlet(null)} onTambah={tambahOutletKe} />}
     {undo.node}

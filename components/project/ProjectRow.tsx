@@ -13,9 +13,9 @@ export default function ProjectRow({ p, sdm, produk, fokus, totalBiaya, onBuka }
         <span className="prow-ic" aria-hidden="true"><Icon name="folder" size={20} /></span>
         <span className="prow-tx">
           <b>{p.name}</b>
-          <small>{sdm} SDM · {produk} produk · {fokus} fokus</small>
+          <small>{sdm} frontliner · {produk} produk · {fokus} fokus</small>
         </span>
-        <span className="prow-biaya" title="Total biaya SDM (hanya terlihat MDS, RMDM, MDM)"><small>Total biaya</small><b>{rupiah(totalBiaya)}</b></span>
+        <span className="prow-biaya" title="Total biaya project (hanya terlihat MDS, RMDM, MDM)"><small>Total biaya</small><b>{rupiah(totalBiaya)}</b></span>
         <Icon name="chevron" size={18} />
       </button>
     </li>)

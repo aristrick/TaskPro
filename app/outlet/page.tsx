@@ -153,22 +153,27 @@ function Outlet() {
   const f = (k: string, label: string) => <label className="fld" key={k}><span className="label">{label}</span><input value={ed[k] ?? ''} onChange={e => setEd({ ...ed, [k]: e.target.value })} /></label>
 
   return (<>
-    <PageHead title="Outlet" desc="Kelola outlet per cabang dan KODE MD: cari, ubah, pindahkan, unduh ke Excel, atau impor dari DMP.">{mdm && <button className="ghost danger" onClick={() => setHapusMassal(p => !p)}><Icon name="trash" size={18} /> Hapus paksa outlet</button>}<button className="ghost" onClick={() => setPindah(p => !p)}><Icon name="store" size={18} /> Pindahkan outlet</button><button className="ghost" onClick={() => unduh(false)}><Icon name="download" size={18} /> Download Excel</button><button className="ghost" onClick={() => unduh(true)}><Icon name="download" size={18} /> DMP single counting</button><Link href="/import"><button>Import DMP</button></Link></PageHead>
+    <PageHead title="Outlet">
+      <MenuAksi teks="Kelola" ikon="settings" label="Kelola outlet" items={[{ label: 'Pindahkan outlet', icon: 'store', onClick: () => setPindah(p => !p) }, ...(mdm ? [{ label: 'Hapus paksa outlet', icon: 'trash', danger: true, onClick: () => setHapusMassal(p => !p) }] : [])]} />
+      <MenuAksi teks="Unduh" ikon="download" label="Unduh outlet ke Excel" items={[{ label: 'Download Excel', icon: 'download', onClick: () => unduh(false) }, { label: 'DMP single counting', icon: 'download', onClick: () => unduh(true) }]} />
+      <Link href="/import" className="ot-import"><button type="button"><Icon name="plus" size={18} /> Import DMP</button></Link>
+    </PageHead>
     {hapusMassal && <HapusMassalOutlet kmds={kmds} onDone={() => { load(); refreshKmds() }} />}
     {pindah && <PindahOutlet kmds={kmds} onDone={() => { load(); refreshKmds() }} />}
-    <div className="searchbar">
-      <Icon name="search" size={18} />
-      <input type="search" aria-label="Cari outlet" placeholder="Cari nama, kode outlet, atau KODE MD" value={q} onChange={e => { setQ(e.target.value); setPage(0) }} />
-    </div>
-    <div className="filterchips" role="group" aria-label="Filter outlet">
-      <label className={`fchip ${cid ? 'on' : ''}`}><Icon name="building" size={16} /><select aria-label="Filter cabang" value={cid} onChange={e => { setCid(e.target.value); setPage(0) }}>
-        <option value="">Semua cabang</option>{cabang.map(c => <option key={c.id} value={c.id}>{c.kode} {c.nama}</option>)}</select></label>
-      <label className={`fchip ${rayon ? 'on' : ''}`}><Icon name="pin" size={16} /><select aria-label="Filter rayon" value={rayon} onChange={e => { setRayon(e.target.value); setPage(0) }}>
-        <option value="">Semua rayon</option>{Array.from({ length: 24 }, (_, i) => <option key={i} value={i + 1}>R{String(i + 1).padStart(2, '0')}</option>)}</select></label>
-      <label className={`fchip ${kmd ? 'on' : ''}`}><Icon name="users" size={16} /><select aria-label="Filter Kode MD" value={kmd} onChange={e => { setKmd(e.target.value); setPage(0) }}>
-        <option value="">Semua Kode MD</option>{kmds.map(k => <option key={k} value={k}>{k}</option>)}</select></label>
-      <button type="button" className={`fchip ${pos ? 'on' : ''}`} onClick={ambilLokasi} aria-label="Hitung jarak dari lokasi saya"><Icon name="pin" size={16} /> {pos ? 'Jarak aktif · perbarui' : 'Hitung jarak dari lokasi saya'}</button>
-      <label className={`fchip chipcheck ${tanpa ? 'on' : ''}`}><input type="checkbox" checked={tanpa} onChange={e => { setTanpa(e.target.checked); setPage(0) }} /><Icon name="alert" size={16} /> Tanpa koordinat</label>
+    <div className="ot-bar">
+      <label className="ot-cari"><Icon name="search" size={18} />
+        <input type="search" aria-label="Cari outlet" placeholder="Cari nama, kode outlet, atau KODE MD" value={q} onChange={e => { setQ(e.target.value); setPage(0) }} /></label>
+      <div className="ot-filter" role="group" aria-label="Filter outlet">
+        <label className={`fchip ${cid ? 'on' : ''}`}><Icon name="building" size={16} /><select aria-label="Filter cabang" value={cid} onChange={e => { setCid(e.target.value); setPage(0) }}>
+          <option value="">Semua cabang</option>{cabang.map(c => <option key={c.id} value={c.id}>{c.kode} {c.nama}</option>)}</select></label>
+        <label className={`fchip ${rayon ? 'on' : ''}`}><Icon name="pin" size={16} /><select aria-label="Filter rayon" value={rayon} onChange={e => { setRayon(e.target.value); setPage(0) }}>
+          <option value="">Semua rayon</option>{Array.from({ length: 24 }, (_, i) => <option key={i} value={i + 1}>R{String(i + 1).padStart(2, '0')}</option>)}</select></label>
+        <label className={`fchip ${kmd ? 'on' : ''}`}><Icon name="users" size={16} /><select aria-label="Filter Kode MD" value={kmd} onChange={e => { setKmd(e.target.value); setPage(0) }}>
+          <option value="">Semua Kode MD</option>{kmds.map(k => <option key={k} value={k}>{k}</option>)}</select></label>
+        <span className="ot-spasi" />
+        <button type="button" className={`fchip ${pos ? 'on' : ''}`} onClick={ambilLokasi} aria-label="Hitung jarak dari lokasi saya"><Icon name="locate" size={16} /> {pos ? 'Jarak aktif · perbarui' : 'Hitung jarak'}</button>
+        <label className={`fchip chipcheck ${tanpa ? 'on' : ''}`}><input type="checkbox" checked={tanpa} onChange={e => { setTanpa(e.target.checked); setPage(0) }} /><Icon name="alert" size={16} /> Tanpa koordinat</label>
+      </div>
     </div>
     {lokMsg && <p className={lokMsg.endsWith('…') ? 'muted' : 'err'} role="status">{lokMsg}</p>}
     {ed && <SidePanel judul={`Edit ${ed.code}`} onClose={() => { setEd(null); setErr('') }}>
@@ -179,16 +184,22 @@ function Outlet() {
       {err && <p className="err">{err}</p>}
       <div className="row"><button onClick={save}>Simpan</button><button className="ghost" onClick={() => { setEd(null); setErr('') }}>Batal</button><div className="grow" /><button className="ghost danger" onClick={() => hapus(ed)}><Icon name="trash" size={16} /> Hapus outlet</button></div>
     </SidePanel>}
-    <p className="muted">{fmtN(total)} outlet · halaman {page + 1} dari {Math.max(1, Math.ceil(total / PAGE))}</p>
-    <div className="scroll"><table>
-      <thead><tr><th>Kode</th><th>Nama</th><th>Alamat</th><th>Rayon</th><th>KODE MD</th><th>Lat, Long</th><th>Status Cloning</th><th>Status</th><th>Jarak</th><th /></tr></thead>
-      <tbody>{loading ? <tr><td colSpan={11}><SkelRows n={5} /></td></tr> : rows.map(r => <tr key={r.id} className={`klik ${r.lat == null || r.long == null ? 'nolat-tr' : ''}`} onClick={() => { setEd({ ...r }); setErr('') }}><td className="nowrap">{r.code}</td><td>{r.name}</td><td>{r.address}</td><td>{r.rayon ? 'R' + String(r.rayon).padStart(2, '0') : '-'}</td>
-        <td>{r.kode_md || '-'}</td><td>{r.lat == null || r.long == null ? <span className="nolat-badge"><Icon name="alert" size={14} /> Belum ada lokasi</span> : `${r.lat}, ${r.long}`}</td><td>{info[r.id] ? <span title={`${info[r.id].frontliners} · ${info[r.id].kode_mds}${info[r.id].produk_bentrok ? ' · Produk sama: ' + info[r.id].produk_bentrok : ''}`}><StatusChip tone="on">Cloning{info[r.id].jumlah > 2 ? ` ×${info[r.id].jumlah}` : ''}{info[r.id].produk_bentrok ? ' ⚠' : ''}</StatusChip></span> : <span className="muted">Single</span>}</td><td><StatusChip tone={r.status === 'AKTIF' ? 'on' : 'off'}>{r.status === 'AKTIF' ? 'Aktif' : 'Nonaktif'}</StatusChip></td>
-        <td className="nowrap">{(() => { const d = jarakM(r); return d == null ? <span className="muted">-</span> : <span className={d <= 100 ? 'jarak-dekat' : ''} title={d <= 100 ? 'Sangat dekat dengan lokasi Anda sekarang. Jika Anda sedang di kantor, cek apakah outlet ini dibuat di kantor.' : undefined}>{fmtJarak(d)}</span> })()}</td>
+    <div className="ot-meta"><span><b>{fmtN(total)}</b> outlet</span><span className="muted">Halaman {page + 1} dari {Math.max(1, Math.ceil(total / PAGE))}</span></div>
+    <div className="scroll"><table className="ot-tbl">
+      <thead><tr><th>Kode</th><th>Outlet</th><th>Rayon · KODE MD</th><th>Koordinat</th><th>Status</th><th className="jr">Jarak</th><th /></tr></thead>
+      <tbody>{loading ? <tr><td colSpan={7}><SkelRows n={5} /></td></tr> : rows.map(r => <tr key={r.id} className={`klik ${r.lat == null || r.long == null ? 'nolat-tr' : ''}`} onClick={() => { setEd({ ...r }); setErr('') }}>
+        <td className="nowrap ot-kode">{r.code}</td>
+        <td className="ot-nama"><b>{r.name}</b>{r.address && <small title={r.address}>{r.address}</small>}</td>
+        <td className="ot-ry"><b>{r.rayon ? 'R' + String(r.rayon).padStart(2, '0') : '-'}</b><small>{r.kode_md || '-'}</small></td>
+        <td className="ot-koor">{r.lat == null || r.long == null ? <span className="nolat-badge"><Icon name="alert" size={14} /> Belum ada lokasi</span> : <><span>{Number(r.lat).toFixed(6)}</span><span>{Number(r.long).toFixed(6)}</span></>}</td>
+        <td className="ot-st"><StatusChip tone={r.status === 'AKTIF' ? 'on' : 'off'}>{r.status === 'AKTIF' ? 'Aktif' : 'Nonaktif'}</StatusChip>
+          {info[r.id] ? <span title={`${info[r.id].frontliners} · ${info[r.id].kode_mds}${info[r.id].produk_bentrok ? ' · Produk sama: ' + info[r.id].produk_bentrok : ''}`}><StatusChip tone={info[r.id].produk_bentrok ? 'warn' : 'on'}>Cloning{info[r.id].jumlah > 2 ? ` ×${info[r.id].jumlah}` : ''}{info[r.id].produk_bentrok ? ' ⚠' : ''}</StatusChip></span> : <small className="muted">Single</small>}</td>
+        <td className="nowrap jr">{(() => { const d = jarakM(r); return d == null ? <span className="muted">-</span> : <span className={d <= 100 ? 'jarak-dekat' : ''} title={d <= 100 ? 'Sangat dekat dengan lokasi Anda sekarang. Jika Anda sedang di kantor, cek apakah outlet ini dibuat di kantor.' : undefined}>{fmtJarak(d)}</span> })()}</td>
         <td className="td-aksi"><MenuAksi label={`Aksi untuk ${r.name}`} items={[{ label: 'Edit outlet', icon: 'edit', onClick: () => { setEd({ ...r }); setErr('') } }, ...(kelolaClone && r.status === 'AKTIF' ? [{ label: 'Tambah frontliner (cloning)', icon: 'users', onClick: () => tambahClone(r) }] : []), ...(kelolaClone && info[r.id] ? [{ label: 'Lepas cloning', icon: 'users', onClick: () => lepasClone(r) }] : []), { label: 'Hapus outlet', icon: 'trash', danger: true, onClick: () => hapus(r) }]} /></td></tr>)}</tbody>
     </table></div>
-    <div className="row" style={{ marginTop: 12 }}>
+    <div className="ot-pager">
       <button className="ghost" disabled={page === 0} onClick={() => setPage(page - 1)}>← Sebelumnya</button>
+      <span className="muted">{page + 1} / {Math.max(1, Math.ceil(total / PAGE))}</span>
       <button className="ghost" disabled={(page + 1) * PAGE >= total} onClick={() => setPage(page + 1)}>Berikutnya →</button>
     </div>
   </>)

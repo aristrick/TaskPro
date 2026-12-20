@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import Shell from '../../../components/Shell'
 import PageHead from '../../../components/PageHead'
 import Empty from '../../../components/Empty'
@@ -11,7 +11,7 @@ import { supabase } from '../../../lib/supabase'
 import { friendly } from '../../../lib/friendly'
 import { unduhBuffer } from '../../../lib/excel'
 import { day, jam, fetchAll, OFFSET, TZ } from '../../../lib/rekap'
-import { OTJ_TEMPLATES, butirBagian, skorButir, skorPersen, skorTotal, type JawabanMap, type KunciBagian, type TipeOtj } from '../../../lib/otj-template'
+import { OTJ_TEMPLATES, butirBagian, skorButir, skorPersen, skorTotal, type Butir, type JawabanMap, type KunciBagian, type TipeOtj } from '../../../lib/otj-template'
 import { batasWaktu } from '../../../lib/trackinggo'
 import { buatXlsxOtj, namaFileOtj, type RekamOtj } from '../../../lib/trackinggo-excel'
 import { belumMigrasi22, useTrackingData } from '../../../lib/use-tracking'
@@ -29,12 +29,28 @@ function Penanda({ tahap }: { tahap: Tahap }) {
     <div className={`tg-step${i < aktif ? ' sudah' : i === aktif ? ' on' : ''}`} aria-current={i === aktif ? 'step' : undefined}><i>{i < aktif ? <Icon name="check" size={16} /> : i + 1}</i>{t}</div>
     {i < LANGKAH.length - 1 && <div className={`tg-garis${i < aktif ? ' sudah' : ''}`} />}</div>)}</div>
 }
-const Skor = ({ v }: { v: number | null }) => <b style={{ color: 'var(--navy)' }}>{v == null ? '-' : `${v}%`}</b>
+const SkorPill = ({ v }: { v: number | null }) => <span className={`otj-skor${v == null ? ' kosong' : v >= 80 ? ' baik' : v >= 60 ? ' cukup' : ' kurang'}`}>Skor <b>{v == null ? '–' : `${v}%`}</b></span>
+const hitung = (b: Butir[], j: JawabanMap) => b.filter(x => j[x.id]).length
+
+// Kepala kartu bagian: judul, jumlah butir terjawab, skor sementara, dan bilah kemajuan.
+function Bagian({ judul, butir, jawab, children }: { judul: string; butir: Butir[]; jawab: JawabanMap; children: ReactNode }) {
+  const n = hitung(butir, jawab), total = butir.length
+  return <section className="otj-card">
+    <header className="otj-sech"><div><h3>{judul}</h3><p>{n} dari {total} butir terjawab</p></div><SkorPill v={skorButir(butir, jawab)} /></header>
+    <div className={`otj-prog${n === total && total > 0 ? ' penuh' : ''}`} role="progressbar" aria-label="Butir terjawab" aria-valuemin={0} aria-valuemax={total} aria-valuenow={n}><i style={{ width: `${total ? Math.round(n / total * 100) : 0}%` }} /></div>
+    {children}</section>
+}
+const Kunci = ({ teks, v }: { teks: string; v: number | null }) => <div className="otj-lock"><span><Icon name="lock" size={16} /> {teks}</span><SkorPill v={v} /></div>
+// Bilah aksi di bawah: tetap terlihat saat daftar panjang digulir.
+const Aksi = ({ info, children }: { info: ReactNode; children: ReactNode }) => <div className="otj-bar"><span className="otj-bar-info">{info}</span><div className="otj-bar-btn">{children}</div></div>
+const Sisa = ({ n }: { n: number }) => n > 0 ? <>Masih <b>{n}</b> butir belum dijawab</> : <><Icon name="check" size={14} /> Semua butir sudah dijawab</>
 
 function Catat({ k, akar, plan, setAkar, setPlan, judul }: { k: KunciBagian; akar: Catatan; plan: Catatan; setAkar: (c: Catatan) => void; setPlan: (c: Catatan) => void; judul: string }) {
-  return <div className="tg-grid" style={{ marginTop: 12 }}>
-    <label><span className="tg-lbl">Akar Masalah {judul}</span><textarea className="tg-ta" rows={2} maxLength={1000} value={akar[k]} onChange={e => setAkar({ ...akar, [k]: e.target.value })} /></label>
-    <label><span className="tg-lbl">Action Plan {judul}</span><textarea className="tg-ta" rows={2} maxLength={1000} value={plan[k]} onChange={e => setPlan({ ...plan, [k]: e.target.value })} /></label></div>
+  return <div className="otj-note">
+    <h4>Catatan tindak lanjut {judul} <small>opsional</small></h4>
+    <div className="otj-grid">
+      <label><span className="tg-lbl">Akar masalah</span><textarea className="tg-ta" rows={3} maxLength={1000} placeholder="Apa penyebab temuan yang kurang baik?" value={akar[k]} onChange={e => setAkar({ ...akar, [k]: e.target.value })} /></label>
+      <label><span className="tg-lbl">Action plan</span><textarea className="tg-ta" rows={3} maxLength={1000} placeholder="Apa tindak lanjut yang disepakati?" value={plan[k]} onChange={e => setPlan({ ...plan, [k]: e.target.value })} /></label></div></div>
 }
 
 function Otj() {
@@ -105,7 +121,7 @@ function Otj() {
     setPesan('')
     if (!cab) return setPesan('Pilih cabang dulu.')
     if (!fl) return setPesan('Pilih nama yang dinilai dulu.')
-    if (!await dlg.confirm({ title: 'Selesai Pra-Kunjungan?', icon: 'check', okText: 'Ya, lanjut ke kunjungan', message: 'Pastikan checklist Pra-Kunjungan sudah lengkap dan benar. Setelah lanjut, bagian ini TIDAK BISA diedit lagi.' })) return
+    if (!await dlg.confirm({ title: 'Selesai Pra-Kunjungan?', icon: 'check', okText: 'Ya, lanjut ke kunjungan', message: `Pastikan checklist Pra-Kunjungan sudah lengkap dan benar.${butirPra.length - hitung(butirPra, pra) > 0 ? ` Masih ada ${butirPra.length - hitung(butirPra, pra)} butir yang belum dijawab.` : ''} Setelah lanjut, bagian ini TIDAK BISA diedit lagi.` })) return
     setTahap('kunjungan')
   }
   function tambahToko() {
@@ -122,7 +138,7 @@ function Otj() {
   }
   async function selesai() {
     setPesan('')
-    if (!await dlg.confirm({ title: 'Simpan hasil OTJ?', icon: 'check', tone: 'danger', okText: 'Ya, simpan sekarang', message: 'Setelah disimpan, seluruh hasil OTJ hari ini TIDAK BISA diedit lagi. Pastikan checklist Pasca-Kunjungan sudah benar.' })) return
+    if (!await dlg.confirm({ title: 'Simpan hasil OTJ?', icon: 'check', tone: 'danger', okText: 'Ya, simpan sekarang', message: `Setelah disimpan, seluruh hasil OTJ hari ini TIDAK BISA diedit lagi. Pastikan checklist Pasca-Kunjungan sudah benar.${butirPasca.length - hitung(butirPasca, pasca) > 0 ? ` Masih ada ${butirPasca.length - hitung(butirPasca, pasca)} butir yang belum dijawab.` : ''}` })) return
     if (!flObj || !cabObj || !me) return
     const skor = skorTotal(t, pra, toko.map(x => ({ jawaban: x.jawaban })), pasca)
     setSimpan(true)
@@ -144,51 +160,67 @@ function Otj() {
   }
 
   if (siap && cabs.length === 0) return <><PageHead title="OTJ" /><Empty icon="alert" title="Belum ada cabang untuk akun ini">Minta MDM mengatur cabang akun Anda.</Empty></>
-  return (<div className="tg-sempit">
+  const sisaPra = butirPra.length - hitung(butirPra, pra), sisaPasca = butirPasca.length - hitung(butirPasca, pasca), sisaBaru = butirKun.length - hitung(butirKun, jawabBaru)
+  return (<div className="otj">
     <PageHead title="OTJ (On the Job Assessment)" desc="Isi bertahap: Pra-Kunjungan, Selama Kunjungan (per toko), lalu Pasca-Kunjungan. Tiap tahap terkunci setelah dikonfirmasi selesai." />
     {migrasi && <Empty icon="alert" title="Database belum siap untuk Tracking Go">Jalankan <b>22_migration.sql</b> sekali di Supabase &gt; SQL Editor, lalu coba simpan lagi.</Empty>}
     {drafAda && tahap !== 'selesai' && <div className="notice warn" role="status"><span>Draf OTJ yang belum selesai dipulihkan dari perangkat ini.</span><button type="button" className="ghost" onClick={ulang}>Hapus draf</button></div>}
     <Penanda tahap={tahap} />
-    {tahap !== 'selesai' && fl && <div className="chips" style={{ marginBottom: 12 }}><span className="chip">{flObj?.nama}</span><span className="chip">{cabObj?.nama}</span><span className="chip">{tipe} / {divisi}</span><span className="chip">{tgl}</span></div>}
+    {tahap !== 'selesai' && fl && <div className="otj-ctx"><span><Icon name="user" size={14} /> {flObj?.nama}</span><span><Icon name="building" size={14} /> {cabObj?.nama}</span><span><Icon name="list" size={14} /> {tipe} / {divisi}</span><span><Icon name="calendar" size={14} /> {tgl}</span></div>}
     {pesan && <div className="notice bad" role="alert">{pesan}</div>}
 
     {tahap === 'pra' && <>
-      <div className="seg segsm" role="group" aria-label="Tipe OTJ" style={{ marginBottom: 12 }}>{(Object.keys(OTJ_TEMPLATES) as TipeOtj[]).map(k => <button key={k} type="button" className={tipe === k ? 'on' : ''} aria-pressed={tipe === k} onClick={() => gantiTipe(k)}>{k}</button>)}</div>
-      <section className="card"><div className="tg-grid">
-        <label><span className="tg-lbl">Cabang</span><select style={{ width: '100%' }} value={cab} onChange={e => setCab(e.target.value)} disabled={cabs.length === 1}><option value="">Pilih cabang</option>{cabs.map(c => <option key={c.id} value={c.id}>{c.kode} · {c.nama}</option>)}</select></label>
-        <label><span className="tg-lbl">Nama dinilai (frontliner)</span><select style={{ width: '100%' }} value={fl} onChange={e => setFl(e.target.value)} disabled={!cab}><option value="">{cab ? 'Pilih frontliner' : 'Pilih cabang dulu'}</option>{pilihanFl.map(f => <option key={f.id} value={f.id}>{f.user_id} · {f.nama}</option>)}</select></label>
-        <label><span className="tg-lbl">Divisi</span><select style={{ width: '100%' }} value={divisi} onChange={e => setDivisi(e.target.value)}>{t.divisiOptions.map(d => <option key={d}>{d}</option>)}</select></label>
-        <label><span className="tg-lbl">Tanggal</span><input type="date" style={{ width: '100%' }} value={tgl} max={hariIni} onChange={e => setTgl(e.target.value)} /></label></div></section>
-      <section className="card"><h3>{t.sections[0].title} <Skor v={skorButir(butirPra, pra)} /></h3>
+      <section className="otj-card">
+        <header className="otj-sech"><div><h3>Data penilaian</h3><p>Pilih tipe OTJ, cabang, dan frontliner yang dinilai.</p></div>
+          <div className="seg segsm" role="group" aria-label="Tipe OTJ">{(Object.keys(OTJ_TEMPLATES) as TipeOtj[]).map(k => <button key={k} type="button" className={tipe === k ? 'on' : ''} aria-pressed={tipe === k} onClick={() => gantiTipe(k)}>{k}</button>)}</div></header>
+        <div className="otj-grid">
+          <label><span className="tg-lbl">Cabang</span><select style={{ width: '100%' }} value={cab} onChange={e => setCab(e.target.value)} disabled={cabs.length === 1}><option value="">Pilih cabang</option>{cabs.map(c => <option key={c.id} value={c.id}>{c.kode} · {c.nama}</option>)}</select></label>
+          <label><span className="tg-lbl">Nama dinilai (frontliner)</span><select style={{ width: '100%' }} value={fl} onChange={e => setFl(e.target.value)} disabled={!cab}><option value="">{cab ? 'Pilih frontliner' : 'Pilih cabang dulu'}</option>{pilihanFl.map(f => <option key={f.id} value={f.id}>{f.user_id} · {f.nama}</option>)}</select></label>
+          <label><span className="tg-lbl">Divisi</span><select style={{ width: '100%' }} value={divisi} onChange={e => setDivisi(e.target.value)}>{t.divisiOptions.map(d => <option key={d}>{d}</option>)}</select></label>
+          <label><span className="tg-lbl">Tanggal</span><input type="date" style={{ width: '100%' }} value={tgl} max={hariIni} onChange={e => setTgl(e.target.value)} /></label></div></section>
+      <Bagian judul={t.sections[0].title} butir={butirPra} jawab={pra}>
         <ChecklistOtj butir={butirPra} jawab={pra} onJawab={(id, v) => setPra(s => ({ ...s, [id]: v }))} />
-        <Catat k="pra" akar={akar} plan={plan} setAkar={setAkar} setPlan={setPlan} judul="" /></section>
-      <button type="button" style={{ width: '100%' }} onClick={keKunjungan}>Lanjut ke kunjungan</button></>}
+        <Catat k="pra" akar={akar} plan={plan} setAkar={setAkar} setPlan={setPlan} judul="" /></Bagian>
+      <Aksi info={<Sisa n={sisaPra} />}><button type="button" onClick={keKunjungan}>Lanjut ke kunjungan <Icon name="chevron" size={16} /></button></Aksi></>}
 
-    {tahap !== 'pra' && <div className="tg-ringkas"><span><Icon name="check" size={14} /> Pra-Kunjungan terkunci</span><Skor v={skorButir(butirPra, pra)} /></div>}
+    {tahap !== 'pra' && <Kunci teks="Pra-Kunjungan terkunci" v={skorButir(butirPra, pra)} />}
 
     {tahap === 'kunjungan' && <>
-      <section className="card"><h3>{t.sections[1].title}</h3><p className="muted">{toko.length} toko sudah ditambahkan.</p>
-        {toko.map((x, i) => <div className="tg-ringkas" key={i}><span>{i + 1}. {x.outlet_nama} <Skor v={skorButir(butirKun, x.jawaban)} /></span>
-          <button type="button" className="ghost danger" onClick={() => setToko(l => l.filter((_, j) => j !== i))}>Hapus</button></div>)}
-        <div className="tg-form"><b>Tambah toko yang dikunjungi</b>
-          {tokoBaru
-            ? <div className="tg-ringkas" style={{ background: '#fff' }}><span><b>{tokoBaru.nama}</b></span><button type="button" className="ghost" onClick={() => setTokoBaru(null)}>Ganti</button></div>
-            : <><Combobox label="Cari toko" placeholder="Cari nama atau ID outlet…" opsi={outletOpsi} kosong="Tidak ada outlet yang cocok" onPilih={v => { const o = outletOpsi.find(x => x.value === v); if (o) setTokoBaru({ id: Number(o.value), nama: o.label }) }} />
-              {outletOpsi.length === 0 && <p className="fhint">Belum ada outlet untuk frontliner ini di TaskPro (atau masih dimuat).</p>}</>}
-          <ChecklistOtj butir={butirKun} jawab={jawabBaru} onJawab={(id, v) => setJawabBaru(s => ({ ...s, [id]: v }))} />
-          <div className="tg-aksi"><button type="button" onClick={tambahToko}><Icon name="plus" size={16} /> Tambahkan toko ini</button></div></div>
-        <Catat k="kunjungan" akar={akar} plan={plan} setAkar={setAkar} setPlan={setPlan} judul="(Section B)" /></section>
-      <button type="button" style={{ width: '100%' }} onClick={kePasca}>Lanjut ke pasca-kunjungan</button></>}
+      <section className="otj-card">
+        <header className="otj-sech"><div><h3>{t.sections[1].title}</h3><p>{toko.length} toko sudah ditambahkan</p></div></header>
+        {toko.length === 0
+          ? <div className="otj-kosong"><Icon name="store" size={24} /><b>Belum ada toko</b><span>Tambahkan toko pertama yang dikunjungi di bagian bawah.</span></div>
+          : <ul className="otj-toko">{toko.map((x, i) => <li key={x.outlet_id ?? i}><span className="otj-no">{i + 1}</span>
+              <div className="otj-toko-t"><b>{x.outlet_nama}</b><small>{hitung(butirKun, x.jawaban)} dari {butirKun.length} butir terjawab</small></div>
+              <SkorPill v={skorButir(butirKun, x.jawaban)} />
+              <button type="button" className="ghost danger otj-ic" aria-label={`Hapus ${x.outlet_nama}`} onClick={() => setToko(l => l.filter((_, j) => j !== i))}><Icon name="trash" size={16} /></button></li>)}</ul>}
+      </section>
 
-    {(tahap === 'pasca' || tahap === 'selesai') && <div className="tg-ringkas"><span><Icon name="check" size={14} /> Selama Kunjungan terkunci · {toko.length} toko</span><Skor v={skorPersen(toko.flatMap(x => butirKun.map(b => x.jawaban[b.id])))} /></div>}
+      <section className="otj-card otj-add">
+        <header className="otj-sech"><div><h3>Tambah toko yang dikunjungi</h3><p>Pilih toko dulu, lalu isi penilaiannya.</p></div>{tokoBaru && <SkorPill v={skorButir(butirKun, jawabBaru)} />}</header>
+        {tokoBaru
+          ? <div className="otj-pilih"><span className="otj-pilih-ic"><Icon name="store" size={18} /></span><b>{tokoBaru.nama}</b><button type="button" className="ghost" onClick={() => { setTokoBaru(null); setJawabBaru({}) }}>Ganti</button></div>
+          : <><Combobox label="Cari toko" placeholder="Cari nama atau ID outlet…" opsi={outletOpsi} kosong="Tidak ada outlet yang cocok" onPilih={v => { const o = outletOpsi.find(x => x.value === v); if (o) setTokoBaru({ id: Number(o.value), nama: o.label }) }} />
+            {outletOpsi.length === 0 && <p className="fhint">Belum ada outlet untuk frontliner ini di TaskPro (atau masih dimuat).</p>}</>}
+        {tokoBaru && <>
+          <div className={`otj-prog${sisaBaru === 0 ? ' penuh' : ''}`} role="progressbar" aria-label="Butir terjawab" aria-valuemin={0} aria-valuemax={butirKun.length} aria-valuenow={butirKun.length - sisaBaru}><i style={{ width: `${Math.round((butirKun.length - sisaBaru) / butirKun.length * 100)}%` }} /></div>
+          <ChecklistOtj butir={butirKun} jawab={jawabBaru} onJawab={(id, v) => setJawabBaru(s => ({ ...s, [id]: v }))} />
+          <div className="otj-add-aksi"><span className="otj-bar-info"><Sisa n={sisaBaru} /></span><button type="button" onClick={tambahToko}><Icon name="plus" size={16} /> Tambahkan toko ini</button></div></>}
+      </section>
+
+      <section className="otj-card"><Catat k="kunjungan" akar={akar} plan={plan} setAkar={setAkar} setPlan={setPlan} judul="(Section B)" /></section>
+      <Aksi info={<>{toko.length} toko ditambahkan</>}><button type="button" onClick={kePasca}>Lanjut ke pasca-kunjungan <Icon name="chevron" size={16} /></button></Aksi></>}
+
+    {(tahap === 'pasca' || tahap === 'selesai') && <Kunci teks={`Selama Kunjungan terkunci · ${toko.length} toko`} v={skorPersen(toko.flatMap(x => butirKun.map(b => x.jawaban[b.id])))} />}
 
     {tahap === 'pasca' && <>
-      <section className="card"><h3>{t.sections[2].title} <Skor v={skorButir(butirPasca, pasca)} /></h3>
+      <Bagian judul={t.sections[2].title} butir={butirPasca} jawab={pasca}>
         <ChecklistOtj butir={butirPasca} jawab={pasca} onJawab={(id, v) => setPasca(s => ({ ...s, [id]: v }))} />
-        <Catat k="pasca" akar={akar} plan={plan} setAkar={setAkar} setPlan={setPlan} judul="" /></section>
-      <button type="button" style={{ width: '100%' }} onClick={selesai} disabled={simpan} aria-busy={simpan}>{simpan ? 'Menyimpan…' : 'Simpan OTJ hari ini'}</button></>}
+        <Catat k="pasca" akar={akar} plan={plan} setAkar={setAkar} setPlan={setPlan} judul="" /></Bagian>
+      <Aksi info={<Sisa n={sisaPasca} />}><button type="button" onClick={selesai} disabled={simpan} aria-busy={simpan}>{simpan ? 'Menyimpan…' : 'Simpan OTJ hari ini'}</button></Aksi></>}
 
-    {tahap === 'selesai' && hasil && <section className="card tg-tengah">
+    {tahap === 'selesai' && hasil && <section className="otj-card otj-done">
+      <span className="otj-done-ic"><Icon name="check" size={28} /></span>
       <h3>OTJ hari ini tersimpan</h3>
       <p className="muted">{hasil.frontliner} · {hasil.cabang} · {hasil.kunjungan.length} toko</p>
       <div className="tg-skor">{hasil.skor == null ? '-' : `${hasil.skor}%`}</div>

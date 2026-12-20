@@ -8,10 +8,10 @@
 import type { Produk } from './types'
 
 export const KOLOM_BIAYA = [
-  ['gaji', 'Gaji', 'per SDM / bulan'],
-  ['uang_bensin', 'Uang bensin', 'per SDM / hari'],
-  ['uang_makan', 'Uang makan', 'per SDM / hari'],
-  ['sewa_motor', 'Sewa motor', 'per SDM / bulan'],
+  ['gaji', 'Gaji', 'per frontliner / bulan'],
+  ['uang_bensin', 'Uang bensin', 'per frontliner / hari'],
+  ['uang_makan', 'Uang makan', 'per frontliner / hari'],
+  ['sewa_motor', 'Sewa motor', 'per frontliner / bulan'],
   ['insentif', 'Insentif', 'total project'],
 ] as const
 export type KunciBiaya = typeof KOLOM_BIAYA[number][0]
@@ -55,10 +55,10 @@ export type Rincian = { kunci: KunciBiaya; label: string; rumus: string; jumlah:
 export function hitungBiaya(b: Biaya, sdm: number, hari: number): { baris: Rincian[]; total: number; perSdm: number } {
   const g = angka(b.gaji), bs = angka(b.uang_bensin), mk = angka(b.uang_makan), sw = angka(b.sewa_motor), ins = angka(b.insentif)
   const baris: Rincian[] = [
-    { kunci: 'gaji', label: 'Gaji', rumus: `${sdm} SDM × ${rupiah(g)}`, jumlah: sdm * g },
-    { kunci: 'uang_bensin', label: 'Uang bensin', rumus: `${sdm} SDM × ${hari} hari × ${rupiah(bs)}`, jumlah: sdm * hari * bs },
-    { kunci: 'uang_makan', label: 'Uang makan', rumus: `${sdm} SDM × ${hari} hari × ${rupiah(mk)}`, jumlah: sdm * hari * mk },
-    { kunci: 'sewa_motor', label: 'Sewa motor', rumus: `${sdm} SDM × ${rupiah(sw)}`, jumlah: sdm * sw },
+    { kunci: 'gaji', label: 'Gaji', rumus: `${sdm} frontliner × ${rupiah(g)}`, jumlah: sdm * g },
+    { kunci: 'uang_bensin', label: 'Uang bensin', rumus: `${sdm} frontliner × ${hari} hari × ${rupiah(bs)}`, jumlah: sdm * hari * bs },
+    { kunci: 'uang_makan', label: 'Uang makan', rumus: `${sdm} frontliner × ${hari} hari × ${rupiah(mk)}`, jumlah: sdm * hari * mk },
+    { kunci: 'sewa_motor', label: 'Sewa motor', rumus: `${sdm} frontliner × ${rupiah(sw)}`, jumlah: sdm * sw },
     { kunci: 'insentif', label: 'Insentif', rumus: 'total project', jumlah: ins },
   ]
   const total = baris.reduce((a, x) => a + x.jumlah, 0)
