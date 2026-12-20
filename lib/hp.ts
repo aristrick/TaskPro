@@ -8,6 +8,8 @@ export const fresh = () => new Promise<GeolocationPosition>((ok, no) => navigato
 export const payload = (p: GeolocationPosition | null) => (p ? { p_lat: p.coords.latitude, p_lng: p.coords.longitude, p_acc: p.coords.accuracy } : { p_lat: null, p_lng: null, p_acc: null })
 export const fmt = (m: number) => (m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1)} km`)
 export const QUICK = [1, 2, 5, 10]
+// Tahan indikator loading minimal `ms` sejak `mulai` supaya pembaruan lokasi yang cepat (dari cache GPS) tetap terlihat berjalan.
+export const tahanMin = (mulai: number, ms = 800) => new Promise<void>(ok => setTimeout(ok, Math.max(0, ms - (Date.now() - mulai))))
 export const buzz = (ms = 14) => { try { navigator.vibrate?.(ms) } catch {} }
 
 

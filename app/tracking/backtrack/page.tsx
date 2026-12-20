@@ -5,7 +5,7 @@ import PageHead from '../../../components/PageHead'
 import Empty from '../../../components/Empty'
 import Icon from '../../../components/Icon'
 import { useDialog } from '../../../components/Dialog'
-import { ringkasAlamat } from '../../../lib/hp'
+import { ringkasAlamat, tahanMin } from '../../../lib/hp'
 import { SkelRows } from '../../../components/Loaders'
 import KonfirmasiPanel from '../../../components/tracking/KonfirmasiPanel'
 import { supabase } from '../../../lib/supabase'
@@ -81,7 +81,8 @@ function BackTracking() {
 
   const perbaruiLokasi = useCallback(() => {
     setLokMuat(true); setLokGalat('')
-    ambilPosisi().then(setPos).catch((e: Error) => setLokGalat(e.message)).finally(() => setLokMuat(false))
+    const mulai = Date.now()
+    ambilPosisi().then(setPos).catch((e: Error) => setLokGalat(e.message)).finally(() => tahanMin(mulai).then(() => setLokMuat(false)))
   }, [])
   useEffect(() => { if (fl && stops.length > 0 && !pos && !lokGalat) perbaruiLokasi() }, [fl, stops.length, pos, lokGalat, perbaruiLokasi])
 
@@ -121,7 +122,7 @@ function BackTracking() {
           {lokMuat && <span className="muted">Mengambil lokasi Anda…</span>}
           {!lokMuat && pos && <span className="muted">Lokasi Anda terdeteksi.</span>}
           {!lokMuat && lokGalat && <span className="err">{lokGalat}</span>}
-          <button type="button" className="ghost" onClick={perbaruiLokasi} disabled={lokMuat}><Icon name="locate" size={16} /> {pos ? 'Perbarui lokasi' : 'Aktifkan lokasi'}</button>
+          <button type="button" className="ghost" onClick={perbaruiLokasi} disabled={lokMuat} aria-busy={lokMuat}>{!lokMuat && <Icon name="locate" size={16} />} {lokMuat ? 'Memperbarui lokasi…' : pos ? 'Perbarui lokasi' : 'Aktifkan lokasi'}</button>
         </div>
         <div className="bt-cari">
           <label className="searchfield"><Icon name="search" size={18} /><input type="search" aria-label="Cari outlet" placeholder="Cari outlet…" value={q} onChange={e => setQ(e.target.value)} /></label>

@@ -63,7 +63,7 @@ export default function Frontliner() {
   const [stokOpen, setStokOpen] = useState(false)
   const [snap, setSnap] = useState<Snap | null>(null)         // terisi jika aplikasi dibuka tanpa sinyal memakai salinan terakhir
 
-  const { pos, setPos, gps, getPos } = useGps()
+  const { pos, setPos, gps, getPos, lokMuat } = useGps()
   const jd = useJadwal(me, !!snap)
   const o = useOutlets(me, visit?.id, tz, jd.siap ? (jd.jadwal?.locked ? jd.jadwal.rayon.join(',') : null) : undefined)
   const stokH = useStok(me, visit?.id, snap)
@@ -240,7 +240,7 @@ export default function Frontliner() {
       <h2>Aktifkan Lokasi (GPS)</h2>
       <p className="muted">{gps === 'wait' ? 'Meminta izin lokasi…' : gps === 'nogeo' ? 'Perangkat ini tidak mendukung GPS.'
         : 'TaskPro butuh lokasi Anda untuk menghitung jarak ke outlet. Nyalakan GPS dan izinkan lokasi untuk situs ini di pengaturan browser, lalu coba lagi.'}</p>
-      <button onClick={getPos}>Coba lagi</button>
+      <button onClick={getPos} disabled={lokMuat} aria-busy={lokMuat}>{lokMuat ? 'Mengambil lokasi…' : 'Coba lagi'}</button>
       <button className="ghost" onClick={keluarAkun}><Icon name="logout" size={18} /> Logout</button>
     </div>)
 
@@ -263,7 +263,7 @@ export default function Frontliner() {
       {cetakOn && prefOpen && <PrinterSettings pref={pref} onChange={setPref} onClose={() => setPrefOpen(false)} onToast={say} />}
       {overlays}
       {tab === 'sell'
-        ? <OutletList me={me} rayon={o.rayon} setRayon={o.setRayon} rows={o.rows} loading={o.loading} visited={o.visited} perRayon={o.perRayon} pos={pos} getPos={getPos}
+        ? <OutletList me={me} rayon={o.rayon} setRayon={o.setRayon} rows={o.rows} loading={o.loading} visited={o.visited} perRayon={o.perRayon} pos={pos} getPos={getPos} lokMuat={lokMuat}
             busy={busy} busyId={busyId} err={err} onMasuk={masuk} onReload={o.load} onToast={say} luring={!!snap} jadwal={jd.jadwal}
             bar={<>{barOffline}<OutboxBar n={antrean.n} mengirim={antrean.mengirim} onKirim={antrean.kirim} /></>} />
         : <>

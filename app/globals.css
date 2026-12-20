@@ -2027,3 +2027,28 @@ input[type="date"]::-webkit-date-and-time-value,input[type="datetime-local"]::-w
   .tfl td:first-child{overflow:visible}
   .tfl td.stat{grid-column:auto}
 }
+
+/* Tombol/menu "Perbarui lokasi": spinner tampil di tempat ikon selama lokasi diambil */
+.drawer a[aria-busy="true"]{pointer-events:none;color:var(--navy);opacity:.9}
+.drawer a .spinner{width:20px;height:20px}
+button.ghost[aria-busy="true"],button.fchip[aria-busy="true"]{gap:8px;cursor:progress}
+
+/* Project > tab Produk: satu kolom. Daftar produk project di layar utama; memilih dari katalog di layar tersendiri. */
+.pm-tabs button{gap:0}
+.pm-prodaksi{display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.pm-tambahprod,.pm-selesai{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 16px;border-radius:999px;font-size:14px;font-weight:700;box-shadow:none}
+.pm-selesai{background:var(--teal-100);color:var(--teal-700);border:0} .pm-selesai:hover:not(:disabled){background:var(--teal-700);color:#fff}
+.pm-pilihbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;min-height:40px} .pm-pilihbar>b{font-size:16px;color:var(--navy)}
+.pm-tabpanel .pm-panel.flow{height:auto;overflow:visible;border:0;background:transparent}
+.pm-panel.flow .pm-daftar{height:auto;overflow:visible;padding:0;gap:8px}
+.pm-panel.flow .pm-pitem{border:1px solid var(--line);border-radius:14px;background:#fff;padding:10px 12px}
+.pm-panel.flow .pm-pitem.fokus{background:#F7F9FF;border-color:var(--navy-100)}
+.pm-panel.flow .pm-kosong{padding:32px 16px;border:1px dashed var(--line);border-radius:14px}
+.pm-tabpanel .pm-panel:not(.flow){height:min(460px,58dvh)}
+@media (min-width:721px){
+  .pm-panel.flow .pm-pitem{grid-template-columns:auto minmax(0,1fr) auto auto;grid-template-areas:"no nama fokus geser";column-gap:16px;row-gap:0}
+}
+@media (max-width:720px){
+  .pm-prodaksi{width:100%;justify-content:space-between}
+  .pm-tabpanel .pm-panel:not(.flow){height:min(420px,56dvh)}
+}

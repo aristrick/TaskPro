@@ -70,7 +70,7 @@ function DayDetail({ minggu, hari, rs, per, ini, bisaUbah, onAtur, onTambahOutle
       {total > 0 && <div className="sc-bar">
         <label className="sc-q"><span className="sr-only">Cari outlet hari {nama}</span><Icon name="search" size={16} />
           <input type="search" placeholder="Cari nama, ID, atau alamat" value={q} onChange={e => { setQ(e.target.value); setMaks(HALAMAN) }} /></label>
-        <button type="button" className={`ghost sc-loc ${pos ? 'on' : ''}`} onClick={lokasi.ambil} aria-busy={lokasi.muat} aria-label="Hitung jarak dari lokasi saya"><Icon name="pin" size={16} /> {lokasi.muat ? 'Mencari lokasi…' : pos ? 'Perbarui jarak' : 'Hitung jarak'}</button>
+        <button type="button" className={`ghost sc-loc ${pos ? 'on' : ''}`} onClick={lokasi.ambil} aria-busy={lokasi.muat} disabled={lokasi.muat} aria-label="Hitung jarak dari lokasi saya">{!lokasi.muat && <Icon name="pin" size={16} />} {lokasi.muat ? 'Mencari lokasi…' : pos ? 'Perbarui jarak' : 'Hitung jarak'}</button>
         {pos && <div className="sc-seg" role="group" aria-label="Urutkan outlet">
           <button type="button" aria-pressed={urut === 'nama'} onClick={() => setUrut('nama')}>Nama</button>
           <button type="button" aria-pressed={urut === 'dekat'} onClick={() => setUrut('dekat')}>Terdekat</button></div>}

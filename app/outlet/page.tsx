@@ -16,7 +16,7 @@ import MenuAksi from '../../components/ui/MenuAksi'
 import StatusChip from '../../components/ui/StatusChip'
 import SidePanel from '../../components/ui/SidePanel'
 import { n as fmtN } from '../../lib/angka'
-import { meters, fmt as fmtJarak } from '../../lib/hp'
+import { meters, fmt as fmtJarak, tahanMin } from '../../lib/hp'
 import { infoCloning, prosesClone, barisSingle, barisPerFrontliner, type InfoClone, type BarisClone } from '../../lib/klon'
 
 const PAGE = 50
@@ -41,8 +41,9 @@ function Outlet() {
   function ambilLokasi() {
     if (!navigator.geolocation) return setLokMsg('Peramban ini tidak mendukung lokasi.')
     setLokMsg('Mengambil lokasi…')
-    navigator.geolocation.getCurrentPosition(p => { setPos({ lat: p.coords.latitude, lng: p.coords.longitude }); setLokMsg('') },
-      e => setLokMsg(e.code === 1 ? 'Izin lokasi ditolak. Izinkan lokasi di pengaturan peramban untuk melihat jarak.' : 'Lokasi tidak bisa diambil. Coba lagi.'),
+    const mulai = Date.now()
+    navigator.geolocation.getCurrentPosition(async p => { await tahanMin(mulai); setPos({ lat: p.coords.latitude, lng: p.coords.longitude }); setLokMsg('') },
+      async e => { await tahanMin(mulai); setLokMsg(e.code === 1 ? 'Izin lokasi ditolak. Izinkan lokasi di pengaturan peramban untuk melihat jarak.' : 'Lokasi tidak bisa diambil. Coba lagi.') },
       { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 })
   }
   const jarakM = (o: { lat: number | null; long: number | null }) => (pos && o.lat != null && o.long != null ? meters(pos.lat, pos.lng, o.lat, o.long) : null)
@@ -171,7 +172,7 @@ function Outlet() {
         <label className={`fchip ${kmd ? 'on' : ''}`}><Icon name="users" size={16} /><select aria-label="Filter Kode MD" value={kmd} onChange={e => { setKmd(e.target.value); setPage(0) }}>
           <option value="">Semua Kode MD</option>{kmds.map(k => <option key={k} value={k}>{k}</option>)}</select></label>
         <span className="ot-spasi" />
-        <button type="button" className={`fchip ${pos ? 'on' : ''}`} onClick={ambilLokasi} aria-label="Hitung jarak dari lokasi saya"><Icon name="locate" size={16} /> {pos ? 'Jarak aktif · perbarui' : 'Hitung jarak'}</button>
+        <button type="button" className={`fchip ${pos ? 'on' : ''}`} onClick={ambilLokasi} disabled={lokMsg.endsWith('…')} aria-busy={lokMsg.endsWith('…')} aria-label="Hitung jarak dari lokasi saya">{!lokMsg.endsWith('…') && <Icon name="locate" size={16} />} {lokMsg.endsWith('…') ? 'Memperbarui…' : pos ? 'Jarak aktif · perbarui' : 'Hitung jarak'}</button>
         <label className={`fchip chipcheck ${tanpa ? 'on' : ''}`}><input type="checkbox" checked={tanpa} onChange={e => { setTanpa(e.target.checked); setPage(0) }} /><Icon name="alert" size={16} /> Tanpa koordinat</label>
       </div>
     </div>

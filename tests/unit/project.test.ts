@@ -136,18 +136,27 @@ test('popup project baru, tab Biaya: periode, komponen biaya per frontliner, rin
   assert.doesNotMatch(html, /Cari frontliner/); assert.doesNotMatch(html, /aria-label=\"Gaji Marianah\"/)                                 // tidak ada isian biaya per frontliner
 })
 
-test('popup project baru, tab Produk: katalog aktif, daftar dibawa masih kosong', () => {
+test('popup project baru, tab Produk: layar utama hanya daftar dibawa (kosong) dengan tombol Tambah produk, tanpa angka di tab', () => {
   const html = popup({ tabAwal: 'produk' })
+  assert.match(html, /Belum ada produk di project ini\./); assert.match(html, /Tambah produk<\/button>/)
+  assert.doesNotMatch(html, /aria-label=\"Cari produk\"/); assert.doesNotMatch(html, /BONTEH MATCHA/)   // katalog tidak berdampingan dengan daftar: tampil di layar pilih
+  assert.doesNotMatch(html, /<small>/); assert.doesNotMatch(html, /class=\"cnt\"/)                          // tab dan judul tanpa lencana angka
+})
+
+test('popup project baru, layar pilih produk: katalog aktif, tombol Selesai', () => {
+  const html = popup({ tabAwal: 'produk', pilihAwal: true })
   assert.match(html, /aria-label=\"Cari produk\"/); assert.match(html, /BONTEH MATCHA/); assert.match(html, /SAYANG LIQUID/); assert.doesNotMatch(html, />LAMA</)   // produk nonaktif tidak ditawarkan untuk project baru
-  assert.match(html, /aria-label=\"Tambah produk BONTEH MATCHA\"/); assert.doesNotMatch(html, /aria-label=\"Fokus BONTEH MATCHA\"/); assert.match(html, /Belum ada produk\./)
+  assert.match(html, /aria-label=\"Tambah produk BONTEH MATCHA\"/); assert.doesNotMatch(html, /aria-label=\"Fokus BONTEH MATCHA\"/); assert.match(html, /Selesai<\/button>/)
 })
 
 test('popup project: produk dibawa tampil berurutan sesuai daftar (bukan abjad) dan tidak ada lagi di katalog', () => {
-  const html = popup({ tabAwal: 'produk', proj: { id: 'p1', name: 'P' }, awal: form({ nama: 'P', sdm: [], produk: ['b', 'a'], fokus: [] }) })
+  const awal = form({ nama: 'P', sdm: [], produk: ['b', 'a'], fokus: [] })
+  const html = popup({ tabAwal: 'produk', proj: { id: 'p1', name: 'P' }, awal })
   const daftar = html.slice(html.indexOf('aria-label="Daftar produk project"'))
   assert.ok(daftar.indexOf('SAYANG LIQUID') < daftar.indexOf('BONTEH MATCHA'))                              // urutan didaftarkan: b lebih dulu dari a
   assert.match(daftar, /aria-label=\"Naikkan BONTEH MATCHA\"/); assert.match(daftar, /aria-label=\"Lepas SAYANG LIQUID dari project\"/)
-  assert.doesNotMatch(html, /aria-label=\"Tambah produk BONTEH MATCHA\"/); assert.match(html, /Semua produk katalog sudah masuk project/)   // daftar katalog tidak memanjang
+  const pilih = popup({ tabAwal: 'produk', pilihAwal: true, proj: { id: 'p1', name: 'P' }, awal })
+  assert.doesNotMatch(pilih, /aria-label=\"Tambah produk BONTEH MATCHA\"/); assert.match(pilih, /Semua produk katalog sudah masuk project/)   // daftar katalog tidak memanjang
 })
 
 test('popup project yang ada: anggota dengan cost ratio, rincian biaya per project (x frontliner, x hari kerja), total, tombol hapus', () => {
@@ -206,10 +215,10 @@ test('layar penjualan dan stok frontliner: satu daftar sesuai urutan project, fo
 test('popup project: katalog dikelompokkan per kategori (abjad, tanpa kategori paling bawah), tiap kelompok punya tombol tambah semua', () => {
   const kat = [{ id: 'a', product: 'BONTEH MATCHA', brand: 'BONTEH', category_product: 'BONTEH FESTIVE', active: true }, { id: 'b', product: 'BIO+ 90ML', brand: 'BIO', category_product: 'BD NON FOOD', active: true },
     { id: 'c', product: 'BIO+ 210ML', brand: 'BIO', category_product: 'BD NON FOOD', active: true }, { id: 'd', product: 'LAIN', brand: 'X', active: true }]
-  const html = popup({ katalog: kat, tabAwal: 'produk' })
+  const html = popup({ katalog: kat, tabAwal: 'produk', pilihAwal: true })
   const pos = (t: string) => html.indexOf(t)
   assert.ok(pos('BD NON FOOD') > 0 && pos('BD NON FOOD') < pos('BONTEH FESTIVE') && pos('BONTEH FESTIVE') < pos('Tanpa kategori'))
-  assert.match(html, /aria-label=\"Tambah semua produk BD NON FOOD\">Tambah 2</); assert.doesNotMatch(html, /Tambah semua produk BONTEH FESTIVE/)   // kelompok satu produk tidak perlu tombol
+  assert.match(html, /aria-label=\"Tambah semua produk BD NON FOOD\">Tambah semua</); assert.doesNotMatch(html, /Tambah semua produk BONTEH FESTIVE/)   // kelompok satu produk tidak perlu tombol
   assert.match(html, /aria-expanded=\"true\"/)
 })
 

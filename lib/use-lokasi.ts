@@ -1,5 +1,6 @@
 'use client'
 import { useCallback, useEffect, useState } from 'react'
+import { tahanMin } from './hp'
 
 export type Posisi = { lat: number; lng: number }
 
@@ -11,9 +12,10 @@ export function useLokasi() {
   const ambil = useCallback(() => {
     if (typeof navigator === 'undefined' || !navigator.geolocation) return setPesan('Peramban ini tidak mendukung lokasi.')
     setMuat(true); setPesan('')
+    const mulai = Date.now()
     navigator.geolocation.getCurrentPosition(
-      p => { setPos({ lat: p.coords.latitude, lng: p.coords.longitude }); setMuat(false) },
-      e => { setMuat(false); setPesan(e.code === 1 ? 'Izin lokasi ditolak. Izinkan lokasi di pengaturan peramban.' : 'Lokasi tidak bisa diambil. Coba lagi.') },
+      async p => { await tahanMin(mulai); setPos({ lat: p.coords.latitude, lng: p.coords.longitude }); setMuat(false) },
+      async e => { await tahanMin(mulai); setMuat(false); setPesan(e.code === 1 ? 'Izin lokasi ditolak. Izinkan lokasi di pengaturan peramban.' : 'Lokasi tidak bisa diambil. Coba lagi.') },
       { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 })
   }, [])
   useEffect(() => {

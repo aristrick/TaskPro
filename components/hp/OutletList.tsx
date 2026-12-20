@@ -15,8 +15,8 @@ import type { Me, Outlet, Posisi } from '../../lib/types'
 type Baris = Outlet & { d: number | null }
 
 // Tab "Input": judul, pencarian dan rayon, progres kunjungan, lalu daftar outlet (terdekat dulu). Mode Edit Outlet dan menu ada di sini.
-export default function OutletList({ me, rayon, setRayon, rows, loading, visited, perRayon, pos, getPos, busy, busyId, err, onMasuk, onReload, onToast, bar, luring, jadwal }: {
-  me: Me; rayon: number; setRayon: (r: number) => void; rows: Outlet[]; loading: boolean; visited: Set<number>; perRayon: Record<number, number>; pos: Posisi | null; getPos: () => void
+export default function OutletList({ me, rayon, setRayon, rows, loading, visited, perRayon, pos, getPos, lokMuat, busy, busyId, err, onMasuk, onReload, onToast, bar, luring, jadwal }: {
+  me: Me; rayon: number; setRayon: (r: number) => void; rows: Outlet[]; loading: boolean; visited: Set<number>; perRayon: Record<number, number>; pos: Posisi | null; getPos: () => void; lokMuat?: boolean
   busy: boolean; busyId: number | null; err: string; onMasuk: (r: Outlet) => void; onReload: (keep?: boolean) => void; onToast: (t: string) => void; bar?: ReactNode; luring?: boolean; jadwal?: JadwalHariIni | null }) {
   const dlg = useDialog()
   const [q, setQ] = useState('')
@@ -28,6 +28,11 @@ export default function OutletList({ me, rayon, setRayon, rows, loading, visited
   const [sheetLain, setSheetLain] = useState(false)   // sheet "Outlet dari rayon lain"
   const [savedId, setSavedId] = useState<number | null>(null)
   const closeMenu = () => { setClosingMenu(true); setTimeout(() => { setMenu(false); setClosingMenu(false) }, 200) }
+  const sedangMuat = useRef(false)
+  useEffect(() => {   // menu "Perbarui lokasi" tetap terbuka selama loading, lalu menutup sendiri setelah selesai
+    if (lokMuat) { sedangMuat.current = true; return }
+    if (sedangMuat.current) { sedangMuat.current = false; if (menu) { closeMenu(); onToast('Lokasi diperbarui') } }
+  }, [lokMuat])   // eslint-disable-line react-hooks/exhaustive-deps
   // Mode Edit Outlet: warna status bar ikut merah
   useEffect(() => { document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#F2F4F9'); return () => document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#F2F4F9') }, [editMode])
 
@@ -57,7 +62,7 @@ export default function OutletList({ me, rayon, setRayon, rows, loading, visited
     {menu && <div className={`drawer ${closingMenu ? 'out' : ''}`} onClick={closeMenu}><div onClick={e => e.stopPropagation()}>
       <h3>Menu</h3>
       <a onClick={() => { closeMenu(); setEditMode(true); buzz(25) }}><Icon name="edit" size={20} /> Edit Outlet</a>
-      <a onClick={() => { closeMenu(); getPos(); onReload(true); buzz(10) }}><Icon name="refresh" size={20} /> Perbarui lokasi</a>
+      <a aria-busy={lokMuat} aria-disabled={lokMuat} onClick={() => { if (lokMuat) return; buzz(10); getPos(); onReload(true) }}>{lokMuat ? <span className="spinner" aria-hidden="true" /> : <Icon name="refresh" size={20} />} {lokMuat ? 'Memperbarui lokasi…' : 'Perbarui lokasi'}</a>
       <a onClick={() => { closeMenu(); dlg.alert({ title: 'TaskPro', message: 'Aplikasi kunjungan dan penjualan Taskforce.' }) }}><Icon name="info" size={20} /> About</a></div></div>}
     {sheetRayon && <RayonSheet rayon={rayon} jadwal={rayonJadwal} perRayon={perRayon} onPilih={r => { setRayon(r); localStorage.setItem('rayon', String(r)); buzz(10) }} onClose={() => setSheetRayon(false)} />}
     {sheetLain && tujuanLain.length > 0 && <OutletLainSheet me={me} targets={tujuanLain} onClose={() => setSheetLain(false)} onChanged={() => onReload(true)} onToast={onToast} />}

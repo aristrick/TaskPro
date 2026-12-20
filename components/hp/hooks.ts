@@ -8,6 +8,7 @@ import { kirimSemua, muat, type Hasil } from '../../lib/outbox'
 import type { Kunjungan, Me, Outlet, Posisi, Produk, StokMap } from '../../lib/types'
 import type { Snap } from '../../lib/snapshot'
 import { bacaJadwalHariIni, gabungRayon, type JadwalHariIni } from '../../lib/jadwal'
+import { tahanMin } from '../../lib/hp'
 
 export type Qty = Record<string, number>
 const draftKey = (id: string) => `taskpro-draft-${id}`
@@ -18,14 +19,16 @@ export { draftKey }
 export function useGps() {
   const [pos, setPos] = useState<Posisi | null>(null)
   const [gps, setGps] = useState<'wait' | 'ok' | 'denied' | 'nogeo'>('wait')
+  const [lokMuat, setLokMuat] = useState(false)   // true selama lokasi sedang diambil/diperbarui (untuk animasi di tombol)
   const getPos = useCallback(() => {
     if (!navigator.geolocation) return setGps('nogeo')
-    setGps('wait')
+    setGps('wait'); setLokMuat(true)
+    const mulai = Date.now()
     navigator.geolocation.getCurrentPosition(
-      p => { setPos({ lat: p.coords.latitude, lng: p.coords.longitude }); setGps('ok') },
-      () => setGps('denied'), { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 })
+      async p => { await tahanMin(mulai); setPos({ lat: p.coords.latitude, lng: p.coords.longitude }); setGps('ok'); setLokMuat(false) },
+      async () => { await tahanMin(mulai); setGps('denied'); setLokMuat(false) }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 })
   }, [])
-  return { pos, setPos, gps, getPos }
+  return { pos, setPos, gps, getPos, lokMuat }
 }
 
 // Jadwal rayon hari ini (Schedule Taskforce, migrasi 19). Dibaca ulang tiap aplikasi kembali ke layar dan tiap 5 menit, supaya
