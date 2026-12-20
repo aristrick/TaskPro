@@ -245,8 +245,8 @@ button.danger-fill{background:var(--danger)} button.danger-fill:hover:not(:disab
 .rk-val{font-weight:700;text-align:right;font-variant-numeric:tabular-nums;color:var(--text)}
 .rk-bar{grid-column:1/-1;height:4px;border-radius:99px;background:var(--navy-100);margin-top:6px;overflow:hidden}
 .rk-bar i{display:block;height:100%;background:var(--navy);border-radius:99px}
-.rk-pills{display:flex;gap:6px;justify-content:flex-end}
-.rk-pill{background:var(--navy-100);color:var(--navy);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rk-pills{display:grid;grid-template-columns:58px 74px;gap:6px;justify-content:end;align-items:center}
+.rk-pill{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:26px;background:var(--navy-100);color:var(--navy);border-radius:999px;padding:0 8px;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .rk-rank{flex:none;width:26px;height:26px;border-radius:50%;background:var(--navy-100);color:var(--navy);font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;margin-right:10px}
 .rk-row.rank{grid-template-columns:auto 1fr auto} .rk-row.rank .rk-rank{margin:0}
 .rk-out{border-top:1px solid var(--line)} .rk-card>header+.rk-out{border-top:0} .rk-out>.rk-row{border-top:0}
