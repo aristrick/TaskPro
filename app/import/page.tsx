@@ -78,7 +78,7 @@ function Import() {
   }
 
   return (<>
-    <PageHead title="Import DMP" desc="Unggah file DMP (.xlsx). Formatnya diperiksa dulu; outlet baru, duplikat, dan baris yang ditolak ditampilkan sebelum disimpan." />
+    <PageHead title="Import DMP" />
     <section className="card" aria-label="Langkah 1: pilih cabang dan siapkan file">
       <div className="sech-in"><h3>1. Pilih cabang dan siapkan file</h3></div>
       <div className="row" style={{ margin: 0, alignItems: 'flex-end' }}>
@@ -87,9 +87,6 @@ function Import() {
             <option value="">Pilih cabang…</option>{cabang.map(c => <option key={c.id} value={c.id}>{c.kode} {c.nama}</option>)}</select></label>
         <button className="ghost" disabled={!cid} onClick={unduhContoh}><Icon name="download" size={18} /> Unduh format contoh</button>
       </div>
-      <p className="muted" style={{ margin: '12px 0 0', fontSize: 14 }}>{cid
-        ? <>Format contoh berisi sheet <b>DMP</b> (kosong, isi di sini), <b>CONTOH</b> (pola pengisian), dan <b>PETUNJUK</b> (aturan tiap kolom). KODE MD harus diawali <b>{kode}-</b>.</>
-        : 'Pilih cabang dulu agar format contoh memakai kode cabang yang benar.'}</p>
     </section>
     <section className="card" aria-label="Langkah 2: unggah file">
       <div className="sech-in"><h3>2. Unggah file</h3></div>

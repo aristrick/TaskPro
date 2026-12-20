@@ -63,7 +63,6 @@ function Editor({ v, prods, onClose, onSaved }: { v: any; prods: any[]; onClose:
           <label className="fld"><span className="label">Check-in</span><input type="datetime-local" value={ci} onChange={e => setCi(e.target.value)} /></label>
           <label className="fld"><span className="label">Check-out</span><input type="datetime-local" value={co} onChange={e => setCo(e.target.value)} /></label>
         </div>
-        <p className="muted" style={{ margin: 0, fontSize: 13 }}>Mengubah tanggal memindahkan penjualan ke hari yang baru di Rekap dan Report.</p>
       </section>
 
       <section className="fsec">
@@ -154,7 +153,7 @@ function Penjualan() {
   const tampil = (rows || []).filter(v => !t || `${v.outlets?.name} ${v.outlets?.code} ${v.fl?.user_id} ${v.fl?.nama}`.toLowerCase().includes(t))
   const flOpsi = fls.filter(f => !cab || f.cabang_id === cab)
   return (<>
-    <PageHead title="Edit Penjualan" desc="Koreksi tanggal, produk, jumlah, dan harga pada kunjungan, atau hapus penjualan maupun seluruh kunjungannya. Khusus MDM, wajib beralasan, dan tercatat di Jejak Audit." />
+    <PageHead title="Edit Penjualan" />
     <div className="card"><div className="row" style={{ margin: 0 }}>
       <div className="fld"><span className="label">Periode</span><PintasanTanggal dari={from} sampai={to} onPilih={(a, b) => { setFrom(a); setTo(b) }} /></div>
       <label className="fld"><span className="label">Dari tanggal</span><input type="date" value={from} onChange={e => e.target.value && setFrom(e.target.value)} /></label>
@@ -166,7 +165,7 @@ function Penjualan() {
       {rows && <span className="muted">{tampil.length} kunjungan</span>}</div>
     {terpotong && <div className="notice warn" role="status">Hanya {BATAS} kunjungan terbaru yang dimuat, jadi sebagian data pada rentang ini belum tampil. Persempit tanggal, pilih cabang, atau pilih frontliner. Untuk data lengkap gunakan menu Report.</div>}
     {rows === null ? <SkelRows n={5} /> : tampil.length === 0 ? <Empty icon="search" title="Tidak ada kunjungan pada filter ini">Ubah rentang tanggal, cabang, atau frontliner di atas.</Empty> :
-      <div className="scroll"><table>
+      <div className="scroll"><table className="rc">
         <thead><tr><th>Waktu check-in</th><th>Frontliner</th><th>Outlet</th><th>Penjualan</th><th>Total</th><th><span className="sr-only">Aksi</span></th></tr></thead>
         <tbody>{tampil.map(v => {
           const pcs = v.sales.reduce((a: number, s: any) => a + s.qty, 0), tot = v.sales.reduce((a: number, s: any) => a + Number(s.value), 0)

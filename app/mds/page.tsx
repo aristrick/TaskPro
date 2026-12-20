@@ -76,7 +76,7 @@ function Mds() {
   const tabs: [Filter, string][] = [['all', 'Semua'], ['rmdm', 'RMDM'], ['mds', 'MDS'], ...(role === 'mdm' ? [['mdm', 'MDM'] as [Filter, string]] : [])]
 
   return (<>
-    <PageHead title="MDS &amp; RMDM" desc="Kelola akun supervisor dan cabang yang mereka pegang.">
+    <PageHead title="MDS &amp; RMDM">
       <button onClick={() => setBuka(v => !v)} aria-expanded={buka} aria-controls="form-akun">{buka ? <><Icon name="close" size={16} /> Tutup form</> : <><Icon name="plus" size={18} /> Buat akun</>}</button>
     </PageHead>
 
@@ -87,14 +87,13 @@ function Mds() {
           {role === 'mdm' && <button role="tab" aria-selected={f.role === 'rmdm'} className={f.role === 'rmdm' ? 'on' : ''} onClick={() => setF({ ...f, role: 'rmdm', cabang_id: '' })}>RMDM · banyak cabang</button>}
         </div></div>
       <div className="formgrid">
-        <label className="fld"><span className="label">User ID</span><input placeholder="mis. 0300-MDS01" value={f.user_id} autoCapitalize="characters" onChange={e => setF({ ...f, user_id: e.target.value })} /><small className="fhint">Dipakai untuk login</small></label>
-        <label className="fld"><span className="label">Nama</span><input placeholder="Nama lengkap" value={f.nama} onChange={e => setF({ ...f, nama: e.target.value })} /><small className="fhint">Tampil di daftar akun</small></label>
-        <label className="fld"><span className="label">Password sementara</span><input value={f.password} placeholder="min. 6 karakter" onChange={e => setF({ ...f, password: e.target.value })} /><small className="fhint">Minimal 6 karakter</small></label>
+        <label className="fld"><span className="label">User ID</span><input placeholder="mis. 0300-MDS01" value={f.user_id} autoCapitalize="characters" onChange={e => setF({ ...f, user_id: e.target.value })} /></label>
+        <label className="fld"><span className="label">Nama</span><input placeholder="Nama lengkap" value={f.nama} onChange={e => setF({ ...f, nama: e.target.value })} /></label>
+        <label className="fld"><span className="label">Password sementara</span><input value={f.password} placeholder="min. 6 karakter" onChange={e => setF({ ...f, password: e.target.value })} /></label>
         {f.role === 'mds' && <label className="fld"><span className="label">Cabang</span>
           <select value={f.cabang_id} onChange={e => setF({ ...f, cabang_id: e.target.value })}><option value="">Pilih cabang…</option>{bebasMds.map(c => <option key={c.id} value={c.id}>{cb(c)}</option>)}</select><small className="fhint">Wajib untuk MDS</small></label>}
       </div>
       {f.role === 'mds' && bebasMds.length === 0 && <p className="hint-box" style={{ margin: '0 0 12px' }}>Semua cabang yang bisa Anda kelola sudah punya MDS. Tambahkan cabang baru di menu Cabang, atau pindahkan MDS lama ke cabang lain.</p>}
-      {f.role === 'rmdm' && <p className="muted" style={{ margin: '0 0 12px', fontSize: 13 }}>Cabang yang dicover RMDM diatur setelah akun dibuat (boleh lebih dari satu).</p>}
       {err && <p className="err" role="alert" style={{ margin: '0 0 12px' }}>{err}</p>}
       <div className="row" style={{ justifyContent: 'flex-end', margin: 0 }}>
         <button className="ghost" onClick={() => { setBuka(false); setErr('') }}>Batal</button>

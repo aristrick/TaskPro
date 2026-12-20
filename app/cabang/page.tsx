@@ -51,7 +51,7 @@ function Cabang() {
   }
   async function setRmdm(id: string, v: string) { await supabase.from('cabang').update({ rmdm_id: v || null }).eq('id', id); load() }
   return (<>
-    <PageHead title="Cabang" desc="Kelola cabang, zona waktunya (WIB, WITA, WIT), dan RMDM yang mencover.">
+    <PageHead title="Cabang">
       <button onClick={() => { setErr(''); setBuka(true) }}><Icon name="plus" size={18} /> Tambah</button>
     </PageHead>
     {buka && <SidePanel judul="Tambah cabang" onClose={() => setBuka(false)}>
@@ -64,7 +64,7 @@ function Cabang() {
       {err && <p className="err" role="alert">{err}</p>}
       <div className="row" style={{ justifyContent: 'flex-end', margin: 0 }}><button className="ghost" onClick={() => setBuka(false)}>Batal</button><button onClick={add}><Icon name="plus" size={18} /> Tambah cabang</button></div>
     </SidePanel>}
-    <div className="scroll"><table>
+    <div className="scroll"><table className="rc rc-2">
       <thead><tr><th>Kode</th><th>Nama</th><th>Alamat</th><th>Zona waktu</th><th>MDS</th><th>RMDM</th><th /></tr></thead>
       <tbody>{rows.map(r => <tr key={r.id}>
         <td className="nowrap">{r.kode}</td><td>{r.nama}</td><td>{r.alamat}</td>

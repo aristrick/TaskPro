@@ -56,7 +56,7 @@ function Akun() {
         <button onClick={create}>Buat akun</button>
       </div>
       {err && <p className="err">{err}</p>}
-      <div className="scroll"><table>
+      <div className="scroll"><table className="rc rc-2">
         <thead><tr><th>User ID</th><th>Nama</th><th>Role</th><th>Atasan</th><th /></tr></thead>
         <tbody>{list.map(x => <tr key={x.id}><td>{x.user_id}</td><td>{x.nama}</td><td>{LABEL[x.role] || x.role.toUpperCase()}</td>
           <td>{x.atasan_id ? nama(x.atasan_id) : '-'}</td>

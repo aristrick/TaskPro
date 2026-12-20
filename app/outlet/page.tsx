@@ -156,7 +156,7 @@ function Outlet() {
     <PageHead title="Outlet">
       <MenuAksi teks="Kelola" ikon="settings" label="Kelola outlet" items={[{ label: 'Pindahkan outlet', icon: 'store', onClick: () => setPindah(p => !p) }, ...(mdm ? [{ label: 'Hapus paksa outlet', icon: 'trash', danger: true, onClick: () => setHapusMassal(p => !p) }] : [])]} />
       <MenuAksi teks="Unduh" ikon="download" label="Unduh outlet ke Excel" items={[{ label: 'Download Excel', icon: 'download', onClick: () => unduh(false) }, { label: 'DMP single counting', icon: 'download', onClick: () => unduh(true) }]} />
-      <Link href="/import" className="ot-import"><button type="button"><Icon name="plus" size={18} /> Import DMP</button></Link>
+      <Link href="/import" className="btnlink ot-import"><Icon name="plus" size={18} /> Import DMP</Link>
     </PageHead>
     {hapusMassal && <HapusMassalOutlet kmds={kmds} onDone={() => { load(); refreshKmds() }} />}
     {pindah && <PindahOutlet kmds={kmds} onDone={() => { load(); refreshKmds() }} />}
@@ -185,7 +185,7 @@ function Outlet() {
       <div className="row"><button onClick={save}>Simpan</button><button className="ghost" onClick={() => { setEd(null); setErr('') }}>Batal</button><div className="grow" /><button className="ghost danger" onClick={() => hapus(ed)}><Icon name="trash" size={16} /> Hapus outlet</button></div>
     </SidePanel>}
     <div className="ot-meta"><span><b>{fmtN(total)}</b> outlet</span><span className="muted">Halaman {page + 1} dari {Math.max(1, Math.ceil(total / PAGE))}</span></div>
-    <div className="scroll"><table className="ot-tbl">
+    <div className="scroll"><table className="ot-tbl rc rc-2">
       <thead><tr><th>Kode</th><th>Outlet</th><th>Rayon · KODE MD</th><th>Koordinat</th><th>Status</th><th className="jr">Jarak</th><th /></tr></thead>
       <tbody>{loading ? <tr><td colSpan={7}><SkelRows n={5} /></td></tr> : rows.map(r => <tr key={r.id} className={`klik ${r.lat == null || r.long == null ? 'nolat-tr' : ''}`} onClick={() => { setEd({ ...r }); setErr('') }}>
         <td className="nowrap ot-kode">{r.code}</td>

@@ -27,8 +27,30 @@ const PRIMER = ['/', '/schedule', '/report', '/outlet', '/pantau']
 // MDS, TL, dan Kormot bekerja di lapangan: tiga menu Tracking Go tampil duluan, sisanya lewat Menu.
 const PRIMER_LAPANGAN = ['/tracking/backtrack', '/tracking/otj', '/tracking/riwayat']
 
+// Tabel bertanda class "rc" tampil sebagai kartu di layar HP. Judul kolom disalin ke tiap sel (data-l) supaya setiap nilai tetap berlabel.
+function useLabelTabel() {
+  useEffect(() => {
+    let raf = 0
+    const beri = () => {
+      document.querySelectorAll('table.rc').forEach(t => {
+        const h = Array.from(t.querySelectorAll('thead th')).map(x => (x.querySelector('.sr-only') ? '' : (x.textContent || '').trim()))
+        t.querySelectorAll('tbody tr').forEach(tr => {
+          if ((tr as HTMLElement).classList.contains('pk-grp')) return
+          Array.from(tr.children).forEach((td, i) => { if (h[i] && td.getAttribute('data-l') !== h[i]) td.setAttribute('data-l', h[i]); else if (!h[i] && td.hasAttribute('data-l')) td.removeAttribute('data-l') })
+        })
+      })
+    }
+    const jadwal = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(beri) }
+    beri()
+    const mo = new MutationObserver(jadwal)
+    mo.observe(document.body, { childList: true, subtree: true })
+    return () => { mo.disconnect(); cancelAnimationFrame(raf) }
+  }, [])
+}
+
 export default function Shell({ roles, children }: { roles: string[]; children: React.ReactNode }) {
   const router = useRouter(), path = usePathname(), dlg = useDialog()
+  useLabelTabel()
   const [me, setMe] = useState<any>(cachedMe())
   const [gpsOff, setGpsOff] = useState(false)
   const [menu, setMenu] = useState(false), [akun, setAkun] = useState(false)

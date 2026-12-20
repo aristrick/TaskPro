@@ -120,7 +120,6 @@ export default function OutletLainSheet({ me, targets, onClose, onChanged, onToa
   return <BottomSheet judul="Outlet dari rayon lain" onClose={onClose} tombolTutup>
     <div className="olain">
       <div className="olain-ctl">
-        <p className="olain-sub">Masuk ke <RayonTag r={target} aktif /> sebagai outlet <b>Ganda</b>. Outlet tetap satu, riwayat penjualannya sama.</p>
         {targets.length > 1 && <div className="olain-target" role="group" aria-label="Rayon tujuan"><span>Tujuan</span>{targets.map(r =>
           <button key={r} type="button" aria-pressed={r === target} className={r === target ? 'on' : ''} onClick={() => gantiTujuan(r)}>{kodeRayon(r)}</button>)}</div>}
         <div className="olain-tabs" role="tablist" aria-label="Pilih tampilan">

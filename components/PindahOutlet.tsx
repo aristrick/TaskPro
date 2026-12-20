@@ -50,6 +50,5 @@ export default function PindahOutlet({ kmds, onDone }: { kmds: string[]; onDone:
       <div className="row" style={{ margin: 0 }}>
         <button disabled={busy || !n} aria-busy={busy} onClick={pindah}><Icon name="store" size={18} /> {n === null ? 'Pindahkan' : `Pindahkan ${n} outlet`}</button>
         {dari && ke && n === 0 && <span className="muted">Tidak ada outlet yang cocok.</span>}</div>
-      <p className="muted" style={{ margin: '8px 0 0', fontSize: 13 }}>Tujuan harus akun frontliner di cabang yang sama. Sebelum menghapus akun frontliner, pindahkan dulu semua outletnya.</p>
     </div>)
 }

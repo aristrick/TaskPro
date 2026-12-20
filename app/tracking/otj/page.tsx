@@ -162,7 +162,7 @@ function Otj() {
   if (siap && cabs.length === 0) return <><PageHead title="OTJ" /><Empty icon="alert" title="Belum ada cabang untuk akun ini">Minta MDM mengatur cabang akun Anda.</Empty></>
   const sisaPra = butirPra.length - hitung(butirPra, pra), sisaPasca = butirPasca.length - hitung(butirPasca, pasca), sisaBaru = butirKun.length - hitung(butirKun, jawabBaru)
   return (<div className="otj">
-    <PageHead title="OTJ (On the Job Assessment)" desc="Isi bertahap: Pra-Kunjungan, Selama Kunjungan (per toko), lalu Pasca-Kunjungan. Tiap tahap terkunci setelah dikonfirmasi selesai." />
+    <PageHead title="OTJ (On the Job Assessment)" />
     {migrasi && <Empty icon="alert" title="Database belum siap untuk Tracking Go">Jalankan <b>22_migration.sql</b> sekali di Supabase &gt; SQL Editor, lalu coba simpan lagi.</Empty>}
     {drafAda && tahap !== 'selesai' && <div className="notice warn" role="status"><span>Draf OTJ yang belum selesai dipulihkan dari perangkat ini.</span><button type="button" className="ghost" onClick={ulang}>Hapus draf</button></div>}
     <Penanda tahap={tahap} />

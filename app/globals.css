@@ -1968,3 +1968,62 @@ button.rk-tog:hover:not(:disabled) .rk-rank,button.rk-tog:active:not(:disabled) 
   .otj-add-aksi>button{width:100%}
 }
 @media (prefers-reduced-motion:reduce){.otj-prog i,.otj-row{transition:none}}
+
+/* ===== v34: rapikan tampilan HP — kolom tanggal tidak keluar batas, header & tombol seragam, tabel jadi kartu, filter Outlet rata ===== */
+input,select,textarea{box-sizing:border-box;max-width:100%}
+input[type="date"],input[type="datetime-local"],input[type="time"],input[type="month"]{display:block;width:100%;min-width:0;-webkit-appearance:none;appearance:none;text-align:left;line-height:1.2}
+input[type="date"]::-webkit-date-and-time-value,input[type="datetime-local"]::-webkit-date-and-time-value,input[type="time"]::-webkit-date-and-time-value{text-align:left;min-height:1.2em;margin:0}
+.ot-import{text-decoration:none}
+
+@media (max-width:700px){
+  /* Header halaman: tombol dan pilihan tersusun rata, tinggi sama */
+  .pagehead-a{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}
+  .pagehead-a>*{min-width:0;width:100%;margin:0}
+  .pagehead-a>.fld-inline,.pagehead-a>.ot-import,.pagehead-a>:only-child{grid-column:1/-1}
+  .pagehead-a:not(:has(>.fld-inline:first-child))>:last-child:nth-child(odd){grid-column:1/-1}
+  .pagehead-a:has(>.fld-inline:first-child)>:last-child:nth-child(even){grid-column:1/-1}
+  .pagehead-a>.ot-import{order:-1}
+  .pagehead-a button,.pagehead-a .btnlink,.pagehead-a .mk-btn{min-height:48px;width:100%;justify-content:center;font-size:15px;white-space:nowrap}
+  .pagehead-a .menuaksi{display:block}
+  .pagehead-a .menuaksi:first-of-type .menuaksi-list{left:0;right:auto}
+  .pagehead-a select{width:100%}
+
+  /* Filter Outlet: ukuran chip sama, dua kolom */
+  .ot-filter{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .ot-filter>.fchip{width:100%;min-width:0;min-height:48px;justify-content:flex-start}
+  .ot-filter>.fchip:first-child{grid-column:1/-1}
+  .ot-filter>.fchip select{flex:1;min-width:0;max-width:none;width:100%}
+  .ot-filter>.fchip svg{flex:none}
+  .ot-filter>button.fchip,.ot-filter>.chipcheck{justify-content:center;padding:0 10px;font-size:14px;white-space:nowrap}
+  .ot-pager{display:grid;grid-template-columns:1fr auto 1fr;gap:8px}
+
+  /* Tabel -> kartu */
+  .scroll:has(>table.rc){background:transparent;border:0;box-shadow:none;overflow:visible;border-radius:0}
+  table.rc,table.rc tbody{display:block;width:100%;min-width:0!important}
+  table.rc colgroup,table.rc thead{display:none}
+  table.rc tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;position:relative;margin:0 0 10px;padding:14px 16px;background:var(--surface);border:0;border-radius:18px}
+  table.rc td{display:block;min-width:0;width:auto;height:auto;padding:0;border:0;text-align:left;white-space:normal;overflow-wrap:anywhere;font-size:14.5px}
+  table.rc td[data-l]::before{content:attr(data-l);display:block;margin-bottom:2px;font-size:12px;font-weight:600;color:var(--muted)}
+  table.rc td:first-child,table.rc.rc-2 td:nth-child(2),table.rc td[colspan]{grid-column:1/-1}
+  table.rc td:first-child::before,table.rc.rc-2 td:nth-child(2)::before,table.rc td.td-aksi::before,table.rc td[colspan]::before{display:none}
+  table.rc td:first-child,table.rc.rc-2 td:nth-child(2){padding-right:44px}
+  table.rc td[colspan]:first-child{padding-right:0}
+  table.rc td:not([data-l]):not(:first-child){grid-column:1/-1}
+  table.rc td.td-aksi:not(:first-child){position:absolute;top:8px;right:8px;grid-column:auto;padding:0;width:auto}
+  table.rc td.jr{text-align:left}
+  table.rc td:empty:not(.td-aksi){display:none}
+  table.rc tr.pk-grp{display:block;margin:16px 0 8px;padding:0;background:var(--navy-100);border-radius:14px}
+  table.rc tr.pk-grp td{padding:0;background:transparent}
+  table.rc tr.klik:active{background:var(--navy-100)}
+  /* Outlet: kode di atas nama, lalu rayon/status dan koordinat/jarak */
+  .ot-tbl td.ot-kode{order:1;font-size:12.5px;padding-right:44px}
+  .ot-tbl td.ot-nama{order:2}
+  .ot-tbl td.ot-ry{order:3} .ot-tbl td.ot-st{order:4;display:block}
+  .ot-tbl td.ot-koor{order:5} .ot-tbl td.jr{order:6}
+  .ot-tbl td.ot-kode,.ot-tbl td.ot-nama{min-width:0}
+  .ot-tbl td.ot-kode{grid-column:1/-1}
+  .ot-tbl td.ot-nama{padding-right:0;margin-top:-6px}
+  /* Frontliner: nama + peran di atas, detail di bawah */
+  .tfl td:first-child{overflow:visible}
+  .tfl td.stat{grid-column:auto}
+}

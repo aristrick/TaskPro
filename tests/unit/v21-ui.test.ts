@@ -44,6 +44,6 @@ test('RentangTanggal: satu tombol dengan label rentang; hari ini ditandai; kalen
 test('Ketentuan & Panduan: bab bernomor dan pasal bernomor, semua bab tertutup di awal', () => {
   const html = renderToStaticMarkup(h(KetentuanSistem))
   assert.match(html, /Ketentuan &amp; Panduan Penggunaan/)
-  for (const b of ['Peran dan hak akses', 'Project', 'Schedule', 'Outlet', 'Report', 'Check-in, penjualan, dan stok']) assert.match(html, new RegExp(b))
-  assert.equal((html.match(/aria-expanded=\"false\"/g) || []).length, 6); assert.doesNotMatch(html, /tnc-pasal/)
+  for (const b of ['Peran dan hak akses', 'Project', 'Schedule', 'Outlet', 'Import DMP', 'Akun dan Frontliner', 'Produk dan harga', 'Stok pembawaan', 'Edit Penjualan', 'Tracking Go', 'Pantau', 'Report', 'Check-in, penjualan, dan stok']) assert.match(html, new RegExp(b))
+  assert.equal((html.match(/aria-expanded=\"false\"/g) || []).length, 13); assert.doesNotMatch(html, /tnc-pasal/)
 })

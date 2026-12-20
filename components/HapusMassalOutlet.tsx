@@ -67,6 +67,5 @@ export default function HapusMassalOutlet({ kmds, onDone }: { kmds: string[]; on
         <div className="row" style={{ margin: 0 }}>
           <button className="btn-danger" disabled={!siap || busy} aria-busy={busy} onClick={hapus}><Icon name="trash" size={18} /> {akan > 0 ? `Hapus ${akan} outlet` : 'Tidak ada yang bisa dihapus'}</button>
         </div></>}
-      <p className="muted" style={{ margin: '12px 0 0', fontSize: 13 }}>Sebelum menghapus, unduh dulu datanya lewat <b>Download Excel</b>. Outlet yang dihapus disimpan di arsip selama 90 hari dan tindakan ini tercatat di Jejak Audit.</p>
     </div>)
 }

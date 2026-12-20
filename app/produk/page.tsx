@@ -77,17 +77,15 @@ function Produk() {
   const inp = (k: string, label: string, ph = '') => <label className="fld"><span className="label">{label}</span><input placeholder={ph} value={f[k]} onChange={e => setF({ ...f, [k]: e.target.value })} /></label>
   const jumlahAktif = useMemo(() => rows.filter(r => r.active).length, [rows])
   return (<>
-    <PageHead title="Produk" desc={boleh ? 'Katalog produk dan harganya. Semua cabang memakai nama yang sama; MDS memilih produk untuk project-nya di menu Project.' : 'Katalog produk dan harganya, dikelola MDM/RMDM. Pilih produk untuk project Anda di menu Project.'}>
+    <PageHead title="Produk">
       {boleh && <><button className="ghost" onClick={() => { setCatErr(''); setKelola(true) }}>Kelola kategori</button><button onClick={() => { setEditId(''); setF(EMPTY); setErr(''); setBuka(true) }}><Icon name="plus" size={18} /> Tambah</button></>}
     </PageHead>
-    {!boleh && peran && <div className="notice" role="note"><Icon name="lock" size={16} /> Nama produk hanya bisa dibuat oleh MDM atau RMDM agar sama di semua cabang. Produk yang belum ada? Minta MDM/RMDM menambahkannya, lalu pilih di menu Project.</div>}
     {buka && boleh && <SidePanel judul={editId ? 'Edit produk' : 'Tambah produk'} onClose={tutup}>
       <div className="formstack">{inp('product', 'Produk', 'mis. MAC RTD')}{inp('sku_code', 'SKU Code')}{inp('brand', 'Brand')}<label className="fld"><span className="label">Kategori</span><select value={f.category_id} onChange={e => setF({ ...f, category_id: e.target.value })}><option value="">Tanpa kategori</option>{cats.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>{inp('price', 'Harga')}</div>
       {err && <p className="err" role="alert">{err}</p>}
       <div className="row" style={{ justifyContent: 'flex-end', margin: 0 }}><button className="ghost" onClick={tutup}>Batal</button><button onClick={simpan}>{editId ? 'Simpan perubahan' : 'Tambah'}</button></div>
     </SidePanel>}
     {kelola && boleh && <SidePanel judul="Kategori produk" onClose={() => setKelola(false)}>
-      <p className="muted" style={{ margin: 0 }}>Buat kategori sesuai kebutuhan (mis. Food, HC, Dishwash), lalu pilih kategorinya saat menambah atau mengubah produk. Kategori hanya mengelompokkan tampilan.</p>
       <div className="formstack">{cats.length === 0 && <p className="muted">Belum ada kategori.</p>}
         {cats.map(c => <div className="row" key={c.id} style={{ margin: 0, gap: 8 }}>
           <input aria-label={`Nama kategori ${c.name}`} value={catEdit[c.id] ?? c.name} onChange={e => setCatEdit({ ...catEdit, [c.id]: e.target.value })} onBlur={() => ubahCat(c)} onKeyDown={e => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} />
@@ -98,7 +96,7 @@ function Produk() {
     </SidePanel>}
     {!buka && err && <p className="err" role="alert">{err}</p>}
     <p className="muted" style={{ margin: '0 0 8px' }}>{rows.length} produk · {jumlahAktif} aktif</p>
-    <div className="scroll"><table>
+    <div className="scroll"><table className="rc">
       <thead><tr><th>Produk</th><th>SKU</th><th>Brand</th><th>Harga</th><th>Dipakai di</th><th>Aktif</th>{boleh && <th />}</tr></thead>
       {kelompok.map(g => <tbody key={g.id}>
         <tr className="pk-grp"><td colSpan={boleh ? 7 : 6}><button type="button" className="pk-grp-btn" aria-expanded={!lipat[g.id]} onClick={() => setLipat({ ...lipat, [g.id]: !lipat[g.id] })}>
@@ -111,7 +109,6 @@ function Produk() {
           {boleh && <td className="td-aksi"><MenuAksi label={`Aksi untuk ${r.product}`} items={[{ label: 'Edit produk', icon: 'edit', onClick: () => edit(r) }, { label: 'Hapus produk', icon: 'trash', danger: true, onClick: () => hapus(r) }]} /></td>}</tr>)}
       </tbody>)}
     </table></div>
-    <p className="muted">Harga yang diubah hanya berlaku untuk penjualan berikutnya. Produk dan produk fokus per project diatur di halaman Project. Produk yang sudah pernah terjual tidak bisa dihapus; nonaktifkan agar riwayat tetap utuh.</p>
   </>)
 }
 export default function Page() { return <Shell roles={['mds', 'mdm', 'rmdm']}><Produk /></Shell> }

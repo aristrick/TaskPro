@@ -67,7 +67,6 @@ export default function KonfirmasiPanel({ stop, indeks, onTersimpan, onBatal = (
     <div className="tg-panel">
       {detail}
       {k && <div className="tg-hasil bt-terisi"><b><Icon name="check" size={16} /> Sudah diisi</b>Toko ada: {k.toko_ada ? 'Ya' : 'Tidak'} · Penjualan sesuai: {k.penjualan_sesuai ? 'Ya' : 'Tidak'} · Jam: {sing(k.jam_kunjungan)} · On Rayon: {sing(k.on_rayon)} · Manual: {sing(k.kunjungan_manual)} · PV≤1: {sing(k.pv_satu)} — oleh {k.oleh_nama || '-'}{k.jarak_m != null ? ` (${k.jarak_m} m dari outlet)` : ''}</div>}
-      {k && <p className="muted" style={{ fontSize: 13, margin: '8px 0 0' }}>Hasil konfirmasi tidak bisa diubah. Jika keliru, minta MDM atau RMDM menghapusnya di menu Riwayat, lalu isi ulang.</p>}
       {!k && (
         <div className="tg-form">
           <div className="tg-q"><b className="tg-lbl"><span className="tg-qn" aria-hidden="true">1</span>Apakah toko ada?</b><PilihanOpsi label="Apakah toko ada?" nilai={ada} opsi={OPSI_YA_TIDAK} onPilih={setAda} /></div>
@@ -80,7 +79,6 @@ export default function KonfirmasiPanel({ stop, indeks, onTersimpan, onBatal = (
             <textarea className="tg-ta" aria-label="Temuan lain" rows={2} placeholder="Opsional" value={temuan} maxLength={1000} onChange={e => setTemuan(e.target.value)} /></div>
           <div className="tg-q"><b className="tg-lbl">Hasil diskusi dengan Salesman atas ketidaksesuaian (DKS vs Hasil Back Track)</b>
             <textarea className="tg-ta" aria-label="Hasil diskusi" rows={2} placeholder="Opsional" value={diskusi} maxLength={1000} onChange={e => setDiskusi(e.target.value)} /></div>
-          <p className="fhint">Konfirmasi hanya bisa disimpan saat Anda berada di outlet (maksimal {RADIUS_M} m). Lokasi dicek saat menekan Simpan.</p>
           <div className="tg-aksi tg-sticky">
             <div className={`tg-prog ${terjawab === total ? 'penuh' : ''}`}>
               <div className="tg-prog-teks" aria-live="polite"><span>{terjawab === total ? 'Semua sudah terjawab' : 'Terjawab'}</span><b>{terjawab}/{total}</b></div>

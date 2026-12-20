@@ -77,7 +77,7 @@ function Frontliner() {
   }
   const tampil = !!cid
   return (<>
-    <PageHead title="Frontliner" desc="Kelola akun frontliner, TL, dan Kormot per cabang, termasuk batas check-out dan GPS wajib.">
+    <PageHead title="Frontliner">
       <label className="fld-inline"><span className="label">Cabang</span>
         <select value={cid} onChange={e => setCid(e.target.value)}>
           <option value="">Pilih cabang…</option>{cabang.map(c => <option key={c.id} value={c.id}>{c.kode} {c.nama}</option>)}</select></label>
@@ -88,7 +88,7 @@ function Frontliner() {
       <div className="formstack">
         <label className="fld"><span className="label">Role</span><select value={f.role} disabled={!!editId} onChange={e => setF({ ...f, role: e.target.value })}>
           {Object.entries(LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
-        <label className="fld"><span className="label">User ID</span><input placeholder={`mis. ${kode}-TMTB01`} disabled={!!editId} value={f.user_id} onChange={e => setF({ ...f, user_id: e.target.value })} /><small className="fhint">Dipakai untuk login</small></label>
+        <label className="fld"><span className="label">User ID</span><input placeholder={`mis. ${kode}-TMTB01`} disabled={!!editId} value={f.user_id} onChange={e => setF({ ...f, user_id: e.target.value })} /></label>
         <label className="fld"><span className="label">Nama</span><input placeholder="Nama lengkap" value={f.nama} onChange={e => setF({ ...f, nama: e.target.value })} /></label>
         <label className="fld"><span className="label">{editId ? 'Password baru' : 'Password sementara'}</span><input placeholder={editId ? 'Kosongkan jika tidak diganti' : 'min. 6 karakter'} value={f.password} onChange={e => setF({ ...f, password: e.target.value })} /></label>
         {f.role === 'frontliner' && <label className="fld"><span className="label">Atasan</span><select value={f.atasan_id} onChange={e => setF({ ...f, atasan_id: e.target.value })}>
@@ -102,7 +102,7 @@ function Frontliner() {
     {tampil && !buka && err && <p className="err" role="alert">{err}</p>}
     {tampil && (list.length === 0
       ? <Empty icon="users" title="Belum ada akun di cabang ini">Tambahkan TL atau Kormot lebih dulu, lalu frontliner.</Empty>
-      : <div className="scroll"><table className="tfl">
+      : <div className="scroll"><table className="tfl rc">
         <colgroup><col /><col className="c-atasan" /><col className="c-gps" /><col className="c-menit" /><col className="c-status" /><col className="c-aksi" /></colgroup>
         <thead><tr><th>Akun</th><th>Atasan</th><th>GPS wajib</th><th title="Jarak waktu minimal dari check-in sampai frontliner boleh check-out. 0 = tanpa batas.">Check-out min.</th><th>Status</th><th><span className="sr-only">Aksi</span></th></tr></thead>
         <tbody>{list.map(x => <tr key={x.id} className={LABEL[x.role] ? 'klik' : ''} onClick={() => LABEL[x.role] && edit(x)}>

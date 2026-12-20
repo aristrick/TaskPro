@@ -39,7 +39,6 @@ export default function AkunCard({ m, cabang, bebasMds, bebasR, viewerRole, stat
           <select value="" aria-label={punya.length ? 'Pindah ke cabang lain' : 'Tetapkan cabang'} onChange={e => e.target.value && onOp({ id: m.id, op: 'mds_cabang', cabang_id: e.target.value },
             punya.length ? { title: 'Pindahkan cabang MDS?', message: <><b>{m.nama}</b> hanya bisa memegang 1 cabang, jadi cabang lamanya akan dilepas.</> } : undefined)}>
             <option value="">Pilih cabang tujuan…</option>{bebasMds.map(c => <option key={c.id} value={c.id}>{cb(c)}</option>)}</select>
-          {punya.length > 0 && <small className="fhint">Cabang lama otomatis dilepas.</small>}
         </label>
       </div>}
 

@@ -42,7 +42,6 @@ export default function TambahOutletDialog({ rayons, outlets, onTambah, onTutup 
     <div className="overlay" onMouseDown={e => e.target === e.currentTarget && onTutup()} onKeyDown={tombol}>
       <div className="dialog left tdbox" role="dialog" aria-modal="true" aria-labelledby="td-judul" ref={box}>
         <h3 id="td-judul">Tambah outlet dari rayon lain</h3>
-        <p className="rpsub">Outlet yang dipilih tetap satu outlet (Outlet ID dan riwayat penjualannya sama). Ia hanya ikut tampil di rayon tujuan, dan di kedua rayon diberi tanda <b>Ganda</b>.</p>
         <div className="td-filter">
           {rayons.length > 1
             ? <label className="td-f">Masukkan ke rayon<select value={target} onChange={e => { setTarget(Number(e.target.value)); setPilih(new Set()); setMaks(HALAMAN) }}>

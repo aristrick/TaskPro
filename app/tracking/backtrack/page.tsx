@@ -98,7 +98,7 @@ function BackTracking() {
 
   if (siap && cabs.length === 0) return <><PageHead title="Back Tracking" /><Empty icon="alert" title="Belum ada cabang untuk akun ini">{galatAwal || 'Minta MDM mengatur cabang akun Anda.'}</Empty></>
   return (<>
-    <PageHead title="Back Tracking" desc="Pilih frontliner dan tanggal, lalu ketuk outlet untuk mengisi Back Tracking. Urutan outlet mengikuti kunjungan frontliner." />
+    <PageHead title="Back Tracking" />
     {migrasi && <Empty icon="alert" title="Database belum siap untuk Tracking Go">Jalankan <b>22_migration.sql</b> sekali di Supabase &gt; SQL Editor, lalu muat ulang halaman ini.</Empty>}
     <section className="tg-filter" aria-label="Pilih frontliner dan tanggal">
       {cabs.length > 1 && <label><span className="tg-lbl">Cabang</span><select value={cab} onChange={e => setCab(e.target.value)}><option value="">Semua cabang</option>{cabs.map(c => <option key={c.id} value={c.id}>{c.kode} · {c.nama}</option>)}</select></label>}
@@ -190,7 +190,6 @@ function BackTracking() {
           </div>
           <label style={{ display: 'block', marginTop: 12 }}><span className="tg-lbl">Tindak lanjut ketidaksesuaian (kesimpulan seluruh laporan)</span><textarea className="tg-ta" rows={2} placeholder="Opsional" value={info.tindaklanjut} onChange={ubah('tindaklanjut')} /></label>
           <div className="tg-aksi" style={{ marginTop: 12 }}><button type="button" onClick={unduhFormat} disabled={unduh} aria-busy={unduh}><Icon name="download" size={18} /> Unduh format Back Track (.xlsx)</button></div>
-          <p className="fhint" style={{ marginTop: 8 }}>Outlet yang belum dikonfirmasi diekspor dengan kolom indikator kosong.</p>
         </details>
       </>)}
 

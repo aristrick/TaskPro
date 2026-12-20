@@ -52,7 +52,7 @@ function Stok() {
   const per = (id: string) => rows.filter(r => r.frontliner_id === id).sort((a, b) => (prods[a.product_id]?.product || '').localeCompare(prods[b.product_id]?.product || ''))
   const belum = daftar.filter(f => per(f.id).length === 0)
   return (<>
-    <PageHead title="Stok Pembawaan" desc="Stok yang dibawa frontliner tiap hari. Penjualan tidak bisa melebihi stok ini." />
+    <PageHead title="Stok Pembawaan" />
     <div className="card"><div className="row" style={{ margin: 0 }}>
       <div className="fld"><span className="label">Hari</span><PintasanTanggal dari={tgl} onPilih={a => setTgl(a)} /></div>
       <label className="fld"><span className="label">Tanggal</span><input type="date" value={tgl} onChange={e => e.target.value && setTgl(e.target.value)} /></label>
@@ -67,14 +67,13 @@ function Stok() {
         <div className="card" key={f.id}>
           <div className="row" style={{ marginBottom: rs.length ? 8 : 0 }}><b>{f.user_id} · {f.nama}</b><div className="grow" />
             {rs.length ? <><span className="chip">Dibawa {t.d}</span><span className="chip">Terjual {t.t}</span><span className="chip">Sisa {t.d - t.t}</span></> : <span className="chip warnchip">Belum mengisi stok</span>}</div>
-          {rs.length > 0 && <div className="scroll"><table>
+          {rs.length > 0 && <div className="scroll"><table className="rc">
             <thead><tr><th>Produk</th><th>Dibawa</th><th>Terjual</th><th>Sisa</th>{admin && <th />}</tr></thead>
             <tbody>{rs.map(r => <tr key={r.product_id}><td>{prods[r.product_id]?.product || '-'}</td><td>{r.dibawa}</td><td>{r.terjual}</td>
               <td className={r.dibawa - r.terjual < 0 ? 'err' : ''}>{r.dibawa - r.terjual}</td>
               {admin && <td><button className="ghost" onClick={() => koreksi(f, r)}><Icon name="edit" size={16} /> Koreksi</button></td>}</tr>)}</tbody></table></div>}
         </div>)
     })}</>}
-    <p className="muted">Stok diisi frontliner lewat Profile di HP. Koreksi oleh MDS/RMDM/MDM wajib beralasan dan tercatat di Jejak Audit. Sisa negatif berarti ada penjualan yang melebihi stok (terjadi jika aturan batas stok dimatikan).</p>
   </>)
 }
 export default function Page() { return <Shell roles={['mds', 'mdm', 'rmdm', 'tl', 'kormot']}><Stok /></Shell> }

@@ -67,7 +67,7 @@ function Riwayat() {
 
   const rows = tab === 'bt' ? bt : otj, penuh = !!rows && rows.length >= BATAS
   return (<>
-    <PageHead title="Riwayat" desc="Hasil konfirmasi Back Tracking dan hasil OTJ yang pernah disimpan, sesuai cabang yang menjadi wewenang Anda.">
+    <PageHead title="Riwayat">
       <button type="button" className="ghost" onClick={unduhSemua} disabled={!rows?.length}><Icon name="download" size={16} /> Unduh Excel</button></PageHead>
     {migrasi && <Empty icon="alert" title="Database belum siap untuk Tracking Go">Jalankan <b>22_migration.sql</b> sekali di Supabase &gt; SQL Editor, lalu muat ulang halaman ini.</Empty>}
     <div className="seg" role="tablist" style={{ maxWidth: 360, marginBottom: 12 }}>
@@ -81,12 +81,12 @@ function Riwayat() {
     {pesan && <div className="notice bad" role="alert">{pesan}</div>}
     {penuh && <div className="notice warn" role="status">Menampilkan {BATAS} data terbaru. Pilih tanggal atau cabang untuk mempersempit.</div>}
     {rows === null ? <SkelRows n={5} /> : rows.length === 0 ? <Empty icon="list" title={tab === 'bt' ? 'Belum ada riwayat Back Tracking' : 'Belum ada riwayat OTJ'}>Hasil yang disimpan akan muncul di sini.</Empty>
-      : tab === 'bt' ? <div className="scroll"><table className="tg-tabel"><thead><tr><th>Tgl kunjungan</th><th>Tgl back tracking</th><th>Outlet</th><th>Frontliner</th><th>Toko ada?</th><th>Penjualan sesuai?</th><th>Jam</th><th>On rayon</th><th>Manual</th><th>PV ≤ 1</th><th>Jarak GPS</th><th>Temuan lain</th><th>Hasil diskusi</th><th>Oleh</th>{boleh && <th><span className="sr-only">Aksi</span></th>}</tr></thead>
+      : tab === 'bt' ? <div className="scroll"><table className="tg-tabel rc"><thead><tr><th>Tgl kunjungan</th><th>Tgl back tracking</th><th>Outlet</th><th>Frontliner</th><th>Toko ada?</th><th>Penjualan sesuai?</th><th>Jam</th><th>On rayon</th><th>Manual</th><th>PV ≤ 1</th><th>Jarak GPS</th><th>Temuan lain</th><th>Hasil diskusi</th><th>Oleh</th>{boleh && <th><span className="sr-only">Aksi</span></th>}</tr></thead>
         <tbody>{(bt ?? []).map(r => <tr key={r.id}><td>{r.visit_date}</td><td>{dt(r.created_at)}</td><td><b>{r.outlet_nama}</b><div className="muted" style={{ fontSize: 12 }}>{r.outlet_kode}</div></td><td>{r.frontliner_nama}<div className="muted" style={{ fontSize: 12 }}>{r.cabang?.nama}</div></td>
           <td>{r.toko_ada ? 'Ya' : 'Tidak'}</td><td>{r.penjualan_sesuai ? 'Ya' : 'Tidak'}</td><td><Status s={r.jam_kunjungan?.status} /></td><td><Status s={r.on_rayon?.status} /></td><td><Status s={r.kunjungan_manual?.status} /></td><td><Status s={r.pv_satu?.status} /></td>
           <td>{r.jarak_m != null ? `${r.jarak_m} m` : '-'}</td><td style={{ maxWidth: 200 }}>{r.temuan_lain || '-'}</td><td style={{ maxWidth: 200 }}>{r.hasil_diskusi || '-'}</td><td>{r.oleh_nama}</td>
           {boleh && <td><button type="button" className="ghost danger" aria-label={`Hapus konfirmasi ${r.outlet_nama}`} onClick={() => hapus('backtrack_konfirmasi', r.id, `Konfirmasi ${r.outlet_nama} (${r.visit_date})`)}><Icon name="trash" size={16} /></button></td>}</tr>)}</tbody></table></div>
-      : <div className="scroll"><table className="tg-tabel"><thead><tr><th>Tanggal</th><th>Tipe</th><th>Divisi</th><th>Frontliner</th><th>Cabang</th><th>Jumlah toko</th><th>Nilai total</th><th>Dinilai oleh</th><th><span className="sr-only">Aksi</span></th></tr></thead>
+      : <div className="scroll"><table className="tg-tabel rc"><thead><tr><th>Tanggal</th><th>Tipe</th><th>Divisi</th><th>Frontliner</th><th>Cabang</th><th>Jumlah toko</th><th>Nilai total</th><th>Dinilai oleh</th><th><span className="sr-only">Aksi</span></th></tr></thead>
         <tbody>{(otj ?? []).map(r => <tr key={r.id}><td>{r.tanggal}</td><td>{r.tipe}</td><td>{r.divisi || '-'}</td><td><b>{r.frontliner_nama}</b></td><td>{r.cabang?.nama || '-'}</td><td>{r.kunjungan?.length || 0}</td><td>{r.skor == null ? '-' : `${r.skor}%`}</td><td>{r.oleh_nama}</td>
           <td><div className="tg-aksi"><button type="button" className="ghost" onClick={() => unduhOtj(r)}><Icon name="download" size={16} /> Excel</button>
             {boleh && <button type="button" className="ghost danger" aria-label={`Hapus OTJ ${r.frontliner_nama}`} onClick={() => hapus('otj_penilaian', r.id, `OTJ ${r.frontliner_nama} (${r.tanggal})`)}><Icon name="trash" size={16} /></button>}</div></td></tr>)}</tbody></table></div>}
