@@ -16,3 +16,10 @@ Keterlambatan perangkat keras: GPS dingin, di dalam gedung, atau akurasi rendah 
 
 ## Jika ingin realtime
 Gunakan `navigator.geolocation.watchPosition` (dihentikan saat aplikasi tidak terlihat, dibatasi ± 1 pembaruan per 3–5 detik). Konsekuensi: baterai lebih boros, dan urutan daftar outlet (diurut menurut jarak) akan bergeser sendiri saat berjalan.
+
+## Alamat otomatis: kecamatan dari tabel wilayah
+
+OpenStreetMap sering tidak punya data kecamatan di Indonesia. Karena itu `/api/geocode` melengkapi Kecamatan dari daftar kode wilayah Kemendagri (`lib/wilayah-data.json`, dicari lewat `lib/wilayah-cari.ts`) memakai nama kelurahan, kota, dan provinsi. Hanya dipakai bila Nominatim tidak memberi kecamatan, dan hanya bila hasilnya pasti satu (nama kelurahan ganda di kota yang sama dibiarkan kosong). Tidak perlu migrasi database.
+
+- Cache `geocode_cache` kini menyimpan jawaban mentah Nominatim. Baris lama otomatis diambil ulang saat titiknya dipakai lagi.
+- Memperbarui data wilayah: unduh `db/wilayah.sql` dari github.com/cahyadsn/wilayah, lalu `node scripts/bangun-wilayah.mjs path/ke/wilayah.sql`.

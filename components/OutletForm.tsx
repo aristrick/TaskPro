@@ -25,7 +25,7 @@ export default function OutletForm({ me, rayon, rayonKunci, pos, outlet, onClose
   const set = (k: string, v: any) => setF((x: any) => ({ ...x, [k]: v }))
   async function isiAlamat(lat: number, lng: number) {
     setAddrBusy(true); const g = await alamatDari(lat, lng); setAddrBusy(false)
-    if (g) setF((x: any) => ({ ...x, address: g.address || x.address, province_name: g.province_name || x.province_name, city_name: g.city_name || x.city_name, district: g.district || x.district, village: g.village || x.village }))
+    if (g) setF((x: any) => ({ ...x, address: g.address || x.address, province_name: g.province_name || '', city_name: g.city_name || '', district: g.district || '', village: g.village || '' }))
     else setErr('Alamat otomatis gagal. Isi manual.')
   }
   // Outlet baru: isi semua dari titik. Edit outlet lama: hanya melengkapi kolom wilayah yang masih kosong (data yang sudah ada tidak ditimpa).
