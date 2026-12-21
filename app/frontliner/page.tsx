@@ -14,6 +14,7 @@ import { jam } from '../../lib/rekap'
 import MenuAksi from '../../components/ui/MenuAksi'
 import StatusChip from '../../components/ui/StatusChip'
 import SidePanel from '../../components/ui/SidePanel'
+import Pilih from '../../components/ui/Pilih'
 
 const api = (method: string, body: any) => call('/api/akun', method, body)
 
@@ -79,20 +80,20 @@ function Frontliner() {
   return (<>
     <PageHead title="Frontliner">
       <label className="fld-inline"><span className="label">Cabang</span>
-        <select value={cid} onChange={e => setCid(e.target.value)}>
-          <option value="">Pilih cabang…</option>{cabang.map(c => <option key={c.id} value={c.id}>{c.kode} {c.nama}</option>)}</select></label>
+        <Pilih value={cid} onChange={e => setCid(e.target.value)}>
+          <option value="">Pilih cabang…</option>{cabang.map(c => <option key={c.id} value={c.id}>{c.kode} {c.nama}</option>)}</Pilih></label>
       {tampil && !buka && <button onClick={() => { setBuka(true); setEditId(''); setF(EMPTY); setErr('') }}><Icon name="plus" size={18} /> Tambah akun</button>}
     </PageHead>
     {!tampil && <Empty icon="building" title="Pilih cabang dulu">Daftar akun ditampilkan per cabang.</Empty>}
     {tampil && buka && <SidePanel judul={editId ? `Edit akun ${f.user_id}` : 'Tambah akun'} onClose={() => { setBuka(false); setEditId(''); setF(EMPTY); setErr('') }}>
       <div className="formstack">
-        <label className="fld"><span className="label">Role</span><select value={f.role} disabled={!!editId} onChange={e => setF({ ...f, role: e.target.value })}>
-          {Object.entries(LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+        <label className="fld"><span className="label">Role</span><Pilih value={f.role} disabled={!!editId} onChange={e => setF({ ...f, role: e.target.value })}>
+          {Object.entries(LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Pilih></label>
         <label className="fld"><span className="label">User ID</span><input placeholder={`mis. ${kode}-TMTB01`} disabled={!!editId} value={f.user_id} onChange={e => setF({ ...f, user_id: e.target.value })} /></label>
         <label className="fld"><span className="label">Nama</span><input placeholder="Nama lengkap" value={f.nama} onChange={e => setF({ ...f, nama: e.target.value })} /></label>
         <label className="fld"><span className="label">{editId ? 'Password baru' : 'Password sementara'}</span><input placeholder={editId ? 'Kosongkan jika tidak diganti' : 'min. 6 karakter'} value={f.password} onChange={e => setF({ ...f, password: e.target.value })} /></label>
-        {f.role === 'frontliner' && <label className="fld"><span className="label">Atasan</span><select value={f.atasan_id} onChange={e => setF({ ...f, atasan_id: e.target.value })}>
-          <option value="">Pilih atasan (TL/Kormot)…</option>{atasan.map(a => <option key={a.id} value={a.id}>{a.nama} ({LABEL[a.role]})</option>)}</select></label>}
+        {f.role === 'frontliner' && <label className="fld"><span className="label">Atasan</span><Pilih value={f.atasan_id} onChange={e => setF({ ...f, atasan_id: e.target.value })}>
+          <option value="">Pilih atasan (TL/Kormot)…</option>{atasan.map(a => <option key={a.id} value={a.id}>{a.nama} ({LABEL[a.role]})</option>)}</Pilih></label>}
       </div>
       {err && <p className="err" role="alert" style={{ margin: '0 0 12px' }}>{err}</p>}
       <div className="row" style={{ justifyContent: 'flex-end', margin: 0 }}>

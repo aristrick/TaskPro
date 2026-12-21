@@ -5,6 +5,7 @@ import { loadMe } from '../lib/auth'
 import { useDialog } from './Dialog'
 import { friendly } from '../lib/friendly'
 import Icon from './Icon'
+import Pilih from './ui/Pilih'
 
 // Pindahkan semua outlet dari satu Kode MD ke Kode MD lain (opsional per rayon). Dipakai saat frontliner berhenti atau mutasi.
 // Dibatasi di database: hanya satu cabang, hanya akun frontliner tujuan yang terdaftar, dan hanya cabang dalam wewenang pemanggil.
@@ -40,11 +41,11 @@ export default function PindahOutlet({ kmds, onDone }: { kmds: string[]; onDone:
       <span className="label" style={{ marginBottom: 8 }}>Pindahkan outlet antar frontliner</span>
       <div className="row" style={{ margin: 0 }}>
         <label className="fld"><span className="label">Dari Kode MD</span>
-          <select value={dari} onChange={e => setDari(e.target.value)}><option value="">Pilih…</option>{kmds.map(k => <option key={k} value={k}>{k}</option>)}</select></label>
+          <Pilih value={dari} onChange={e => setDari(e.target.value)}><option value="">Pilih…</option>{kmds.map(k => <option key={k} value={k}>{k}</option>)}</Pilih></label>
         <label className="fld"><span className="label">Ke Kode MD</span>
-          <select value={ke} onChange={e => setKe(e.target.value)}><option value="">Pilih…</option>{fls.filter(f => f.user_id !== dari).map(f => <option key={f.id} value={f.user_id}>{f.user_id} · {f.nama}</option>)}</select></label>
+          <Pilih value={ke} onChange={e => setKe(e.target.value)}><option value="">Pilih…</option>{fls.filter(f => f.user_id !== dari).map(f => <option key={f.id} value={f.user_id}>{f.user_id} · {f.nama}</option>)}</Pilih></label>
         <label className="fld"><span className="label">Rayon (opsional)</span>
-          <select value={rayon} onChange={e => setRayon(e.target.value)}><option value="">Semua rayon</option>{Array.from({ length: 24 }, (_, i) => <option key={i} value={i + 1}>R{String(i + 1).padStart(2, '0')}</option>)}</select></label>
+          <Pilih value={rayon} onChange={e => setRayon(e.target.value)}><option value="">Semua rayon</option>{Array.from({ length: 24 }, (_, i) => <option key={i} value={i + 1}>R{String(i + 1).padStart(2, '0')}</option>)}</Pilih></label>
       </div>
       {err && <p className="err" role="alert" style={{ margin: '4px 0 8px' }}>{err}</p>}
       <div className="row" style={{ margin: 0 }}>

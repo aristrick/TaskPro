@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import Shell from '../../components/Shell'
 import { supabase } from '../../lib/supabase'
+import Pilih from '../../components/ui/Pilih'
 
 async function api(method: string, body: any) {
   const { data } = await supabase.auth.getSession()
@@ -38,21 +39,21 @@ function Akun() {
   return (<>
     <h2>Akun TL, Kormot, Frontliner</h2>
     <div className="row">
-      <select value={cid} onChange={e => setCid(e.target.value)}>
+      <Pilih value={cid} onChange={e => setCid(e.target.value)}>
         <option value="">Pilih cabang…</option>{cabang.map(c => <option key={c.id} value={c.id}>{c.kode} {c.nama}</option>)}
-      </select>
+      </Pilih>
     </div>
     {cid && <>
       <div className="row">
-        <select value={f.role} onChange={e => setF({ ...f, role: e.target.value })}>
+        <Pilih value={f.role} onChange={e => setF({ ...f, role: e.target.value })}>
           {Object.entries(LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-        </select>
+        </Pilih>
         <input placeholder={`User ID (mis. ${kode}-TMTB01)`} value={f.user_id} onChange={e => setF({ ...f, user_id: e.target.value })} />
         <input placeholder="Nama" value={f.nama} onChange={e => setF({ ...f, nama: e.target.value })} />
         <input placeholder="Password sementara" value={f.password} onChange={e => setF({ ...f, password: e.target.value })} />
-        {f.role === 'frontliner' && <select value={f.atasan_id} onChange={e => setF({ ...f, atasan_id: e.target.value })}>
+        {f.role === 'frontliner' && <Pilih value={f.atasan_id} onChange={e => setF({ ...f, atasan_id: e.target.value })}>
           <option value="">Pilih atasan (TL/Kormot)…</option>{atasan.map(a => <option key={a.id} value={a.id}>{a.nama} ({LABEL[a.role]})</option>)}
-        </select>}
+        </Pilih>}
         <button onClick={create}>Buat akun</button>
       </div>
       {err && <p className="err">{err}</p>}

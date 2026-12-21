@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import Icon from '../Icon'
 import RayonTag from './RayonTag'
 import { kodeRayon, semuaRayon, type OutletJadwal } from '../../lib/jadwal'
+import Pilih from '../ui/Pilih'
 
 const HALAMAN = 40, MAKS_PILIH = 200   // 200 = batas satu panggilan di database (outlet_rayon_tambah)
 
@@ -44,11 +45,11 @@ export default function TambahOutletDialog({ rayons, outlets, onTambah, onTutup 
         <h3 id="td-judul">Tambah outlet dari rayon lain</h3>
         <div className="td-filter">
           {rayons.length > 1
-            ? <label className="td-f">Masukkan ke rayon<select value={target} onChange={e => { setTarget(Number(e.target.value)); setPilih(new Set()); setMaks(HALAMAN) }}>
-                {rayons.map(r => <option key={r} value={r}>{kodeRayon(r)}</option>)}</select></label>
+            ? <label className="td-f">Masukkan ke rayon<Pilih value={target} onChange={e => { setTarget(Number(e.target.value)); setPilih(new Set()); setMaks(HALAMAN) }}>
+                {rayons.map(r => <option key={r} value={r}>{kodeRayon(r)}</option>)}</Pilih></label>
             : <p className="td-target">Masuk ke rayon <RayonTag r={target} aktif /></p>}
-          <label className="td-f">Ambil dari<select value={sumber} onChange={e => { setSumber(Number(e.target.value)); setMaks(HALAMAN) }}>
-            <option value={0}>Semua rayon</option>{sumberRayon.filter(r => r !== target).map(r => <option key={r} value={r}>{kodeRayon(r)}</option>)}</select></label>
+          <label className="td-f">Ambil dari<Pilih value={sumber} onChange={e => { setSumber(Number(e.target.value)); setMaks(HALAMAN) }}>
+            <option value={0}>Semua rayon</option>{sumberRayon.filter(r => r !== target).map(r => <option key={r} value={r}>{kodeRayon(r)}</option>)}</Pilih></label>
           <label className="sc-q td-q"><span className="sr-only">Cari outlet</span><Icon name="search" size={16} />
             <input ref={cari} type="search" placeholder="Cari nama, ID, atau alamat" value={q} onChange={e => { setQ(e.target.value); setMaks(HALAMAN) }} /></label>
         </div>

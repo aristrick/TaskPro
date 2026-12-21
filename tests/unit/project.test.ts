@@ -131,7 +131,7 @@ test('popup project baru: nama, tiga tab, daftar frontliner (tersedia dan anggot
 test('popup project baru, tab Biaya: periode, komponen biaya per frontliner, rincian', () => {
   const html = popup({ tabAwal: 'biaya' })
   for (const k of ['Gaji', 'Uang bensin', 'Uang makan', 'Sewa motor', 'Insentif']) assert.match(html, new RegExp(`aria-label=\"${k}\"`))
-  assert.match(html, /aria-label=\"Periode biaya\"/); assert.match(html, /aria-label=\"Hari kerja\"/); assert.match(html, /aria-label=\"Hari kerja per minggu\"/)
+  assert.match(html, /aria-label=\"Periode biaya:/); assert.match(html, /aria-label=\"Hari kerja\"/); assert.match(html, /aria-label=\"Hari kerja per minggu\"/)
   assert.match(html, /per frontliner \/ bulan/); assert.match(html, /per frontliner \/ hari/); assert.match(html, /total project/); assert.doesNotMatch(html, /SDM/)
   assert.doesNotMatch(html, /Cari frontliner/); assert.doesNotMatch(html, /aria-label=\"Gaji Marianah\"/)                                 // tidak ada isian biaya per frontliner
 })

@@ -1,4 +1,6 @@
 'use client'
+import PilihTanggal from '../ui/PilihTanggal'
+import Pilih from '../ui/Pilih'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Icon from '../Icon'
 import { Switch } from '../Switch'
@@ -206,12 +208,12 @@ export default function ProjectDialog({ proj, kode, fls, cabangId, katalog, awal
               <h4 className="pm-bt">Periode</h4>
               <div className="pm-periode">
                 <label className="fld"><span className="label">Bulan</span>
-                  <input type="month" value={periode} onChange={e => ubahPeriode(e.target.value)} aria-label="Periode biaya" /></label>
+                  <PilihTanggal jenis="month" value={periode} onChange={e => ubahPeriode(e.target.value)} aria-label="Periode biaya" /></label>
                 <label className="fld"><span className="label">Hari kerja</span>
                   <input inputMode="numeric" autoComplete="off" aria-label="Hari kerja" value={hariTampil} onChange={e => setHari(e.target.value.replace(/\D/g, '').slice(0, 2))} /></label>
                 <label className="fld"><span className="label">Kalender</span>
-                  <select value={mgg} aria-label="Hari kerja per minggu" onChange={e => ubahMgg(Number(e.target.value) as HariPerMinggu)}>
-                    <option value={6}>Senin–Sabtu</option><option value={5}>Senin–Jumat</option></select></label>
+                  <Pilih value={mgg} aria-label="Hari kerja per minggu" onChange={e => ubahMgg(Number(e.target.value) as HariPerMinggu)}>
+                    <option value={6}>Senin–Sabtu</option><option value={5}>Senin–Jumat</option></Pilih></label>
               </div>
               {hari.trim() !== '' && <p className="pm-hari">Hari kerja diisi manual. <button type="button" className="pm-link" onClick={() => setHari('')}>Pakai otomatis ({otomatis})</button></p>}
             </div>
@@ -236,8 +238,8 @@ export default function ProjectDialog({ proj, kode, fls, cabangId, katalog, awal
             {!pilih ? <>
               <div className="projsech"><span className="pm-sumprod"><b>{produk.length}</b> produk · <b>{fokus.length}</b> fokus</span>
                 <span className="pm-prodaksi">
-                  {lain.length > 0 && <select className="addsel quiet" value="" aria-label="Salin produk dari project lain" onChange={e => e.target.value && salinDari(e.target.value)}>
-                    <option value="">Salin dari project lain…</option>{lain.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select>}
+                  {lain.length > 0 && <Pilih className="addsel quiet" value="" aria-label="Salin produk dari project lain" onChange={e => e.target.value && salinDari(e.target.value)}>
+                    <option value="">Salin dari project lain…</option>{lain.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</Pilih>}
                   <button type="button" className="pm-tambahprod" onClick={() => setPilih(true)} disabled={katalog.length === 0}><Icon name="plus" size={16} /> Tambah produk</button>
                 </span></div>
               {katalog.length === 0 && <p className="pm-kosong flat">Katalog produk masih kosong.</p>}

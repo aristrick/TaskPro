@@ -8,6 +8,7 @@ import PemeriksaanFormat from '../../components/import/PemeriksaanFormat'
 import Icon from '../../components/Icon'
 import { useDialog } from '../../components/Dialog'
 import { prosesClone, type ItemClone } from '../../lib/klon'
+import Pilih from '../../components/ui/Pilih'
 
 function Import() {
   const dlg = useDialog()
@@ -83,8 +84,8 @@ function Import() {
       <div className="sech-in"><h3>1. Pilih cabang dan siapkan file</h3></div>
       <div className="row" style={{ margin: 0, alignItems: 'flex-end' }}>
         <label className="fld" style={{ margin: 0, minWidth: 220 }}><span className="label">Cabang tujuan</span>
-          <select aria-label="Cabang tujuan impor" value={cid} onChange={e => { setCid(e.target.value); setRes(null); setCek(null); setMsg(''); setNamaFile('') }}>
-            <option value="">Pilih cabang…</option>{cabang.map(c => <option key={c.id} value={c.id}>{c.kode} {c.nama}</option>)}</select></label>
+          <Pilih aria-label="Cabang tujuan impor" value={cid} onChange={e => { setCid(e.target.value); setRes(null); setCek(null); setMsg(''); setNamaFile('') }}>
+            <option value="">Pilih cabang…</option>{cabang.map(c => <option key={c.id} value={c.id}>{c.kode} {c.nama}</option>)}</Pilih></label>
         <button className="ghost" disabled={!cid} onClick={unduhContoh}><Icon name="download" size={18} /> Unduh format contoh</button>
       </div>
     </section>

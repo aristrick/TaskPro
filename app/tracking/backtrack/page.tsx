@@ -1,4 +1,5 @@
 'use client'
+import PilihTanggal from '../../../components/ui/PilihTanggal'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Shell from '../../../components/Shell'
 import PageHead from '../../../components/PageHead'
@@ -16,6 +17,7 @@ import { day, jam, fetchAll, OFFSET, TZ, rp } from '../../../lib/rekap'
 import { ambilPosisi, batasWaktu, formatDurasi, namaFile, susunRute, tglIndo, tglIndoDari, urlNavigasi, formatJarak, jarakM, RADIUS_M, type Stop, type KonfirmasiRow, type KunjunganRow, type Titik } from '../../../lib/trackinggo'
 import { buatXlsxBacktrack, type BarisBacktrack, type InfoLaporan } from '../../../lib/trackinggo-excel'
 import { belumMigrasi22, useTrackingData } from '../../../lib/use-tracking'
+import Pilih from '../../../components/ui/Pilih'
 
 const SEL = 'id,outlet_id,checkin_at,checkout_at,cabang_id,cabang(tz),outlets(code,name,address,lat,long,created_at),sales(qty,price,value,products(product))'
 
@@ -102,11 +104,11 @@ function BackTracking() {
     <PageHead title="Back Tracking" />
     {migrasi && <Empty icon="alert" title="Database belum siap untuk Tracking Go">Jalankan <b>22_migration.sql</b> sekali di Supabase &gt; SQL Editor, lalu muat ulang halaman ini.</Empty>}
     <section className="tg-filter" aria-label="Pilih frontliner dan tanggal">
-      {cabs.length > 1 && <label><span className="tg-lbl">Cabang</span><select value={cab} onChange={e => setCab(e.target.value)}><option value="">Semua cabang</option>{cabs.map(c => <option key={c.id} value={c.id}>{c.kode} · {c.nama}</option>)}</select></label>}
-      <label><span className="tg-lbl">Frontliner</span><select value={fl} onChange={e => setFl(e.target.value)} disabled={!siap}><option value="">{siap ? 'Pilih frontliner' : 'Memuat…'}</option>{pilihanFl.map(f => <option key={f.id} value={f.id}>{f.user_id} · {f.nama}</option>)}</select></label>
+      {cabs.length > 1 && <label><span className="tg-lbl">Cabang</span><Pilih value={cab} onChange={e => setCab(e.target.value)}><option value="">Semua cabang</option>{cabs.map(c => <option key={c.id} value={c.id}>{c.kode} · {c.nama}</option>)}</Pilih></label>}
+      <label><span className="tg-lbl">Frontliner</span><Pilih value={fl} onChange={e => setFl(e.target.value)} disabled={!siap}><option value="">{siap ? 'Pilih frontliner' : 'Memuat…'}</option>{pilihanFl.map(f => <option key={f.id} value={f.id}>{f.user_id} · {f.nama}</option>)}</Pilih></label>
       <div><span className="tg-lbl">Tanggal</span>
         <div className="tg-tgl">
-          <input type="date" aria-label="Tanggal kunjungan" value={tgl} max={hariIni} onChange={e => e.target.value && setTgl(e.target.value)} />
+          <PilihTanggal aria-label="Tanggal kunjungan" value={tgl} max={hariIni} onChange={e => e.target.value && setTgl(e.target.value)} />
           <button type="button" className="ghost" aria-pressed={tgl === hariIni} onClick={() => setTgl(hariIni)}>Hari ini</button>
           <button type="button" className="ghost" aria-pressed={tgl === kemarin} onClick={() => setTgl(kemarin)}>Kemarin</button>
         </div></div>

@@ -9,6 +9,7 @@ import RentangTanggal from '../../components/ui/RentangTanggal'
 import { day, jam, hari, dt, dur, fetchAll } from '../../lib/rekap'
 import { rekapPeriode, SEL_REPORT as SEL, type RekapPeriode } from '../../lib/rekap-periode'
 import RekapFrontliner from '../../components/report/RekapFrontliner'
+import Pilih from '../../components/ui/Pilih'
 
 const up = (s: any) => (s ? String(s).toUpperCase() : '')
 
@@ -123,11 +124,11 @@ function Report() {
     <div className="card rp-card">
       <div className={`rp-filter ${multi ? 'multi' : ''}`}>
         {multi && <label className="fld"><span className="label">Cabang</span>
-          <select value={cab} onChange={e => { const c = e.target.value; setCab(c); setSel(''); if (proj && c && projs.find(p => p.id === proj)?.cabang_id !== c) setProj('') }}><option value="">Semua cabang</option>{cabs.map(c => <option key={c.id} value={c.id}>{c.kode} · {c.nama}</option>)}</select></label>}
+          <Pilih value={cab} onChange={e => { const c = e.target.value; setCab(c); setSel(''); if (proj && c && projs.find(p => p.id === proj)?.cabang_id !== c) setProj('') }}><option value="">Semua cabang</option>{cabs.map(c => <option key={c.id} value={c.id}>{c.kode} · {c.nama}</option>)}</Pilih></label>}
         <label className="fld"><span className="label">Project</span>
-          <select value={proj} onChange={e => { setProj(e.target.value); setSel('') }}><option value="">Semua project</option>{projOpsi.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+          <Pilih value={proj} onChange={e => { setProj(e.target.value); setSel('') }}><option value="">Semua project</option>{projOpsi.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</Pilih></label>
         <label className="fld"><span className="label">Frontliner</span>
-          <select value={sel} onChange={e => setSel(e.target.value)}><option value="">Semua frontliner</option>{flOpsi.map(x => <option key={x.id} value={x.id}>{x.user_id} · {x.nama}</option>)}</select></label>
+          <Pilih value={sel} onChange={e => setSel(e.target.value)}><option value="">Semua frontliner</option>{flOpsi.map(x => <option key={x.id} value={x.id}>{x.user_id} · {x.nama}</option>)}</Pilih></label>
         <div className="fld"><span className="label">Tanggal</span><RentangTanggal dari={from} sampai={to} hariIni={hariIni} onPilih={(a, b) => { setFrom(a); setTo(b) }} /></div>
       </div>
       <div className="rp-unduh">

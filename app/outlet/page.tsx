@@ -18,6 +18,7 @@ import SidePanel from '../../components/ui/SidePanel'
 import { n as fmtN } from '../../lib/angka'
 import { meters, fmt as fmtJarak, tahanMin } from '../../lib/hp'
 import { infoCloning, prosesClone, barisSingle, barisPerFrontliner, type InfoClone, type BarisClone } from '../../lib/klon'
+import Pilih from '../../components/ui/Pilih'
 
 const PAGE = 50
 function Outlet() {
@@ -165,12 +166,12 @@ function Outlet() {
       <label className="ot-cari"><Icon name="search" size={18} />
         <input type="search" aria-label="Cari outlet" placeholder="Cari nama, kode outlet, atau KODE MD" value={q} onChange={e => { setQ(e.target.value); setPage(0) }} /></label>
       <div className="ot-filter" role="group" aria-label="Filter outlet">
-        <label className={`fchip ${cid ? 'on' : ''}`}><Icon name="building" size={16} /><select aria-label="Filter cabang" value={cid} onChange={e => { setCid(e.target.value); setPage(0) }}>
-          <option value="">Semua cabang</option>{cabang.map(c => <option key={c.id} value={c.id}>{c.kode} {c.nama}</option>)}</select></label>
-        <label className={`fchip ${rayon ? 'on' : ''}`}><Icon name="pin" size={16} /><select aria-label="Filter rayon" value={rayon} onChange={e => { setRayon(e.target.value); setPage(0) }}>
-          <option value="">Semua rayon</option>{Array.from({ length: 24 }, (_, i) => <option key={i} value={i + 1}>R{String(i + 1).padStart(2, '0')}</option>)}</select></label>
-        <label className={`fchip ${kmd ? 'on' : ''}`}><Icon name="users" size={16} /><select aria-label="Filter Kode MD" value={kmd} onChange={e => { setKmd(e.target.value); setPage(0) }}>
-          <option value="">Semua Kode MD</option>{kmds.map(k => <option key={k} value={k}>{k}</option>)}</select></label>
+        <label className={`fchip ${cid ? 'on' : ''}`}><Icon name="building" size={16} /><Pilih aria-label="Filter cabang" value={cid} onChange={e => { setCid(e.target.value); setPage(0) }}>
+          <option value="">Semua cabang</option>{cabang.map(c => <option key={c.id} value={c.id}>{c.kode} {c.nama}</option>)}</Pilih></label>
+        <label className={`fchip ${rayon ? 'on' : ''}`}><Icon name="pin" size={16} /><Pilih aria-label="Filter rayon" value={rayon} onChange={e => { setRayon(e.target.value); setPage(0) }}>
+          <option value="">Semua rayon</option>{Array.from({ length: 24 }, (_, i) => <option key={i} value={i + 1}>R{String(i + 1).padStart(2, '0')}</option>)}</Pilih></label>
+        <label className={`fchip ${kmd ? 'on' : ''}`}><Icon name="users" size={16} /><Pilih aria-label="Filter Kode MD" value={kmd} onChange={e => { setKmd(e.target.value); setPage(0) }}>
+          <option value="">Semua Kode MD</option>{kmds.map(k => <option key={k} value={k}>{k}</option>)}</Pilih></label>
         <span className="ot-spasi" />
         <button type="button" className={`fchip ${pos ? 'on' : ''}`} onClick={ambilLokasi} disabled={lokMsg.endsWith('…')} aria-busy={lokMsg.endsWith('…')} aria-label="Hitung jarak dari lokasi saya">{!lokMsg.endsWith('…') && <Icon name="locate" size={16} />} {lokMsg.endsWith('…') ? 'Memperbarui…' : pos ? 'Jarak aktif · perbarui' : 'Hitung jarak'}</button>
         <label className={`fchip chipcheck ${tanpa ? 'on' : ''}`}><input type="checkbox" checked={tanpa} onChange={e => { setTanpa(e.target.checked); setPage(0) }} /><Icon name="alert" size={16} /> Tanpa koordinat</label>
@@ -181,7 +182,7 @@ function Outlet() {
       {(ed.lat == null || ed.lat === '') && <p><span className="nolat-badge"><Icon name="alert" size={14} /> Belum ada lokasi</span></p>}
       <div className="formstack">{f('name', 'Nama')}{f('address', 'Alamat')}{f('lat', 'Latitude')}{f('long', 'Longitude')}{f('rayon', 'Rayon (1–24)')}{f('kode_md', 'KODE MD')}
         {f('province_name', 'Provinsi')}{f('city_name', 'Kota')}{f('district', 'Kecamatan')}{f('village', 'Kelurahan')}{f('category', 'Category')}{f('account', 'Account')}{f('profile_outlet', 'Profile outlet')}
-        <label className="fld"><span className="label">Status</span><select value={ed.status} onChange={e => setEd({ ...ed, status: e.target.value })}><option>AKTIF</option><option>INAKTIF</option></select></label></div>
+        <label className="fld"><span className="label">Status</span><Pilih value={ed.status} onChange={e => setEd({ ...ed, status: e.target.value })}><option>AKTIF</option><option>INAKTIF</option></Pilih></label></div>
       {err && <p className="err">{err}</p>}
       <div className="row"><button onClick={save}>Simpan</button><button className="ghost" onClick={() => { setEd(null); setErr('') }}>Batal</button><div className="grow" /><button className="ghost danger" onClick={() => hapus(ed)}><Icon name="trash" size={16} /> Hapus outlet</button></div>
     </SidePanel>}

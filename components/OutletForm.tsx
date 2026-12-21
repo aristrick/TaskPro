@@ -8,6 +8,7 @@ import { PROVINSI } from '../lib/wilayah'
 import { useDialog } from './Dialog'
 import { hapusOutlet } from '../lib/outlet'
 import { KATEGORI, ACCOUNTS, PREFIX } from '../lib/const'
+import Pilih from './ui/Pilih'
 
 // Tambah/Edit outlet di HP. Nilai awal diisi otomatis (lokasi, alamat, kota/kecamatan/kelurahan, rayon aktif).
 export default function OutletForm({ me, rayon, rayonKunci, pos, outlet, onClose, onSaved, onDeleted }: any) {
@@ -80,17 +81,17 @@ export default function OutletForm({ me, rayon, rayonKunci, pos, outlet, onClose
       <p className="muted" style={{ margin: '0 0 12px', fontSize: 13 }}>{baru ? 'Outlet ID dan kode outlet dibuat otomatis saat disimpan.' : `Kode ${outlet.code} · Outlet ID ${outlet.ext_id || '-'}`} · <i className="req">*</i> wajib diisi</p>
       <section className="fsec rayon">
         <div className="fsec-h"><span className="fico"><Icon name="list" size={18} /></span><div><b>Rayon kunjungan</b><small>{rayonKunci ? 'Jadwal dikunci: rayon outlet hanya bisa diubah admin' : 'Outlet ini masuk ke rayon yang dipilih'}</small></div></div>
-        <select data-f="rayon" className="bigsel" aria-label="Rayon" value={f.rayon} disabled={!!rayonKunci} onChange={e => set('rayon', e.target.value)}>
-          {Array.from({ length: 24 }, (_, i) => <option key={i} value={i + 1}>R{String(i + 1).padStart(2, '0')}</option>)}</select>
+        <Pilih data-f="rayon" className="bigsel" aria-label="Rayon" value={f.rayon} disabled={!!rayonKunci} onChange={e => set('rayon', e.target.value)}>
+          {Array.from({ length: 24 }, (_, i) => <option key={i} value={i + 1}>R{String(i + 1).padStart(2, '0')}</option>)}</Pilih>
       </section>
 
       <section className="fsec">
         <div className="fsec-t">Data outlet</div>
         <div className="row" style={{ flexWrap: 'nowrap', alignItems: 'flex-end', marginBottom: 0 }}>
-          {baru && fld('Jenis', <select value={f.prefix} onChange={e => set('prefix', e.target.value)}>{PREFIX.map(p => <option key={p}>{p}</option>)}</select>)}
+          {baru && fld('Jenis', <Pilih value={f.prefix} onChange={e => set('prefix', e.target.value)}>{PREFIX.map(p => <option key={p}>{p}</option>)}</Pilih>)}
           <div className="grow">{fld('Nama outlet', <input data-f="name" value={f.name} onChange={e => set('name', e.target.value)} placeholder={baru ? 'mis. Ibu Yuni' : ''} />, 'name', true)}</div>
         </div>
-        {fld('Account', <select value={f.account || ''} onChange={e => set('account', e.target.value)}>{ACCOUNTS.map(x => <option key={x}>{x}</option>)}</select>)}
+        {fld('Account', <Pilih value={f.account || ''} onChange={e => set('account', e.target.value)}>{ACCOUNTS.map(x => <option key={x}>{x}</option>)}</Pilih>)}
         {fld('Nama pemilik', <input data-f="owner" value={f.owner} onChange={e => set('owner', e.target.value)} />, 'owner', true)}
         {fld('No. HP', <input data-f="phone" inputMode="tel" value={f.phone} onChange={e => set('phone', e.target.value)} />, 'phone', true)}
       </section>
@@ -120,8 +121,8 @@ export default function OutletForm({ me, rayon, rayonKunci, pos, outlet, onClose
 
       <section className="fsec">
         <div className="fsec-t">{baru ? 'Kategori' : 'Kategori dan status'}</div>
-        {fld('Kategori', <select value={f.category || ''} onChange={e => set('category', e.target.value)}>{KATEGORI.map(x => <option key={x}>{x}</option>)}</select>)}
-        {!baru && fld('Status', <select value={f.status} onChange={e => set('status', e.target.value)}><option>AKTIF</option><option>INAKTIF</option></select>)}
+        {fld('Kategori', <Pilih value={f.category || ''} onChange={e => set('category', e.target.value)}>{KATEGORI.map(x => <option key={x}>{x}</option>)}</Pilih>)}
+        {!baru && fld('Status', <Pilih value={f.status} onChange={e => set('status', e.target.value)}><option>AKTIF</option><option>INAKTIF</option></Pilih>)}
       </section>
       {err && <p className="err" role="alert">{err}</p>}
       <div className="stickybar">

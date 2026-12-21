@@ -33,7 +33,7 @@ test.describe('admin (desktop)', () => {
     await page.goto('/project'); await page.getByRole('button', { name: 'Buat project' }).click(); await expect(page.getByRole('list', { name: 'Daftar SDM tersedia' })).toBeVisible(); await page.getByRole('button', { name: 'Tambah Budi Santoso' }).click(); await periksa(page, 'popup project: daftar SDM, biaya, dan produk')
   })
   test('import DMP: hasil pemeriksaan format yang salah, dan yang sesuai beserta tinjauannya', async ({ page }) => {
-    await pasang(page, buatMock({ role: 'mdm' })); await page.goto('/import'); await page.getByLabel('Cabang tujuan impor').selectOption({ label: '0300 Pulogadung' })
+    await pasang(page, buatMock({ role: 'mdm' })); await page.goto('/import'); await page.getByLabel('Cabang tujuan impor').click(); await page.getByRole('option', { name: /Pulogadung/ }).click()
     const buat = async (rows: unknown[][]) => { const wb = new ExcelJS.Workbook(); const ws = wb.addWorksheet('DMP'); rows.forEach(r => ws.addRow(r)); return { name: 'dmp.xlsx', mimeType: 'application/octet-stream', buffer: Buffer.from(await wb.xlsx.writeBuffer()) } }
     await page.getByLabel('File DMP (.xlsx)').setInputFiles(await buat([['Code Outlet', 'Nama', 'kode_md']])); await expect(page.getByRole('alert').filter({ hasText: 'Format file belum sesuai' })).toBeVisible(); await periksa(page, 'import: format salah')
     const baris = KOLOM_DMP.map(k => ({ 'code outlet': 'A1', name: 'Warung A', full_address: 'Jl. A', latitude: '-6.2', longitude: '106.9', 'kode md': '0300-TMTB01', rayon: 'R01' })[k.nama as 'name'] ?? '')

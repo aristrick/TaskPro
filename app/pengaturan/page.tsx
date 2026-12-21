@@ -1,4 +1,5 @@
 'use client'
+import PilihTanggal from '../../components/ui/PilihTanggal'
 import { useEffect, useState, type ReactNode } from 'react'
 import Shell from '../../components/Shell'
 import PageHead from '../../components/PageHead'
@@ -87,8 +88,8 @@ function Pengaturan() {
             <button type="button" className={jam.aktif ? 'on' : ''} disabled={simpanJam} onClick={() => !jam.aktif && simpanJamBerlaku({ ...draf, aktif: true })}>Atur jam</button></div>}
         </div>
         {mdm && jam.aktif && <div className="jamfields">
-          <label className="fld"><span className="label">Dari jam</span><input type="time" value={draf.dari} onChange={e => setDraf({ ...draf, dari: e.target.value })} /></label>
-          <label className="fld"><span className="label">Sampai jam</span><input type="time" value={draf.sampai} onChange={e => setDraf({ ...draf, sampai: e.target.value })} /></label>
+          <label className="fld"><span className="label">Dari jam</span><PilihTanggal jenis="time" value={draf.dari} onChange={e => setDraf({ ...draf, dari: e.target.value })} /></label>
+          <label className="fld"><span className="label">Sampai jam</span><PilihTanggal jenis="time" value={draf.sampai} onChange={e => setDraf({ ...draf, sampai: e.target.value })} /></label>
           <button type="button" disabled={simpanJam || drafSama || drafSalah || !draf.dari || !draf.sampai} aria-busy={simpanJam} onClick={() => simpanJamBerlaku({ ...draf, aktif: true })}>{simpanJam ? 'Menyimpan…' : 'Simpan jam'}</button>
         </div>}
         {mdm && jam.aktif && <p className="jamnote">{drafSalah ? 'Jam mulai dan selesai tidak boleh sama.' : 'Mengikuti zona waktu cabang tiap frontliner (WIB/WITA/WIT). Rentang boleh melewati tengah malam, mis. 20:00–04:00.'}</p>}

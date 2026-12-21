@@ -1,4 +1,5 @@
 'use client'
+import PilihTanggal from '../../components/ui/PilihTanggal'
 import { useEffect, useState } from 'react'
 import Shell from '../../components/Shell'
 import PageHead from '../../components/PageHead'
@@ -11,6 +12,7 @@ import { useDialog } from '../../components/Dialog'
 import { day, fetchAll } from '../../lib/rekap'
 import { friendly } from '../../lib/friendly'
 import PintasanTanggal from '../../components/ui/Pintasan'
+import Pilih from '../../components/ui/Pilih'
 
 // Pantau stok pembawaan per hari: dibawa, terjual, sisa. MDS/RMDM/MDM dapat mengoreksi (wajib beralasan, tercatat di audit).
 function Stok() {
@@ -55,8 +57,8 @@ function Stok() {
     <PageHead title="Stok Pembawaan" />
     <div className="card"><div className="row" style={{ margin: 0 }}>
       <div className="fld"><span className="label">Hari</span><PintasanTanggal dari={tgl} onPilih={a => setTgl(a)} /></div>
-      <label className="fld"><span className="label">Tanggal</span><input type="date" value={tgl} onChange={e => e.target.value && setTgl(e.target.value)} /></label>
-      {cabs.length > 1 && <label className="fld"><span className="label">Cabang</span><select value={cab} onChange={e => setCab(e.target.value)}><option value="">Semua cabang</option>{cabs.map(c => <option key={c.id} value={c.id}>{c.kode} · {c.nama}</option>)}</select></label>}
+      <label className="fld"><span className="label">Tanggal</span><PilihTanggal value={tgl} onChange={e => e.target.value && setTgl(e.target.value)} /></label>
+      {cabs.length > 1 && <label className="fld"><span className="label">Cabang</span><Pilih value={cab} onChange={e => setCab(e.target.value)}><option value="">Semua cabang</option>{cabs.map(c => <option key={c.id} value={c.id}>{c.kode} · {c.nama}</option>)}</Pilih></label>}
       {!loading && <span className={belum.length ? 'chip warnchip' : 'chip'}>{belum.length ? `${belum.length} frontliner belum mengisi stok` : 'Semua frontliner sudah mengisi stok'}</span>}
     </div></div>
     {loading ? <SkelRows n={4} /> : daftar.length === 0 ? <Empty icon="users" title="Belum ada frontliner di cabang ini">Tambahkan frontliner di menu Frontliner.</Empty> : <>

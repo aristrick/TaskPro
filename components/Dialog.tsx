@@ -1,6 +1,7 @@
 'use client'
 import React, { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react'
 import Icon from './Icon'
+import Pilih from './ui/Pilih'
 
 // Pop up milik aplikasi (pengganti confirm/alert/prompt bawaan browser). Semua berbasis Promise:
 //   if (await dlg.confirm({ title: 'Hapus?' })) { ... }
@@ -52,7 +53,7 @@ function Sheet({ item, leaving, done }: { item: Item; leaving: boolean; done: (v
   }
   useEffect(() => {
     back.current = document.activeElement
-    const el = box.current?.querySelector<HTMLElement>('input,select') || box.current?.querySelector<HTMLElement>('button.primary')
+    const el = box.current?.querySelector<HTMLElement>('input,.pl-btn') || box.current?.querySelector<HTMLElement>('button.primary')
     el?.focus()
     return () => { (back.current as HTMLElement | null)?.focus?.() }
   }, [])
@@ -75,7 +76,7 @@ function Sheet({ item, leaving, done }: { item: Item; leaving: boolean; done: (v
         <h3 id={ttl}>{item.title}</h3>
         {item.message && <p>{typeof item.message === 'function' ? item.message(vals) : item.message}</p>}
         {item.kind === 'form' && (item.fields || []).map(f => <div key={f.key}><label className="fld"><span className="label">{f.label}</span>
-          {f.opsi ? <select value={vals[f.key]} onChange={e => { setGalat(''); setVals(v => ({ ...v, [f.key]: e.target.value })) }}>{f.opsi.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
+          {f.opsi ? <Pilih value={vals[f.key]} onChange={e => { setGalat(''); setVals(v => ({ ...v, [f.key]: e.target.value })) }}>{f.opsi.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</Pilih>
             : <input value={vals[f.key]} placeholder={f.placeholder} inputMode={f.inputMode} onChange={e => { setGalat(''); setVals(v => ({ ...v, [f.key]: e.target.value })) }} />}</label>
           {f.pilihan && <div className="pilih" role="group" aria-label={`Pilihan cepat ${f.label}`}>{f.pilihan.map(p => <button type="button" key={p.value} className={`pill-opt ${vals[f.key] === p.value ? 'on' : ''}`} aria-pressed={vals[f.key] === p.value}
             onClick={() => { setGalat(''); setVals(v => ({ ...v, [f.key]: p.value })) }}>{p.label}</button>)}</div>}</div>)}

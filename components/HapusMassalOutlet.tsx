@@ -5,6 +5,7 @@ import { loadMe } from '../lib/auth'
 import { useDialog } from './Dialog'
 import { friendly } from '../lib/friendly'
 import Icon from './Icon'
+import Pilih from './ui/Pilih'
 
 type Dampak = { outlet: number; dengan_riwayat: number; kunjungan: number; penjualan: number; berjalan: number }
 
@@ -43,9 +44,9 @@ export default function HapusMassalOutlet({ kmds, onDone }: { kmds: string[]; on
       <div className="sech-in"><h3><Icon name="alert" size={18} /> Hapus paksa outlet frontliner</h3><span className="chip warnchip">Khusus MDM</span></div>
       <div className="row" style={{ margin: 0 }}>
         <label className="fld"><span className="label">Frontliner (Kode MD)</span>
-          <select value={kode} onChange={e => setKode(e.target.value)}><option value="">Pilih…</option>{kmds.map(k => <option key={k} value={k}>{k}</option>)}</select></label>
+          <Pilih value={kode} onChange={e => setKode(e.target.value)}><option value="">Pilih…</option>{kmds.map(k => <option key={k} value={k}>{k}</option>)}</Pilih></label>
         <label className="fld"><span className="label">Rayon (kosong = semua)</span>
-          <select value={rayon} onChange={e => setRayon(e.target.value)}><option value="">Semua rayon</option>{Array.from({ length: 24 }, (_, i) => <option key={i} value={i + 1}>R{String(i + 1).padStart(2, '0')}</option>)}</select></label>
+          <Pilih value={rayon} onChange={e => setRayon(e.target.value)}><option value="">Semua rayon</option>{Array.from({ length: 24 }, (_, i) => <option key={i} value={i + 1}>R{String(i + 1).padStart(2, '0')}</option>)}</Pilih></label>
       </div>
       {err && <p className="err" role="alert" style={{ margin: '4px 0 8px' }}>{err}</p>}
       {d && <>

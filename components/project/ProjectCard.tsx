@@ -1,6 +1,7 @@
 import Icon from '../Icon'
 import { inisial } from '../mds/AkunCard'
 import Combobox, { type Opsi } from '../Combobox'
+import Pilih from '../ui/Pilih'
 
 export type Fl = { id: string; user_id: string; nama: string; project_id: string | null }
 export type Prod = { id: string; product: string }
@@ -42,8 +43,8 @@ export default function ProjectCard({ p, anggota, lainnya, fokus, prods, sumber,
 
         <section className="projsec" aria-label="Produk fokus">
           <div className="projsech"><h4 className="projsh"><Icon name="box" size={16} /> Produk fokus <span className="cnt">{fokus.length}</span></h4>
-            {sumber.length > 0 && <select className="addsel quiet" value="" aria-label="Salin produk fokus" onChange={e => e.target.value && onSalin(e.target.value)}>
-              <option value="">Salin dari project lain…</option>{sumber.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select>}</div>
+            {sumber.length > 0 && <Pilih className="addsel quiet" value="" aria-label="Salin produk fokus" onChange={e => e.target.value && onSalin(e.target.value)}>
+              <option value="">Salin dari project lain…</option>{sumber.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</Pilih>}</div>
           {fokus.length > 0
             ? <ul className="lrows">{fokus.map(x => <li className="lrow" key={x}>
                 <span className="lrow-ic" aria-hidden="true"><Icon name="box" size={18} /></span>

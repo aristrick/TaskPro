@@ -6,6 +6,7 @@ import { useDialog } from './Dialog'
 import { supabase } from '../lib/supabase'
 import { dt } from '../lib/rekap'
 import { friendly } from '../lib/friendly'
+import Pilih from './ui/Pilih'
 
 type Fl = { id: string; user_id: string; nama: string; berjalan: boolean }
 type Baris = { id: string; checkin_at: string; checkout_at: string | null; tz: string; outlet: string | null; outlet_code: string | null; checkout_oleh: string | null }
@@ -53,11 +54,11 @@ export default function KunjunganBerjalan() {
   return <>
     <div style={{ maxWidth: 420, marginBottom: 12 }}>
       <label className="fld"><span className="label">Frontliner</span>
-        <select value={fl} onChange={e => pilih(e.target.value)}>
+        <Pilih value={fl} onChange={e => pilih(e.target.value)}>
           <option value="" disabled>Pilih frontliner…</option>
           {[true, false].map(b => { const grup = fls.filter(x => x.berjalan === b); return grup.length > 0 && <optgroup key={String(b)} label={b ? 'Sedang berkunjung' : 'Tidak sedang berkunjung'}>
             {grup.map(x => <option key={x.id} value={x.id}>{x.nama} ({x.user_id})</option>)}</optgroup> })}
-        </select></label>
+        </Pilih></label>
       <p className="muted">{jalan} frontliner belum check-out.</p>
     </div>
     {err ? <p className="err" role="alert">{err}</p>

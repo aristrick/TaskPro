@@ -8,6 +8,7 @@ import { SkelRows } from '../../components/Loaders'
 import { supabase } from '../../lib/supabase'
 import { loadMe } from '../../lib/auth'
 import { dt } from '../../lib/rekap'
+import Pilih from '../../components/ui/Pilih'
 
 // Pemantauan: kunjungan yang ditandai mencurigakan (semua peran), jejak audit dan error aplikasi (khusus MDM).
 type Tab = 'jalan' | 'sus' | 'audit' | 'err'
@@ -51,7 +52,7 @@ function Pantau() {
         <tbody>{rows.map(r => <tr key={r.id}><td>{dt(r.checkin_at, r.cabang?.tz)}</td><td>{r.fl?.user_id} · {r.fl?.nama}</td><td>{r.outlets?.name}<div className="muted" style={{ fontSize: 12 }}>{r.outlets?.code}</div></td>
           <td className="err">{r.suspect_reason}</td><td>{r.checkin_dist == null ? '-' : `${Math.round(r.checkin_dist)} m`}</td><td>{r.checkin_acc == null ? '-' : `${Math.round(r.checkin_acc)} m`}</td></tr>)}</tbody></table></div>)
     : tab === 'audit' ? <>
-      <div className="row"><select value={aksi} onChange={e => setAksi(e.target.value)} aria-label="Filter aksi"><option value="">Semua aksi</option>{aksiList.map(a => <option key={a}>{a}</option>)}</select><span className="muted">{rows.length} catatan terbaru (disimpan 180 hari)</span></div>
+      <div className="row"><Pilih value={aksi} onChange={e => setAksi(e.target.value)} aria-label="Filter aksi"><option value="">Semua aksi</option>{aksiList.map(a => <option key={a}>{a}</option>)}</Pilih><span className="muted">{rows.length} catatan terbaru (disimpan 180 hari)</span></div>
       <div className="scroll"><table className="rc"><thead><tr><th>Waktu</th><th>Pelaku</th><th>Aksi</th><th>Tabel</th><th>Baris</th><th>Detail</th></tr></thead>
         <tbody>{rows.filter(r => !aksi || r.action === aksi).map(r => <tr key={r.id}><td>{dt(r.at)}</td><td>{r.actor_user_id || 'sistem'}</td><td>{r.action}</td><td>{r.tabel}</td><td style={{ maxWidth: 160, overflowWrap: 'anywhere' }}>{r.row_id}</td>
           <td><details><summary>Lihat</summary><pre className="pre">{(JSON.stringify(r.detail ?? null, null, 2) ?? '').slice(0, 1500)}</pre></details></td></tr>)}</tbody></table></div></>

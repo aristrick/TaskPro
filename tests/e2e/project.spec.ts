@@ -16,7 +16,7 @@ test('Project: daftar hanya memuat nama dan ringkasan; klik nama membuka popup b
   const pop = page.getByRole('dialog', { name: 'TASKFORCE BONTEH SUNTER' }); await expect(pop).toBeVisible()
   await expect(pop.getByRole('list', { name: 'Daftar anggota project' }).getByText('Adin Shandi')).toBeVisible()
   for (const k of ['Gaji', 'Uang bensin', 'Uang makan', 'Sewa motor', 'Insentif']) await expect(pop.getByLabel(k, EX)).toBeVisible()
-  await expect(pop.getByLabel('Gaji', EX)).toHaveValue('3.000.000'); await expect(pop.getByLabel('Hari kerja', EX)).toHaveValue('26'); await expect(pop.getByLabel('Periode biaya', EX)).toHaveValue('2026-12')
+  await expect(pop.getByLabel('Gaji', EX)).toHaveValue('3.000.000'); await expect(pop.getByLabel('Hari kerja', EX)).toHaveValue('26'); await expect(pop.getByRole('button', { name: /^Periode biaya/ })).toHaveText('Desember 2026')
   const rincian = pop.locator('dl[aria-label="Rincian biaya project"]')
   await expect(rincian).toContainText('1 SDM × 26 hari × Rp 20.000'); await expect(rincian).toContainText('Total biaya project'); await expect(rincian).toContainText('Rp 4.500.000')
   await expect(rincian).toContainText('Rp 20.000.000'); await expect(pop.getByText('22,5%').first()).toBeVisible()      // 4.500.000 / 20.000.000
@@ -37,7 +37,7 @@ test('Project: membuat project lewat popup, dengan konfirmasi sebelum tersimpan;
   await pop.getByLabel('Cari SDM').fill('budi'); await expect(pop.getByRole('button', { name: /Tambah Sari/ })).toHaveCount(0)
   await pop.getByRole('button', { name: 'Tambah Budi Santoso' }).click()
   await expect(pop.getByRole('list', { name: 'Daftar anggota project' }).getByText('Budi Santoso')).toBeVisible()
-  await pop.getByLabel('Periode biaya', EX).fill('2026-12'); await expect(pop.getByLabel('Hari kerja', EX)).toHaveValue('27')
+  await pop.getByRole('button', { name: /^Periode biaya/ }).click(); await page.getByRole('button', { name: 'Des', exact: true }).click(); await expect(pop.getByLabel('Hari kerja', EX)).toHaveValue('27')
   await pop.getByLabel('Gaji', EX).fill('2500000'); await pop.getByLabel('Uang bensin', EX).fill('20000'); await pop.getByLabel('Uang makan', EX).fill('30000'); await pop.getByLabel('Insentif', EX).fill('150000')
   await expect(pop.locator('dl[aria-label="Rincian biaya project"]')).toContainText('Rp 4.000.000')   // 2.500.000 + 27 x 50.000 + 150.000
   await pop.getByRole('button', { name: 'Tambah produk BONTEH MATCHA' }).click(); await pop.getByRole('switch', { name: 'Fokus BONTEH MATCHA' }).check()
@@ -60,15 +60,15 @@ test('Project: biaya dikalikan jumlah SDM; bensin dan makan juga dikalikan hari 
   const pop = page.getByRole('dialog', { name: 'Buat project baru' }); const rincian = pop.locator('dl[aria-label="Rincian biaya project"]')
   await pop.getByRole('button', { name: 'Tambah semua' }).click(); await expect(pop.getByRole('button', { name: /Keluarkan .* dari project/ })).toHaveCount(2)   // Budi dan Sari
   await expect(pop.getByText('Semua SDM cabang ini sudah masuk project.')).toBeVisible()
-  await pop.getByLabel('Periode biaya', EX).fill('2026-12'); await expect(pop.getByLabel('Hari kerja', EX)).toHaveValue('27')
-  await pop.getByLabel('Hari kerja per minggu').selectOption('5'); await expect(pop.getByLabel('Hari kerja', EX)).toHaveValue('23')    // Senin-Jumat
+  await pop.getByRole('button', { name: /^Periode biaya/ }).click(); await page.getByRole('button', { name: 'Des', exact: true }).click(); await expect(pop.getByLabel('Hari kerja', EX)).toHaveValue('27')
+  await pop.getByLabel('Hari kerja per minggu').click(); await page.getByRole('option', { name: /^5/ }).click(); await expect(pop.getByLabel('Hari kerja', EX)).toHaveValue('23')    // Senin-Jumat
   await pop.getByLabel('Gaji', EX).fill('1000000'); await pop.getByLabel('Uang bensin', EX).fill('10000'); await pop.getByLabel('Insentif', EX).fill('500000')
   await expect(rincian).toContainText('2 SDM × Rp 1.000.000'); await expect(rincian).toContainText('2 SDM × 23 hari × Rp 10.000'); await expect(rincian).toContainText('Rp 460.000')
   await expect(rincian).toContainText('Rp 2.960.000'); await expect(rincian).toContainText('Rp 1.480.000')        // total project dan biaya per SDM; insentif tidak dikalikan
   await pop.getByLabel('Hari kerja', EX).fill('20'); await expect(pop.getByText('Hari kerja diisi manual')).toBeVisible()    // libur nasional
   await expect(rincian).toContainText('2 SDM × 20 hari × Rp 10.000'); await expect(rincian).toContainText('Rp 400.000')
   await pop.getByRole('button', { name: 'Pakai otomatis (23)' }).click(); await expect(pop.getByLabel('Hari kerja', EX)).toHaveValue('23')
-  await pop.getByLabel('Periode biaya', EX).fill('2027-01'); await expect(pop.getByLabel('Hari kerja', EX)).toHaveValue('21')    // ganti bulan: hitung ulang (Jan 2027 Senin-Jumat)
+  await pop.getByRole('button', { name: /^Periode biaya/ }).click(); await page.getByRole('button', { name: 'Tahun berikutnya' }).click(); await page.getByRole('button', { name: 'Jan', exact: true }).click(); await expect(pop.getByLabel('Hari kerja', EX)).toHaveValue('21')    // ganti bulan: hitung ulang (Jan 2027 Senin-Jumat)
 })
 
 test('Project: hari kerja di luar 0-31 ditolak di popup tanpa memanggil server', async ({ page }) => {

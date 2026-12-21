@@ -11,6 +11,7 @@ import { api } from '../../lib/api'
 import { useAktif } from '../../lib/sesi'
 import { jam } from '../../lib/rekap'
 import AkunCard, { type Akun, type Cabang, type Konfirmasi } from '../../components/mds/AkunCard'
+import Pilih from '../../components/ui/Pilih'
 
 type Filter = 'all' | 'rmdm' | 'mds' | 'mdm'
 
@@ -91,7 +92,7 @@ function Mds() {
         <label className="fld"><span className="label">Nama</span><input placeholder="Nama lengkap" value={f.nama} onChange={e => setF({ ...f, nama: e.target.value })} /></label>
         <label className="fld"><span className="label">Password sementara</span><input value={f.password} placeholder="min. 6 karakter" onChange={e => setF({ ...f, password: e.target.value })} /></label>
         {f.role === 'mds' && <label className="fld"><span className="label">Cabang</span>
-          <select value={f.cabang_id} onChange={e => setF({ ...f, cabang_id: e.target.value })}><option value="">Pilih cabang…</option>{bebasMds.map(c => <option key={c.id} value={c.id}>{cb(c)}</option>)}</select><small className="fhint">Wajib untuk MDS</small></label>}
+          <Pilih value={f.cabang_id} onChange={e => setF({ ...f, cabang_id: e.target.value })}><option value="">Pilih cabang…</option>{bebasMds.map(c => <option key={c.id} value={c.id}>{cb(c)}</option>)}</Pilih><small className="fhint">Wajib untuk MDS</small></label>}
       </div>
       {f.role === 'mds' && bebasMds.length === 0 && <p className="hint-box" style={{ margin: '0 0 12px' }}>Semua cabang yang bisa Anda kelola sudah punya MDS. Tambahkan cabang baru di menu Cabang, atau pindahkan MDS lama ke cabang lain.</p>}
       {err && <p className="err" role="alert" style={{ margin: '0 0 12px' }}>{err}</p>}

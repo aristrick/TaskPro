@@ -1,4 +1,5 @@
 'use client'
+import PilihTanggal from '../../components/ui/PilihTanggal'
 import { useEffect, useState } from 'react'
 import Shell from '../../components/Shell'
 import PageHead from '../../components/PageHead'
@@ -11,6 +12,7 @@ import { day, dt, rp, OFFSET } from '../../lib/rekap'
 import { friendly } from '../../lib/friendly'
 import PintasanTanggal from '../../components/ui/Pintasan'
 import MenuAksi from '../../components/ui/MenuAksi'
+import Pilih from '../../components/ui/Pilih'
 
 const SEL = 'id,checkin_at,checkout_at,effective,cabang(nama,tz),fl:profiles(user_id,nama),outlets(name,code),sales(id,qty,price,value,product_id)'
 const BATAS = 500   // jumlah kunjungan maksimal yang dimuat sekali (layar ini untuk mengoreksi, bukan laporan; laporan lengkap ada di menu Report)
@@ -60,8 +62,8 @@ function Editor({ v, prods, onClose, onSaved }: { v: any; prods: any[]; onClose:
       <section className="fsec">
         <div className="fsec-t">Waktu kunjungan (zona {tz === 'Asia/Jakarta' ? 'WIB' : tz === 'Asia/Makassar' ? 'WITA' : 'WIT'})</div>
         <div className="formgrid">
-          <label className="fld"><span className="label">Check-in</span><input type="datetime-local" value={ci} onChange={e => setCi(e.target.value)} /></label>
-          <label className="fld"><span className="label">Check-out</span><input type="datetime-local" value={co} onChange={e => setCo(e.target.value)} /></label>
+          <label className="fld"><span className="label">Check-in</span><PilihTanggal jenis="datetime" value={ci} onChange={e => setCi(e.target.value)} /></label>
+          <label className="fld"><span className="label">Check-out</span><PilihTanggal jenis="datetime" value={co} onChange={e => setCo(e.target.value)} /></label>
         </div>
       </section>
 
@@ -72,8 +74,8 @@ function Editor({ v, prods, onClose, onSaved }: { v: any; prods: any[]; onClose:
           <tbody>
             {lines.length === 0 && <tr><td colSpan={5} className="muted">Tidak ada baris. Kunjungan akan tercatat tanpa penjualan.</td></tr>}
             {lines.map(l => <tr key={l.key}>
-              <td style={{ minWidth: 240 }}><select aria-label="Produk" value={l.product_id} onChange={e => setL(l.key, { product_id: e.target.value, price: String(prods.find(p => p.id === e.target.value)?.price ?? '') })}>
-                <option value="">Pilih produk…</option>{prods.map(p => <option key={p.id} value={p.id}>{p.product}{p.active ? '' : ' (nonaktif)'}</option>)}</select></td>
+              <td style={{ minWidth: 240 }}><Pilih aria-label="Produk" value={l.product_id} onChange={e => setL(l.key, { product_id: e.target.value, price: String(prods.find(p => p.id === e.target.value)?.price ?? '') })}>
+                <option value="">Pilih produk…</option>{prods.map(p => <option key={p.id} value={p.id}>{p.product}{p.active ? '' : ' (nonaktif)'}</option>)}</Pilih></td>
               <td><input className="tin" aria-label="Jumlah pcs" inputMode="numeric" value={l.qty} onChange={e => setL(l.key, { qty: e.target.value.replace(/\D/g, '') })} /></td>
               <td><input className="tin" aria-label="Harga satuan" inputMode="decimal" value={l.price} onChange={e => setL(l.key, { price: e.target.value.replace(/[^\d.]/g, '') })} /></td>
               <td style={{ whiteSpace: 'nowrap' }}>{rp((parseInt(l.qty, 10) || 0) * (Number(l.price) || 0))}</td>
@@ -156,10 +158,10 @@ function Penjualan() {
     <PageHead title="Edit Penjualan" />
     <div className="card"><div className="row" style={{ margin: 0 }}>
       <div className="fld"><span className="label">Periode</span><PintasanTanggal dari={from} sampai={to} onPilih={(a, b) => { setFrom(a); setTo(b) }} /></div>
-      <label className="fld"><span className="label">Dari tanggal</span><input type="date" value={from} onChange={e => e.target.value && setFrom(e.target.value)} /></label>
-      <label className="fld"><span className="label">Sampai tanggal</span><input type="date" value={to} onChange={e => e.target.value && setTo(e.target.value)} /></label>
-      <label className="fld"><span className="label">Cabang</span><select value={cab} onChange={e => { setCab(e.target.value); setFl('') }}><option value="">Semua cabang</option>{cabs.map(c => <option key={c.id} value={c.id}>{c.kode} · {c.nama}</option>)}</select></label>
-      <label className="fld"><span className="label">Frontliner</span><select value={fl} onChange={e => setFl(e.target.value)}><option value="">Semua frontliner</option>{flOpsi.map(f => <option key={f.id} value={f.id}>{f.user_id} · {f.nama}</option>)}</select></label>
+      <label className="fld"><span className="label">Dari tanggal</span><PilihTanggal value={from} onChange={e => e.target.value && setFrom(e.target.value)} /></label>
+      <label className="fld"><span className="label">Sampai tanggal</span><PilihTanggal value={to} onChange={e => e.target.value && setTo(e.target.value)} /></label>
+      <label className="fld"><span className="label">Cabang</span><Pilih value={cab} onChange={e => { setCab(e.target.value); setFl('') }}><option value="">Semua cabang</option>{cabs.map(c => <option key={c.id} value={c.id}>{c.kode} · {c.nama}</option>)}</Pilih></label>
+      <label className="fld"><span className="label">Frontliner</span><Pilih value={fl} onChange={e => setFl(e.target.value)}><option value="">Semua frontliner</option>{flOpsi.map(f => <option key={f.id} value={f.id}>{f.user_id} · {f.nama}</option>)}</Pilih></label>
     </div></div>
     <div className="toolbar"><label className="searchbox"><Icon name="search" size={18} /><input placeholder="Cari outlet, kode outlet, atau frontliner…" aria-label="Cari" value={q} onChange={e => setQ(e.target.value)} /></label>
       {rows && <span className="muted">{tampil.length} kunjungan</span>}</div>

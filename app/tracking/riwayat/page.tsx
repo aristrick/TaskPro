@@ -1,4 +1,5 @@
 'use client'
+import PilihTanggal from '../../../components/ui/PilihTanggal'
 import { useCallback, useEffect, useState } from 'react'
 import Shell from '../../../components/Shell'
 import PageHead from '../../../components/PageHead'
@@ -14,6 +15,7 @@ import { namaFile, type KonfirmasiRow } from '../../../lib/trackinggo'
 import { OTJ_TEMPLATES, type JawabanMap, type TipeOtj } from '../../../lib/otj-template'
 import { buatXlsxOtj, namaFileOtj } from '../../../lib/trackinggo-excel'
 import { belumMigrasi22, useTrackingData } from '../../../lib/use-tracking'
+import Pilih from '../../../components/ui/Pilih'
 
 const BATAS = 300
 type Tab = 'bt' | 'otj'
@@ -73,8 +75,8 @@ function Riwayat() {
     <div className="seg" role="tablist" style={{ maxWidth: 360, marginBottom: 12 }}>
       {([['bt', 'Back Tracking'], ['otj', 'OTJ']] as [Tab, string][]).map(([k, t]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{t}</button>)}</div>
     <div className="row">
-      {cabs.length > 1 && <select aria-label="Cabang" value={cab} onChange={e => setCab(e.target.value)}><option value="">Semua cabang</option>{cabs.map(c => <option key={c.id} value={c.id}>{c.kode} · {c.nama}</option>)}</select>}
-      <input type="date" aria-label={tab === 'bt' ? 'Tanggal kunjungan' : 'Tanggal OTJ'} value={tgl} onChange={e => setTgl(e.target.value)} />
+      {cabs.length > 1 && <Pilih aria-label="Cabang" value={cab} onChange={e => setCab(e.target.value)}><option value="">Semua cabang</option>{cabs.map(c => <option key={c.id} value={c.id}>{c.kode} · {c.nama}</option>)}</Pilih>}
+      <PilihTanggal kosong="Semua tanggal" aria-label={tab === 'bt' ? 'Tanggal kunjungan' : 'Tanggal OTJ'} value={tgl} onChange={e => setTgl(e.target.value)} />
       {tgl && <button type="button" className="ghost" onClick={() => setTgl('')}>Semua tanggal</button>}
     </div>
     {galat && <div className="notice bad" role="alert">{galat}</div>}

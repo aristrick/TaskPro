@@ -1,4 +1,5 @@
 'use client'
+import PilihTanggal from '../../../components/ui/PilihTanggal'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import Shell from '../../../components/Shell'
 import PageHead from '../../../components/PageHead'
@@ -15,6 +16,7 @@ import { OTJ_TEMPLATES, butirBagian, skorButir, skorPersen, skorTotal, type Buti
 import { batasWaktu } from '../../../lib/trackinggo'
 import { buatXlsxOtj, namaFileOtj, type RekamOtj } from '../../../lib/trackinggo-excel'
 import { belumMigrasi22, useTrackingData } from '../../../lib/use-tracking'
+import Pilih from '../../../components/ui/Pilih'
 
 type Tahap = 'pra' | 'kunjungan' | 'pasca' | 'selesai'
 type Toko = { outlet_id: number | null; outlet_nama: string; jawaban: JawabanMap }
@@ -174,10 +176,10 @@ function Otj() {
         <header className="otj-sech"><div><h3>Data penilaian</h3><p>Pilih tipe OTJ, cabang, dan frontliner yang dinilai.</p></div>
           <div className="seg segsm" role="group" aria-label="Tipe OTJ">{(Object.keys(OTJ_TEMPLATES) as TipeOtj[]).map(k => <button key={k} type="button" className={tipe === k ? 'on' : ''} aria-pressed={tipe === k} onClick={() => gantiTipe(k)}>{k}</button>)}</div></header>
         <div className="otj-grid">
-          <label><span className="tg-lbl">Cabang</span><select style={{ width: '100%' }} value={cab} onChange={e => setCab(e.target.value)} disabled={cabs.length === 1}><option value="">Pilih cabang</option>{cabs.map(c => <option key={c.id} value={c.id}>{c.kode} · {c.nama}</option>)}</select></label>
-          <label><span className="tg-lbl">Nama dinilai (frontliner)</span><select style={{ width: '100%' }} value={fl} onChange={e => setFl(e.target.value)} disabled={!cab}><option value="">{cab ? 'Pilih frontliner' : 'Pilih cabang dulu'}</option>{pilihanFl.map(f => <option key={f.id} value={f.id}>{f.user_id} · {f.nama}</option>)}</select></label>
-          <label><span className="tg-lbl">Divisi</span><select style={{ width: '100%' }} value={divisi} onChange={e => setDivisi(e.target.value)}>{t.divisiOptions.map(d => <option key={d}>{d}</option>)}</select></label>
-          <label><span className="tg-lbl">Tanggal</span><input type="date" style={{ width: '100%' }} value={tgl} max={hariIni} onChange={e => setTgl(e.target.value)} /></label></div></section>
+          <label><span className="tg-lbl">Cabang</span><Pilih style={{ width: '100%' }} value={cab} onChange={e => setCab(e.target.value)} disabled={cabs.length === 1}><option value="">Pilih cabang</option>{cabs.map(c => <option key={c.id} value={c.id}>{c.kode} · {c.nama}</option>)}</Pilih></label>
+          <label><span className="tg-lbl">Nama dinilai (frontliner)</span><Pilih style={{ width: '100%' }} value={fl} onChange={e => setFl(e.target.value)} disabled={!cab}><option value="">{cab ? 'Pilih frontliner' : 'Pilih cabang dulu'}</option>{pilihanFl.map(f => <option key={f.id} value={f.id}>{f.user_id} · {f.nama}</option>)}</Pilih></label>
+          <label><span className="tg-lbl">Divisi</span><Pilih style={{ width: '100%' }} value={divisi} onChange={e => setDivisi(e.target.value)}>{t.divisiOptions.map(d => <option key={d}>{d}</option>)}</Pilih></label>
+          <label><span className="tg-lbl">Tanggal</span><PilihTanggal value={tgl} max={hariIni} onChange={e => setTgl(e.target.value)} /></label></div></section>
       <Bagian judul={t.sections[0].title} butir={butirPra} jawab={pra}>
         <ChecklistOtj butir={butirPra} jawab={pra} onJawab={(id, v) => setPra(s => ({ ...s, [id]: v }))} />
         <Catat k="pra" akar={akar} plan={plan} setAkar={setAkar} setPlan={setPlan} judul="" /></Bagian>

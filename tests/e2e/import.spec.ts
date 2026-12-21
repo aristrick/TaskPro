@@ -12,7 +12,7 @@ async function file(rows: unknown[][], nama = 'DMP.xlsx', sheet = 'DMP') {
 }
 async function siap(page: Page) {
   const m = buatMock({ role: 'mdm' }); await pasang(page, m); await page.goto('/import'); await expect(page.locator('.pagehead h2')).toHaveText('Import DMP')
-  await page.getByLabel('Cabang tujuan impor').selectOption({ label: '0300 Pulogadung' }); return m
+  await page.getByLabel('Cabang tujuan impor').click(); await page.getByRole('option', { name: /Pulogadung/ }).click(); return m
 }
 const unggah = (page: Page, f: Awaited<ReturnType<typeof file>>) => page.getByLabel('File DMP (.xlsx)').setInputFiles(f)
 

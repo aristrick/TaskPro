@@ -11,6 +11,7 @@ import ProjectRow, { type Fl, type Prod, type Proj } from '../../components/proj
 import ProjectDialog, { type Awal, type Kirim } from '../../components/project/ProjectDialog'
 import { inisial } from '../../components/mds/AkunCard'
 import { biayaDariDb, periodeIni, totalBiayaProject, type BiayaDb } from '../../lib/project'
+import Pilih from '../../components/ui/Pilih'
 
 type Cab = { id: string; kode: string; nama: string }
 type ProjC = Proj & { cabang_id: string }
@@ -95,7 +96,7 @@ function Project() {
   return (<>
     <PageHead title="Project">
       {cabang.length > 1 && <label className="fld-inline cabpick"><span className="label">Cabang</span>
-        <select value={cid} onChange={e => setCid(e.target.value)}>{cabang.map(c => <option key={c.id} value={c.id}>{c.kode} {c.nama}</option>)}</select></label>}
+        <Pilih value={cid} onChange={e => setCid(e.target.value)}>{cabang.map(c => <option key={c.id} value={c.id}>{c.kode} {c.nama}</option>)}</Pilih></label>}
       <button onClick={() => bukaProject(null)} disabled={!cid || !siap}><Icon name="plus" size={18} /> Buat project</button>
     </PageHead>
     {!siap && <section className="warnbox" role="alert"><h4><Icon name="alert" size={18} /> Database belum diperbarui</h4>

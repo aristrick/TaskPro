@@ -10,6 +10,7 @@ import { useDialog } from '../../components/Dialog'
 import MenuAksi from '../../components/ui/MenuAksi'
 import SidePanel from '../../components/ui/SidePanel'
 import { n as fmtN } from '../../lib/angka'
+import Pilih from '../../components/ui/Pilih'
 
 type Cat = { id: string; name: string; urut?: number }
 const EMPTY = { product: '', sku_code: '', brand: '', category_id: '', price: '' }
@@ -84,7 +85,7 @@ function Produk() {
       {boleh && <><button className="ghost" onClick={() => { setCatErr(''); setKelola(true) }}>Kelola kategori</button><button onClick={() => { setEditId(''); setF(EMPTY); setErr(''); setBuka(true) }}><Icon name="plus" size={18} /> Tambah</button></>}
     </PageHead>
     {buka && boleh && <SidePanel judul={editId ? 'Edit produk' : 'Tambah produk'} onClose={tutup}>
-      <div className="formstack">{inp('product', 'Produk', 'mis. MAC RTD')}{inp('sku_code', 'SKU Code')}{inp('brand', 'Brand')}<label className="fld"><span className="label">Kategori</span><select value={f.category_id} onChange={e => setF({ ...f, category_id: e.target.value })}><option value="">Tanpa kategori</option>{cats.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>{inp('price', 'Harga')}</div>
+      <div className="formstack">{inp('product', 'Produk', 'mis. MAC RTD')}{inp('sku_code', 'SKU Code')}{inp('brand', 'Brand')}<label className="fld"><span className="label">Kategori</span><Pilih value={f.category_id} onChange={e => setF({ ...f, category_id: e.target.value })}><option value="">Tanpa kategori</option>{cats.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</Pilih></label>{inp('price', 'Harga')}</div>
       {err && <p className="err" role="alert">{err}</p>}
       <div className="row" style={{ justifyContent: 'flex-end', margin: 0 }}><button className="ghost" onClick={tutup}>Batal</button><button onClick={simpan}>{editId ? 'Simpan perubahan' : 'Tambah'}</button></div>
     </SidePanel>}

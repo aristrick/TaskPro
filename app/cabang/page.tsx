@@ -8,6 +8,7 @@ import { supabase } from '../../lib/supabase'
 import { loadMe } from '../../lib/auth'
 import MenuAksi from '../../components/ui/MenuAksi'
 import SidePanel from '../../components/ui/SidePanel'
+import Pilih from '../../components/ui/Pilih'
 
 const ZONA: [string, string][] = [['Asia/Jakarta', 'WIB'], ['Asia/Makassar', 'WITA'], ['Asia/Jayapura', 'WIT']]
 function Cabang() {
@@ -70,7 +71,7 @@ function Cabang() {
         <label className="fld"><span className="label">Kode (4 digit)</span><input value={f.kode} maxLength={4} inputMode="numeric" onChange={e => setF({ ...f, kode: e.target.value })} /></label>
         <label className="fld"><span className="label">Nama cabang</span><input value={f.nama} onChange={e => setF({ ...f, nama: e.target.value })} /></label>
         <label className="fld"><span className="label">Alamat</span><input value={f.alamat} onChange={e => setF({ ...f, alamat: e.target.value })} /></label>
-        <label className="fld"><span className="label">Zona waktu</span><select value={f.tz} onChange={e => setF({ ...f, tz: e.target.value })}>{ZONA.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>
+        <label className="fld"><span className="label">Zona waktu</span><Pilih value={f.tz} onChange={e => setF({ ...f, tz: e.target.value })}>{ZONA.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</Pilih></label>
       </div>
       {err && <p className="err" role="alert">{err}</p>}
       <div className="row" style={{ justifyContent: 'flex-end', margin: 0 }}><button className="ghost" onClick={() => setBuka(false)}>Batal</button><button onClick={add}><Icon name="plus" size={18} /> Tambah cabang</button></div>
@@ -79,9 +80,9 @@ function Cabang() {
       <thead><tr><th>Kode</th><th>Nama</th><th>Alamat</th><th>Zona waktu</th><th>MDS</th><th>RMDM</th><th /></tr></thead>
       <tbody>{rows.map(r => <tr key={r.id}>
         <td className="nowrap">{r.kode}</td><td>{r.nama}</td><td>{r.alamat}</td>
-        <td><select value={r.tz || 'Asia/Jakarta'} aria-label={`Zona waktu ${r.kode}`} onChange={e => ubahTz(r, e.target.value)}>{ZONA.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></td><td>{nm(r.mds_id)}</td>
+        <td><Pilih value={r.tz || 'Asia/Jakarta'} aria-label={`Zona waktu ${r.kode}`} onChange={e => ubahTz(r, e.target.value)}>{ZONA.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</Pilih></td><td>{nm(r.mds_id)}</td>
         <td>{me?.role === 'mdm'
-          ? <select aria-label={`RMDM untuk cabang ${r.kode}`} value={r.rmdm_id || ''} onChange={e => setRmdm(r, e.target.value)}><option value="">-</option>{ppl.filter(x => x.role === 'rmdm').map(x => <option key={x.id} value={x.id}>{x.nama}</option>)}</select>
+          ? <Pilih aria-label={`RMDM untuk cabang ${r.kode}`} value={r.rmdm_id || ''} onChange={e => setRmdm(r, e.target.value)}><option value="">-</option>{ppl.filter(x => x.role === 'rmdm').map(x => <option key={x.id} value={x.id}>{x.nama}</option>)}</Pilih>
           : nm(r.rmdm_id)}</td>
         <td className="td-aksi"><MenuAksi label={`Aksi untuk cabang ${r.kode}`} items={[{ label: 'Edit cabang', icon: 'edit', onClick: () => edit(r) }, { label: 'Hapus cabang', icon: 'trash', danger: true, onClick: () => del(r) }]} /></td>
       </tr>)}</tbody>

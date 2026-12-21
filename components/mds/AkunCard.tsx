@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import Icon from '../Icon'
 import Combobox from '../Combobox'
+import Pilih from '../ui/Pilih'
 
 export type Cabang = { id: string; kode: string; nama: string; mds_id: string | null; rmdm_id: string | null }
 export type Akun = { id: string; user_id: string; nama: string; role: 'mds' | 'rmdm' | 'mdm' }
@@ -36,9 +37,9 @@ export default function AkunCard({ m, cabang, bebasMds, bebasR, viewerRole, stat
         </ul>
         <label className="movefield">
           <span className="label">{punya.length ? 'Pindah ke cabang lain' : 'Tetapkan cabang'}</span>
-          <select value="" aria-label={punya.length ? 'Pindah ke cabang lain' : 'Tetapkan cabang'} onChange={e => e.target.value && onOp({ id: m.id, op: 'mds_cabang', cabang_id: e.target.value },
+          <Pilih value="" aria-label={punya.length ? 'Pindah ke cabang lain' : 'Tetapkan cabang'} onChange={e => e.target.value && onOp({ id: m.id, op: 'mds_cabang', cabang_id: e.target.value },
             punya.length ? { title: 'Pindahkan cabang MDS?', tone: 'danger', okText: 'Pindahkan', message: <><b>{m.nama}</b> hanya bisa memegang 1 cabang, jadi <b>{punya.map(cb).join(', ')}</b> akan dilepas dan menjadi tanpa MDS.</> } : undefined)}>
-            <option value="">Pilih cabang tujuan…</option>{bebasMds.map(c => <option key={c.id} value={c.id}>{cb(c)}</option>)}</select>
+            <option value="">Pilih cabang tujuan…</option>{bebasMds.map(c => <option key={c.id} value={c.id}>{cb(c)}</option>)}</Pilih>
         </label>
       </div>}
 
