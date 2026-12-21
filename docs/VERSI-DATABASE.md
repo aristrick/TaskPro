@@ -109,3 +109,11 @@ Mengganti fungsi `rekap_saya` agar daftar outlet per hari menyertakan `id` dan r
 ## Migrasi 33 (cloning lebih dari 2 frontliner)
 
 Menghapus batas "maksimal 2 frontliner per outlet" pada `outlet_clone_cek` dan `outlet_clone_proses`. Satu outlet boleh dicover 3 frontliner atau lebih. Tidak ada penguncian: bila produk di Project frontliner baru sama dengan frontliner lain di outlet itu (pemilik asli dan semua clone), aplikasi hanya meminta konfirmasi Lanjut atau Batal. Jalankan setelah 31; aman dijalankan ulang. Tanpa migrasi 33, aplikasi tetap bisa menambah frontliner kedua, tetapi yang ketiga ditolak database.
+
+## Migrasi 34 (check-out oleh atasan)
+
+Menambah kolom `visits.checkout_oleh` dan `visits.checkout_alasan`, serta fungsi `kunjungan_berjalan` dan `checkout_atasan`. Dipakai di halaman **Pantau > Kunjungan hari ini**: TL/Kormot (bawahannya), MDS/RMDM (cabangnya), MDM (semua). Tanpa cek radius; jam check-out = saat tombol ditekan; dicatat di Jejak Audit (`CHECKOUT_ATASAN`). Penjualan yang masih berupa draf di HP frontliner tidak ikut tersimpan. Aman dijalankan ulang.
+
+## Migrasi 35 (kunjungan hari ini per frontliner)
+
+Menambah fungsi `pantau_frontliner` dan `pantau_kunjungan` untuk **Pantau > Kunjungan hari ini**. Jalankan setelah 34. Aman dijalankan ulang.

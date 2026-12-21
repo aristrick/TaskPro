@@ -3,16 +3,17 @@ import { useEffect, useState } from 'react'
 import Shell from '../../components/Shell'
 import PageHead from '../../components/PageHead'
 import Empty from '../../components/Empty'
+import KunjunganBerjalan from '../../components/KunjunganBerjalan'
 import { SkelRows } from '../../components/Loaders'
 import { supabase } from '../../lib/supabase'
 import { loadMe } from '../../lib/auth'
 import { dt } from '../../lib/rekap'
 
 // Pemantauan: kunjungan yang ditandai mencurigakan (semua peran), jejak audit dan error aplikasi (khusus MDM).
-type Tab = 'sus' | 'audit' | 'err'
+type Tab = 'jalan' | 'sus' | 'audit' | 'err'
 function Pantau() {
   const [role, setRole] = useState('')
-  const [tab, setTab] = useState<Tab>('sus')
+  const [tab, setTab] = useState<Tab>('jalan')
   // Baris disimpan bersama tab asalnya: setelah pindah tab, baris tab sebelumnya tidak pernah dipakai untuk tabel tab baru
   // (sebelumnya sempat tampil sekejap dan memicu error), dan jawaban yang telat dari tab lama diabaikan.
   const [dimuat, setDimuat] = useState<{ tab: Tab; rows: any[] } | null>(null)
@@ -22,7 +23,7 @@ function Pantau() {
   const mdm = role === 'mdm'
   useEffect(() => { loadMe().then(({ me }) => setRole(me?.role || '')) }, [])
   useEffect(() => {
-    if (!role) return
+    if (!role || tab === 'jalan') return
     setDimuat(null); setAksi('')
     const kini = tab
     ;(async () => {
@@ -39,13 +40,13 @@ function Pantau() {
   }, [tab, role])
   const batas = tab === 'err' ? 100 : 200, penuh = !!rows && rows.length >= batas
   const aksiList = tab === 'audit' && rows ? [...new Set(rows.map(r => r.action))] : []
-  const tabs: [Tab, string][] = [['sus', 'Kunjungan mencurigakan'], ...(mdm ? [['audit', 'Jejak audit'], ['err', 'Error aplikasi']] as [Tab, string][] : [])]
+  const tabs: [Tab, string][] = [['jalan', 'Kunjungan hari ini'], ['sus', 'Kunjungan mencurigakan'], ...(mdm ? [['audit', 'Jejak audit'], ['err', 'Error aplikasi']] as [Tab, string][] : [])]
   return (<>
     <PageHead title="Pantau" />
     <div className="seg" role="tablist" style={{ maxWidth: 560, marginBottom: 12 }}>
       {tabs.map(([k, t]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{t}</button>)}</div>
     {penuh && <div className="notice warn" role="status">Menampilkan {batas} data terbaru. Data yang lebih lama tidak ditampilkan di sini.</div>}
-    {rows === null ? <SkelRows n={5} /> : tab === 'sus' ? (rows.length === 0 ? <Empty icon="check" title="Tidak ada kunjungan yang ditandai">Penanda muncul jika akurasi GPS 0 (kemungkinan lokasi palsu) atau perpindahan antar check-in tidak wajar.</Empty> :
+    {tab === 'jalan' ? <KunjunganBerjalan /> : rows === null ? <SkelRows n={5} /> : tab === 'sus' ? (rows.length === 0 ? <Empty icon="check" title="Tidak ada kunjungan yang ditandai">Penanda muncul jika akurasi GPS 0 (kemungkinan lokasi palsu) atau perpindahan antar check-in tidak wajar.</Empty> :
       <div className="scroll"><table className="rc"><thead><tr><th>Waktu</th><th>Frontliner</th><th>Outlet</th><th>Alasan</th><th>Jarak</th><th>Akurasi</th></tr></thead>
         <tbody>{rows.map(r => <tr key={r.id}><td>{dt(r.checkin_at, r.cabang?.tz)}</td><td>{r.fl?.user_id} · {r.fl?.nama}</td><td>{r.outlets?.name}<div className="muted" style={{ fontSize: 12 }}>{r.outlets?.code}</div></td>
           <td className="err">{r.suspect_reason}</td><td>{r.checkin_dist == null ? '-' : `${Math.round(r.checkin_dist)} m`}</td><td>{r.checkin_acc == null ? '-' : `${Math.round(r.checkin_acc)} m`}</td></tr>)}</tbody></table></div>)

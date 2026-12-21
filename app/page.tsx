@@ -77,7 +77,7 @@ function Home() {
     { k: 'sus', icon: 'alert', n: d.mencurigakan ?? null, label: 'Kunjungan mencurigakan (7 hari)', href: '/pantau' },
     { k: 'stok', icon: 'basket', n: d.belumStok ?? null, label: 'Frontliner belum mengisi stok hari ini', href: '/stok' },
     { k: 'koord', icon: 'pin', n: d.tanpaKoordinat ?? null, label: 'Outlet belum punya koordinat', href: '/outlet' },
-    { k: 'jalan', icon: 'locate', n: d.berjalan ?? null, label: 'Kunjungan sedang berjalan', netral: true }]
+    { k: 'jalan', icon: 'locate', n: d.berjalan ?? null, label: 'Kunjungan sedang berjalan', href: '/pantau', netral: true }]
   const aman = perhatian.filter(x => !x.netral).every(x => x.n === 0)
   const tiles: { k: string; icon: string; label: string; n: N | undefined; href?: string }[] = [
     { k: 'cabang', icon: 'building', label: 'Cabang', n: d.cabang, href: canSeeCabang ? '/cabang' : undefined },

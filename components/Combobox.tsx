@@ -43,7 +43,7 @@ export default function Combobox({ label, placeholder, opsi, onPilih, kosong = '
     <div className="cbx" ref={kotak}>
       <input role="combobox" className={`addrow ${kelas}`.trim()} aria-label={label} aria-expanded={buka} aria-controls={`${id}-daftar`} aria-autocomplete="list" autoComplete="off"
         aria-activedescendant={buka && hasil[aktif] ? `${id}-${aktif}` : undefined} placeholder={placeholder} value={q}
-        onChange={e => { setQ(e.target.value); setBuka(true); setAktif(0) }} onFocus={() => setBuka(true)} onBlur={() => setBuka(false)} onKeyDown={tombol} />
+        onChange={e => { setQ(e.target.value); setBuka(true); setAktif(0) }} onFocus={() => setBuka(true)} onClick={() => setBuka(true)} onBlur={() => setBuka(false)} onKeyDown={tombol} />
       {buka && <ul id={`${id}-daftar`} role="listbox" aria-label={label} className={`cbx-list ${letak.naik ? 'up' : ''}`} style={{ maxHeight: letak.tinggi }}
         onMouseDown={e => e.preventDefault()}>   {/* menyeret bilah gulir daftar tidak boleh memindahkan fokus dari kolom, kalau tidak daftar menutup */}
         {hasil.length > 0

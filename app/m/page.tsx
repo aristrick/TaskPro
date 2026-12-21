@@ -84,6 +84,7 @@ export default function Frontliner() {
   hasilRef.current = async h => {
     for (const t of h.terkirim) { try { localStorage.removeItem(draftKey(t.visit_id)) } catch { /* abaikan */ } }
     if (h.terkirim.length) say(h.terkirim.length === 1 ? 'Check-out terkirim' : `${h.terkirim.length} check-out terkirim`)
+    for (const t of h.terkirim) if (t.items.length) await cekDitutup(t.visit_id)   // antrean yang kalah cepat dari check-out atasan
     for (const d of h.ditolak) await dlg.alert({ title: 'Penjualan belum bisa dikirim', icon: 'alert', tone: 'danger', message: <>Kunjungan di <b>{d.item.outlet}</b> ditolak server: {d.pesan} Kunjungan dibuka kembali dengan isian terakhir Anda. Perbaiki lalu check-out lagi.</> })
     if (me && h.ditolak.length) await loadVisit(me.id)
     stokH.segarkan()
@@ -162,6 +163,25 @@ export default function Frontliner() {
     })
   }, [tab, me, tz])    
 
+  // ---- Check-out oleh atasan (34_migration.sql) ----
+  const diberitahu = useRef('')
+  const cekDitutup = async (id: string) => {
+    const { data, error } = await supabase.from('visits').select('checkout_oleh').eq('id', id).maybeSingle()
+    if (error || !data?.checkout_oleh || diberitahu.current === id) return false   // error: termasuk migrasi 34 belum dijalankan
+    diberitahu.current = id
+    setAnim('back'); setVisit(v => (v?.id === id ? null : v)); setQty({})
+    await dlg.alert({ title: 'Kunjungan sudah di-check-out', icon: 'info', message: `Di-check-out oleh ${data.checkout_oleh}. Penjualan yang belum terkirim tidak tercatat. Jika tadi ada penjualan, laporkan ke atasan.` })
+    return true
+  }
+  useEffect(() => {
+    if (!visit) return
+    const cek = () => { if (document.visibilityState === 'visible' && !adaUntuk(visit.id)) cekDitutup(visit.id) }
+    cek()
+    const t = setInterval(cek, 45000)
+    document.addEventListener('visibilitychange', cek)
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', cek) }
+  }, [visit?.id])   // eslint-disable-line react-hooks/exhaustive-deps
+
   // ---- Check-in dan check-out ----
   // Frontliner yang dikecualikan MDM boleh tanpa GPS: posisi kosong dan server tidak menerapkan batas 50 m
   const geo = async () => { try { return await fresh() } catch (e) { if (me?.gps_required === false) return null; throw e } }
@@ -219,6 +239,7 @@ export default function Frontliner() {
       try { localStorage.removeItem(draftKey(visit.id)) } catch { /* abaikan */ }
       selesai(baru, 'Check-out berhasil')
     } catch (e: any) {
+      if (/Kunjungan tidak aktif/i.test(e?.message || '') && await cekDitutup(visit.id)) { setBusy(false); return }
       if (tahap === 'kirim' && (galatJaringan(e) || !navigator.onLine)) {
         // Sinyal hilang: simpan di HP dan kirim otomatis nanti. Draf tetap disimpan sampai terkirim (jika ditolak, isian bisa dipulihkan).
         antre({ visit_id: visit.id, items, lat: p?.coords.latitude ?? null, lng: p?.coords.longitude ?? null, acc: p?.coords.accuracy ?? null, at, outlet: visit.outlets?.name || '', dibuat: Date.now() })
