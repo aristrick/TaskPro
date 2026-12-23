@@ -60,6 +60,6 @@ export default function Sapuan() {
   return (
     <div ref={layar} className="sapuan" style={{ display: 'none' }} aria-hidden="true">
       <svg viewBox="0 0 1000 620" preserveAspectRatio="none"><path ref={garis} /></svg>
-      <div className="sapuan-isi"><Bola kelas="satu" /><Bola kelas="dua" /><LogoMark label="" /></div>
+      <div className="sapuan-isi"><Bola kelas="satu" /><Bola kelas="dua" /><LogoMark animated label="" /><span className="sapuan-titik"><i /><i /><i /></span></div>
     </div>)
 }
