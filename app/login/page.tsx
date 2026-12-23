@@ -20,10 +20,14 @@ const IKON = {
 const Ikon = ({ n }: { n: keyof typeof IKON }) => <svg className="lg-ikon" viewBox="0 0 24 24" aria-hidden="true"><path d={IKON[n]} /></svg>
 
 function Kolom({ ikon, label, aksi, ...p }: { ikon: keyof typeof IKON; label: string; aksi?: React.ReactNode } & React.InputHTMLAttributes<HTMLInputElement>) {
+  // Kolom dikunci (readOnly) sampai disentuh, diklik, atau diketik, supaya keyboard HP tidak muncul sendiri.
+  const kotak = useRef<HTMLDivElement>(null)
+  const buka = () => { const i = kotak.current?.querySelector('input'); if (i) i.readOnly = false }
+  useEffect(() => { const i = kotak.current?.querySelector('input'); if (i && document.activeElement === i) i.blur() }, [])
   return (
-    <div className="lg-kolom">
+    <div className="lg-kolom" ref={kotak} onPointerDown={buka} onKeyDownCapture={e => { if (e.key !== 'Tab' && e.key !== 'Shift') buka() }}>
       <Ikon n={ikon} />
-      <label><span>{label}</span><input {...p} placeholder=" " /></label>
+      <label><span>{label}</span><input {...p} readOnly placeholder=" " /></label>
       {aksi}
     </div>)
 }
