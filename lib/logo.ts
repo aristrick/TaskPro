@@ -9,4 +9,4 @@ export const LOGO = {
   gearBox: [1357.5, 77.0, 1594.5, 313.0] as [number, number, number, number],
   checkBox: [1429.5, 114.0, 1584.5, 236.0] as [number, number, number, number],
 } as const
-export const WARNA = { task: '#324555', pro: '#34BCB5' } as const
+export const WARNA = { task: '#324555', pro: '#3167BF' } as const

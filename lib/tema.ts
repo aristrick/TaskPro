@@ -7,7 +7,7 @@ export const KUNCI_TEMA = 'taskpro-tema'
 export const EVENT_TEMA = 'taskpro-tema'
 
 export const TEMA: Tema[] = [
-  { id: 'default', label: 'Default', ikon: '💼', deskripsi: 'Tampilan standar TaskPro: biru tua dan teal.', lencana: '', sapaan: '', warna: ['#12274D', '#34BCB5', '#F2F4F9'], themeColor: '#0B1F4B' },
+  { id: 'default', label: 'Default', ikon: '💼', deskripsi: 'Tampilan standar TaskPro: biru.', lencana: '', sapaan: '', warna: ['#143F8F', '#3478E5', '#F2F4F9'], themeColor: '#0E2F6E' },
   { id: 'batik', label: 'Batik', ikon: '🤎', deskripsi: 'Coklat sogan dengan motif kawung.', lencana: 'Batik Sogan', sapaan: 'Salam Budaya Nusantara', warna: ['#4A2511', '#C68B2C', '#FBF4E9'], themeColor: '#2D160C' },
   { id: 'natal', label: 'Natal', ikon: '🎄', deskripsi: 'Hijau pinus dan merah dengan salju turun.', lencana: 'Selamat Natal', sapaan: 'Merry Christmas & Peace', warna: ['#14452F', '#C92A2A', '#F4F9F5'], themeColor: '#0B3322' },
   { id: 'pahlawan', label: 'Hari Pahlawan', ikon: '🇮🇩', deskripsi: 'Merah putih dengan sinar semangat (10 November).', lencana: '10 November', sapaan: 'Merdeka! Semangat Pahlawan', warna: ['#7F1D1D', '#DC2626', '#FAF5F5'], themeColor: '#881313' },

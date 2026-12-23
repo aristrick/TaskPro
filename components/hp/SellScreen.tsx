@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
+import Ombak from '../gerak/Ombak'
 import Icon from '../Icon'
 import QtyInput from './QtyInput'
 import { SkelRows } from '../Loaders'
@@ -59,7 +60,7 @@ export default function SellScreen({ visit, tz, anim, produk, siap, terakhir, fo
           : <p>Belum ada produk yang diisi. Kunjungan akan dicatat tanpa penjualan (bukan Effective Call).</p>}
         <div className="dbtns"><button className="ghost" onClick={() => setConfirmOut(false)}>Kembali</button>
           <button disabled={busy} onClick={() => { setConfirmOut(false); onKeluar() }}>{items ? 'Simpan & Check-out' : 'Check-out'}</button></div></div></div>}
-      <div className="hero compact"><span className="label">Kunjungan berjalan · sejak {inTime}</span><h2>{visit.outlets?.name}</h2><div className="hint">{visit.outlets?.address}</div></div>
+      <div className="hero compact"><Ombak kunci="jual" /><span className="label">Kunjungan berjalan · sejak {inTime}</span><h2>{visit.outlets?.name}</h2><div className="hint">{visit.outlets?.address}</div></div>
       {atas}
       <div className="sheet">
         {noStock && <div className="notice warn row"><span className="grow">{Object.values(stok).some(x => x.dibawa > 0) ? 'Stok pembawaan hari ini sudah habis terjual.' : 'Belum ada stok pembawaan hari ini. Tambahkan dulu agar penjualan bisa diinput.'}</span>

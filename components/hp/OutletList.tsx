@@ -1,5 +1,6 @@
 'use client'
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
+import Ombak from '../gerak/Ombak'
 import Icon from '../Icon'
 import OutletForm from '../OutletForm'
 import { SkelRows } from '../Loaders'
@@ -67,7 +68,7 @@ export default function OutletList({ me, rayon, setRayon, rows, loading, visited
     {sheetRayon && <RayonSheet rayon={rayon} jadwal={rayonJadwal} perRayon={perRayon} onPilih={r => { setRayon(r); localStorage.setItem('rayon', String(r)); buzz(10) }} onClose={() => setSheetRayon(false)} />}
     {sheetLain && tujuanLain.length > 0 && <OutletLainSheet me={me} targets={tujuanLain} onClose={() => setSheetLain(false)} onChanged={() => onReload(true)} onToast={onToast} />}
     <PullRefresh aktif={!editMode && !form && !sheetRayon && !sheetLain} onRefresh={() => { getPos(); onReload(true); buzz(10) }} />
-    <div className={`ph-head light ${editMode ? 'editing' : ''}`}>
+    <div className={`ph-head light sambung ${editMode ? 'editing' : ''}`}>
       <div className="hrow">
         <button className="icon" aria-label="Menu" onClick={() => setMenu(true)}><Icon name="dots" /></button>
         <label className="searchfield"><Icon name="search" size={18} /><input type="search" aria-label="Cari outlet" placeholder="Cari outlet…" value={q} onChange={e => setQ(e.target.value)} /></label>
@@ -80,6 +81,7 @@ export default function OutletList({ me, rayon, setRayon, rows, loading, visited
       {editMode && <div className="editbanner" role="status"><Icon name="alert" size={16} /> Mode edit · check-in dinonaktifkan</div>}
     </div>
     <div className="bigtitle">
+      <Ombak kunci="input" />
       <h1>{editMode ? 'Edit Outlet' : 'Input Selling'}</h1>
       {!editMode && <span className={`countbadge ${selesai ? 'done' : ''}`} role="progressbar" aria-label="Progres kunjungan" aria-valuemin={0} aria-valuemax={rows.length} aria-valuenow={done}>{selesai && <Icon name="check" size={14} />}{done}/{rows.length}</span>}
     </div>

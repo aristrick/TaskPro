@@ -9,6 +9,8 @@ import { useDialog } from './Dialog'
 import Icon from './Icon'
 import InaktifGuard from './InaktifGuard'
 import { Logo } from './Logo'
+import { useGeser } from './gerak/geser'
+import { bukaSaatSiap, tutupSapuan } from './gerak/Sapuan'
 import BottomSheet from './ui/BottomSheet'
 import { KUNCI_INFO, perluInaktif } from '../lib/inaktif'
 
@@ -23,6 +25,7 @@ const GRUP: { judul: string; item: Item[] }[] = [
 ]
 
 // Menu bawah di HP: empat pintasan utama (urutan prioritas, diambil yang boleh diakses role ini) + tombol Menu untuk sisanya.
+let urutSebelum = 0
 const PRIMER = ['/', '/schedule', '/report', '/outlet', '/pantau']
 // MDS, TL, dan Kormot bekerja di lapangan: tiga menu Tracking Go tampil duluan, sisanya lewat Menu.
 const PRIMER_LAPANGAN = ['/tracking/backtrack', '/tracking/otj', '/tracking/riwayat']
@@ -55,6 +58,11 @@ export default function Shell({ roles, children }: { roles: string[]; children: 
   const [gpsOff, setGpsOff] = useState(false)
   const [menu, setMenu] = useState(false), [akun, setAkun] = useState(false)
   const [fail, setFail] = useState(''); const [tries, setTries] = useState(0)
+  const geserSamping = useGeser<HTMLDivElement>('samping', path, !!me), geserBawah = useGeser<HTMLDivElement>('bawah', path, !!me)
+  useEffect(() => {
+    const i = GRUP.flatMap(g => g.item).findIndex(x => x[0] === path)
+    if (i >= 0 && i !== urutSebelum) { document.documentElement.dataset.arah = i > urutSebelum ? 'naik' : 'turun'; urutSebelum = i }
+  }, [path])
   useEffect(() => {
     let off = false
     // Sesi dibaca dari penyimpanan lokal: refresh halaman tidak membuat logout. Ke halaman login hanya jika memang tidak ada sesi.
@@ -77,12 +85,12 @@ export default function Shell({ roles, children }: { roles: string[]; children: 
   // Akun admin yang tidak beraktivitas 30 menit keluar otomatis; halaman login menjelaskan alasannya.
   async function habisInaktif() {
     try { localStorage.setItem(KUNCI_INFO, 'inaktif') } catch { /* abaikan */ }
-    await logout(); router.replace('/login')
+    await tutupSapuan(); await logout(); router.replace('/login'); bukaSaatSiap('.lg-kartu')
   }
   async function keluar() {
     const ya = await dlg.confirm({ title: 'Keluar dari akun?', icon: 'logout', tone: 'danger', okText: 'Log out', message: 'Anda perlu login lagi untuk memakai TaskPro di perangkat ini.' })
     if (!ya) return
-    await logout(); router.replace('/login')
+    await tutupSapuan(); await logout(); router.replace('/login'); bukaSaatSiap('.lg-kartu')
   }
 
   if (fail) return <div className="gate"><h2>Gagal memuat akun</h2><p className="muted">{fail}</p>
@@ -104,7 +112,8 @@ export default function Shell({ roles, children }: { roles: string[]; children: 
       </header>
       <nav>
         <h1><Logo /></h1>
-        <div className="navscroll">
+        <div className="navscroll" ref={geserSamping}>
+          <span className="geser" aria-hidden="true" />
           {GRUP.map(g => { const it = g.item.filter(x => x[2].includes(me.role)); return it.length ? <div className="navgrup" key={g.judul}><small className="sep">{g.judul}</small>{it.map(link)}</div> : null })}
         </div>
         <div className="navuser">
@@ -124,7 +133,8 @@ export default function Shell({ roles, children }: { roles: string[]; children: 
       <main><div className="page" key={path}>
         {gpsOff && <p className="notice">Lokasi belum aktif. Aplikasi tetap bisa dipakai, tetapi mengaktifkan lokasi membuat akun Anda lebih aman.</p>}
         {children}</div></main>
-      <div className="mtab" role="navigation" aria-label="Menu utama">
+      <div className="mtab" role="navigation" aria-label="Menu utama" ref={geserBawah}>
+        <span className="geser" aria-hidden="true" />
         {utama.map(([h, t, , ic]) => <Link key={h} href={h} className={on(h) ? 'on' : ''} aria-current={on(h) ? 'page' : undefined}><span className="pill"><Icon name={ic} size={22} /></span>{t}</Link>)}
         <button type="button" className={diMenu ? 'on' : ''} onClick={() => setMenu(true)} aria-haspopup="dialog"><span className="pill"><Icon name="list" size={22} /></span>Menu</button>
       </div>

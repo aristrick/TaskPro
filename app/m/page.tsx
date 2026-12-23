@@ -24,6 +24,8 @@ import { draftKey, useAntrean, useDraft, useGps, useJadwal, useKonteks, useOutle
 import { muatPref, prefBawaan, simpanTerakhir, muatTerakhir, type Pref } from '../../lib/printer'
 import type { Struk } from '../../lib/escpos'
 import { PageLoader } from '../../components/Loaders'
+import Ombak from '../../components/gerak/Ombak'
+import { bukaSaatSiap, bukaSapuan, tutupSapuan } from '../../components/gerak/Sapuan'
 import Icon from '../../components/Icon'
 import { pasangSekarang, isIOS } from '../../lib/pwa'
 import { fresh, payload, buzz, sisaDetik, mmss, meters } from '../../lib/hp'
@@ -105,7 +107,7 @@ export default function Frontliner() {
   }
   async function keluarAkun() {
     if (!(await dlg.confirm({ title: 'Keluar dari akun?', icon: 'logout', tone: 'danger', okText: 'Log out', message: 'Anda perlu login lagi untuk memakai TaskPro di perangkat ini.' }))) return
-    await logout(); router.replace('/login')
+    await tutupSapuan(); await logout(); router.replace('/login'); bukaSaatSiap('.lg-kartu')
   }
 
   // ---- Memuat akun. Tanpa sinyal: pakai salinan kunjungan terakhir bila ada ----
@@ -212,14 +214,15 @@ export default function Frontliner() {
       const ref = p ? { lat: p.coords.latitude, lng: p.coords.longitude } : pos
       const dekat = ref != null && r.lat != null && r.long != null && meters(ref.lat, ref.lng, r.lat, r.long) <= 50
       const { data: vid, error } = await supabase.rpc('checkin', { p_outlet: r.id, ...payload(p) }); if (error) throw error
-      setQty({}); await loadVisit(me.id, 'fwd'); buzz()
+      setQty({}); await tutupSapuan(); await loadVisit(me.id, 'fwd'); bukaSapuan(); buzz()
       if (dekat && typeof vid === 'string') say(`Check-in di ${r.name}`, { label: 'Batalkan', fn: () => batalCheckin(vid) })
     } catch (e: any) { if (!jauh(e, r.name, r.lat, r.long)) setErr(friendly(e, 'Gagal membaca lokasi')) }
     setBusy(false); setBusyId(null)
   }
   const selesai = (baru: Struk | null, pesan: string) => {
     if (baru && cetakOn) { simpanTerakhir(baru); setTerakhir(baru); if (pref.tanya) setStruk(baru) }   // cetak dimatikan MDM: struk tidak disimpan dan tidak ditawarkan
-    setAnim('back'); setVisit(null); setQty({}); say(pesan)
+    say(pesan)
+    tutupSapuan().then(() => { setAnim('back'); setVisit(null); setQty({}); bukaSapuan() })
   }
   async function keluar() {
     if (!visit || !me) return
@@ -288,11 +291,11 @@ export default function Frontliner() {
             busy={busy} busyId={busyId} err={err} onMasuk={masuk} onReload={o.load} onToast={say} luring={!!snap} jadwal={jd.jadwal}
             bar={<>{barOffline}<OutboxBar n={antrean.n} mengirim={antrean.mengirim} onKirim={antrean.kirim} /></>} />
         : <>
-            {tab === 'rekap' && sel && <div className="ph-head light"><div className="hrow">
+            {tab === 'rekap' && sel && <div className="ph-head light"><Ombak kunci="detail" /><div className="hrow">
               <button className="back" aria-label="Kembali ke daftar tanggal" onClick={backRekap}><Icon name="back" /></button>
               <h3 className="htitle">Detail Harian</h3></div></div>}
-            {tab === 'rekap' && !sel && <div className="bigtitle"><h1>Rekap</h1></div>}
-            {tab === 'profile' && <div className="bigtitle"><h1>Profile</h1></div>}
+            {tab === 'rekap' && !sel && <div className="bigtitle"><Ombak kunci="rekap" /><h1>Rekap</h1></div>}
+            {tab === 'profile' && <div className="bigtitle"><Ombak kunci="profile" /><h1>Profile</h1></div>}
           </>}
       {tab === 'rekap' && <RekapTab rk={rk} sel={sel} sub={sub} tz={tz} onPick={x => { setSub('fwd'); setSel(x) }} />}
       {tab === 'profile' && <ProfileTab nama={me.nama} userId={me.user_id} stokSum={stokSum} rayonHariIni={jd.jadwal?.rayon?.length ? ringkasRayon(jd.jadwal.rayon) : null} kunjunganHariIni={o.visited.size} penjualanHariIni={hariIni} onStok={() => setStokOpen(true)} onLogout={keluarAkun} onPasang={pasangApp} cetak={cetakOn} onPrinter={() => setPrefOpen(true)}

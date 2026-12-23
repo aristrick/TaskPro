@@ -12,6 +12,7 @@
     "lint": "eslint . --max-warnings=178"
   },
   "dependencies": {
+    "@fontsource-variable/urbanist": "^5.3.1",
     "@supabase/supabase-js": "^2.117.2",
     "@types/node": "^26.6.3",
     "@types/react": "^19.3.0",

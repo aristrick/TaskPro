@@ -4,9 +4,9 @@ import { buatMock, pasang } from './mock'
 test('login dengan User ID dan password lalu masuk ke layar frontliner', async ({ page }) => {
   const m = buatMock(); await pasang(page, m, { masuk: false })
   await page.goto('/login')
-  await page.getByLabel('User ID').fill('0300-TMTB01'); await page.getByLabel('Password').fill('salah'); await page.getByRole('button', { name: 'Login' }).click()
+  await page.getByLabel('User ID').fill('0300-TMTB01'); await page.getByLabel('Password').fill('salah'); await page.getByRole('button', { name: 'Masuk', exact: true }).click()
   await expect(page.getByText('User ID atau password salah.')).toBeVisible()
-  await page.getByLabel('Password').fill('rahasia'); await page.getByRole('button', { name: 'Login' }).click()
+  await page.getByLabel('Password').fill('rahasia'); await page.getByRole('button', { name: 'Masuk', exact: true }).click()
   await page.waitForURL('**/m'); await expect(page.getByText('Input Selling')).toBeVisible(); await expect(page.getByText('Warung Sumber Rejeki')).toBeVisible()
   expect(m.panggilan('sesi_klaim')).toHaveLength(1)
 })
