@@ -2097,3 +2097,6 @@ button.pt-judul:hover:not(:disabled){background:var(--navy-100)}
 /* Back Tracking: tanggal berbagi baris dengan tombol Hari ini/Kemarin, turun ke bawah bila sempit */
 .tg-filter .tg-tgl button.pl-btn{width:100%;border-radius:12px;font-size:15px;padding:0 14px}
 @media (max-width:480px){.tg-tgl{grid-template-columns:1fr 1fr}.tg-tgl>:first-child{grid-column:1/-1}}
+
+/* HP: tanpa zoom cubit / ketuk dua kali, seperti aplikasi */
+@media (pointer:coarse){html,body{touch-action:pan-x pan-y}}

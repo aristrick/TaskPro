@@ -97,7 +97,7 @@ html[data-tema] .lg-bola i{background:radial-gradient(circle at 34% 28%,rgba(255
   .lg-kolom{height:56px;gap:12px;padding:0 14px;margin-bottom:12px;border-radius:12px}
   .lg-kolom label span{font-size:15px}
   .lg-kolom label:focus-within span,.lg-kolom label:has(input:not(:placeholder-shown)) span,.lg-kolom label:has(input:autofill) span{font-size:11px}
-  .lg-kolom input,.lg-kolom input:hover{font-size:16px}
+  .lg-kolom input,.lg-kolom input:hover,.lg-kolom input:focus,.lg-kolom input:focus-visible{font-size:16px}
   .lg-ikon{width:20px;height:20px}
   .login-bg button.lg-lihat{font-size:12px;min-height:44px}
   .lg-baris{font-size:14px;margin:0 0 16px;min-height:28px}
