@@ -23,7 +23,7 @@ import { OfflineBar, OutboxBar } from '../../components/hp/Bars'
 import { draftKey, useAntrean, useDraft, useGps, useJadwal, useKonteks, useOutlets, useStok, type Qty } from '../../components/hp/hooks'
 import { muatPref, prefBawaan, simpanTerakhir, muatTerakhir, type Pref } from '../../lib/printer'
 import type { Struk } from '../../lib/escpos'
-import { PageLoader } from '../../components/Loaders'
+import { OmbakLoader } from '../../components/Loaders'
 import Ombak from '../../components/gerak/Ombak'
 import { bukaSaatSiap, bukaSapuan, tutupSapuan } from '../../components/gerak/Sapuan'
 import Icon from '../../components/Icon'
@@ -258,14 +258,19 @@ export default function Frontliner() {
   const backRekap = () => { if (sel) { setSub('back'); setSel('') } else { setSub(''); setTab('sell') } }
 
   if (loadErr) return <div className="gate"><h2>Gagal memuat akun</h2><p className="muted">{loadErr}</p><button onClick={() => location.reload()}>Coba lagi</button></div>
-  if (!me) return <PageLoader text="Memuat…" />
+  if (!me) return <OmbakLoader />
   if (gps !== 'ok' && me.gps_required !== false) return (
-    <div className="gate">
+    <div className="lok">
+      <div className="lok-atas"><i aria-hidden="true" /><span className="lok-ic"><Icon name="pin" size={40} /></span></div>
+      <div className="lok-isi">
       <h2>Aktifkan Lokasi (GPS)</h2>
       <p className="muted">{gps === 'wait' ? 'Meminta izin lokasi…' : gps === 'nogeo' ? 'Perangkat ini tidak mendukung GPS.'
         : 'TaskPro butuh lokasi Anda untuk menghitung jarak ke outlet. Nyalakan GPS dan izinkan lokasi untuk situs ini di pengaturan browser, lalu coba lagi.'}</p>
+      </div>
+      <div className="lok-aksi">
       <button onClick={getPos} disabled={lokMuat} aria-busy={lokMuat}>{lokMuat ? 'Mengambil lokasi…' : 'Coba lagi'}</button>
       <button className="ghost" onClick={keluarAkun}><Icon name="logout" size={18} /> Logout</button>
+      </div>
     </div>)
 
   const overlays = <>
