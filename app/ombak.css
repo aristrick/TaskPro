@@ -139,3 +139,6 @@ tbody tr{animation:pudar .4s ease backwards .16s}
   .shell.ciut>nav .navuser{flex-direction:column;gap:6px;margin-left:-12px;margin-right:-12px;padding:4px 0 12px}
   .shell.ciut>nav .navuser .navuser-t{display:none}
 }
+
+.ombak-bola{position:absolute;inset:0}
+.ombak svg.ombak-klip{width:0;height:0}

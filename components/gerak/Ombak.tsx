@@ -1,6 +1,6 @@
 'use client'
 // Kepala bergelombang; bentuk dan posisi bola diingat antar halaman sehingga terlihat mengalir.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 
 type Arah = 'samping' | 'bawah' | 'tepi'
 const BENTUK: Record<Arah, number[][]> = {
@@ -11,7 +11,7 @@ const BENTUK: Record<Arah, number[][]> = {
 const BOLA: Record<Arah, number[][]> = {
   samping: [[66, 88, 96, 8], [58, 6, 88, 92], [72, 70, 99, 30], [54, 94, 82, 4]],
   tepi: [[50, 28, 40, 68], [44, 66, 52, 28], [52, 32, 42, 68], [46, 64, 50, 28]],   // di antara judul dan tombol
-  bawah: [[88, 66, 4, 98], [76, 14, 8, 90], [94, 40, 30, 100], [62, 88, 97, 8]],
+  bawah: [[88, 66, 8, 74], [76, 14, 8, 72], [94, 40, 28, 76], [62, 82, 97, 8]],
 }
 const ingat: Partial<Record<Arah, { t: number[]; i: number }>> = {}
 const jalur = (t: number[], a: Arah) => a === 'samping'
@@ -22,6 +22,8 @@ export default function Ombak({ kunci, arah = 'bawah' }: { kunci: string; arah?:
   const daftar = BENTUK[arah]
   const i = [...kunci].reduce((a, c) => a + c.charCodeAt(0), 0) % daftar.length
   const ref = useRef<SVGPathElement>(null)
+  const klip = useRef<SVGPathElement>(null)
+  const idKlip = `ombak-${useId().replace(/[^a-zA-Z0-9]/g, '')}`
   const [awal] = useState(() => ingat[arah])
   const [b, setB] = useState(awal?.i ?? i)
   useEffect(() => {
@@ -34,7 +36,7 @@ export default function Ombak({ kunci, arah = 'bawah' }: { kunci: string; arah?:
       t0 ||= now
       const x = tenang ? 1 : Math.min(1, (now - t0) / 750), e = 1 - Math.pow(1 - x, 3)
       const t = dari.map((v, j) => v + (ke[j] - v) * e + Math.sin(x * Math.PI) * (j % 2 ? 7 : -7))
-      el.setAttribute('d', jalur(t, arah)); ingat[arah] = { t, i }
+      el.setAttribute('d', jalur(t, arah)); klip.current?.setAttribute('d', jalur(t, arah)); ingat[arah] = { t, i }
       if (x < 1) raf = requestAnimationFrame(langkah)
     }
     raf = requestAnimationFrame(langkah)
@@ -44,6 +46,10 @@ export default function Ombak({ kunci, arah = 'bawah' }: { kunci: string; arah?:
   return (
     <span className={`ombak ${arah}`} aria-hidden="true">
       <svg viewBox="0 0 100 100" preserveAspectRatio="none"><path ref={ref} d={jalur(awal?.t ?? daftar[i].map(v => v * .7), arah)} /></svg>
-      <i className="ob satu" style={{ left: `${x1}%`, top: `${y1}%` }} /><i className="ob dua" style={{ left: `${x2}%`, top: `${y2}%` }} />
+      {/* Di HP (arah bawah) bola dipotong mengikuti garis ombak, bukan tepi kotak yang lurus */}
+      {arah === 'bawah' && <svg className="ombak-klip"><clipPath id={idKlip} clipPathUnits="objectBoundingBox"><path ref={klip} transform="scale(0.01)" d={jalur(awal?.t ?? daftar[i].map(v => v * .7), arah)} /></clipPath></svg>}
+      <span className="ombak-bola" style={arah === 'bawah' ? { clipPath: `url(#${idKlip})` } : undefined}>
+        <i className="ob satu" style={{ left: `${x1}%`, top: `${y1}%` }} /><i className="ob dua" style={{ left: `${x2}%`, top: `${y2}%` }} />
+      </span>
     </span>)
 }
