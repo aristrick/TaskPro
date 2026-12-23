@@ -26,6 +26,8 @@ const GRUP: { judul: string; item: Item[] }[] = [
 
 // Menu bawah di HP: empat pintasan utama (urutan prioritas, diambil yang boleh diakses role ini) + tombol Menu untuk sisanya.
 let urutSebelum = 0
+const KUNCI_CIUT = 'sidebar_ciut'
+let ciutTerakhir = false   // diingat antar halaman supaya sidebar tidak berkedip
 const PRIMER = ['/', '/schedule', '/report', '/outlet', '/pantau']
 // MDS, TL, dan Kormot bekerja di lapangan: tiga menu Tracking Go tampil duluan, sisanya lewat Menu.
 const PRIMER_LAPANGAN = ['/tracking/backtrack', '/tracking/otj', '/tracking/riwayat']
@@ -58,7 +60,17 @@ export default function Shell({ roles, children }: { roles: string[]; children: 
   const [gpsOff, setGpsOff] = useState(false)
   const [menu, setMenu] = useState(false), [akun, setAkun] = useState(false)
   const [fail, setFail] = useState(''); const [tries, setTries] = useState(0)
-  const geserSamping = useGeser<HTMLDivElement>('samping', path, !!me), geserBawah = useGeser<HTMLDivElement>('bawah', path, !!me)
+  const [ciut, setCiut] = useState(ciutTerakhir), [gerakCiut, setGerakCiut] = useState(false)
+  useEffect(() => { try { ciutTerakhir = localStorage.getItem(KUNCI_CIUT) === '1'; setCiut(ciutTerakhir) } catch { /* abaikan */ } }, [])
+  const lipat = () => {
+    ciutTerakhir = !ciutTerakhir; setGerakCiut(true); setCiut(ciutTerakhir)
+    try { localStorage.setItem(KUNCI_CIUT, ciutTerakhir ? '1' : '0') } catch { /* abaikan */ }
+  }
+  useEffect(() => {
+    const tombol = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key === '.') { e.preventDefault(); lipat() } }
+    window.addEventListener('keydown', tombol); return () => window.removeEventListener('keydown', tombol)
+  }, [])   // eslint-disable-line react-hooks/exhaustive-deps
+  const geserSamping = useGeser<HTMLDivElement>('samping', `${path}|${ciut}`, !!me), geserBawah = useGeser<HTMLDivElement>('bawah', path, !!me)
   useEffect(() => {
     const i = GRUP.flatMap(g => g.item).findIndex(x => x[0] === path)
     if (i >= 0 && i !== urutSebelum) { document.documentElement.dataset.arah = i > urutSebelum ? 'naik' : 'turun'; urutSebelum = i }
@@ -98,13 +110,13 @@ export default function Shell({ roles, children }: { roles: string[]; children: 
   if (!me) return <PageLoader text="Memuat TaskPro…" />
   if (!roles.includes(me.role)) return <p className="muted" style={{ padding: 24 }}>Halaman ini tidak tersedia untuk role {me.role}.</p>
   const on = (h: string) => (h === '/' ? path === '/' : path.startsWith(h) || (h === '/outlet' && path === '/import'))
-  const link = ([h, t, , ic]: Item) => <Link key={h} href={h} className={on(h) ? 'active' : ''} aria-current={on(h) ? 'page' : undefined}><Icon name={ic} size={20} />{t}</Link>
+  const link = ([h, t, , ic]: Item) => <Link key={h} href={h} className={on(h) ? 'active' : ''} aria-current={on(h) ? 'page' : undefined} title={ciut ? t : undefined}><Icon name={ic} size={20} />{t}</Link>
   const inisial = (me.nama || '?').trim().split(/\s+/).slice(0, 2).map((x: string) => x[0]).join('').toUpperCase()
   const semua = GRUP.flatMap(g => g.item).filter(x => x[2].includes(me.role))
   const utama = (['mds', 'tl', 'kormot'].includes(me.role) ? PRIMER_LAPANGAN : PRIMER).map(h => semua.find(x => x[0] === h)).filter((x): x is Item => !!x).slice(0, 4)
   const diMenu = !utama.some(x => on(x[0]))   // halaman aktif ada di dalam Menu → tombol Menu ikut menyala
   return (
-    <div className="shell">
+    <div className={`shell ${ciut ? 'ciut' : ''} ${gerakCiut ? 'gerak-ciut' : ''}`}>
       {perluInaktif(me.role) && <InaktifGuard onHabis={habisInaktif} />}
       <header className="mtop">
         <h1><Logo /></h1>
@@ -112,6 +124,9 @@ export default function Shell({ roles, children }: { roles: string[]; children: 
       </header>
       <nav>
         <h1><Logo /></h1>
+        <button type="button" className="tbl-ciut" onClick={lipat} aria-expanded={!ciut} aria-label={ciut ? 'Tampilkan menu' : 'Sembunyikan menu'} title={`${ciut ? 'Tampilkan' : 'Sembunyikan'} menu (Ctrl + .)`}>
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3" /><path d="M9 4v16" /></svg>
+        </button>
         <div className="navscroll" ref={geserSamping}>
           <span className="geser" aria-hidden="true" />
           {GRUP.map(g => { const it = g.item.filter(x => x[2].includes(me.role)); return it.length ? <div className="navgrup" key={g.judul}><small className="sep">{g.judul}</small>{it.map(link)}</div> : null })}

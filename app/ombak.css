@@ -115,3 +115,27 @@ tbody tr{animation:pudar .4s ease backwards .16s}
 @media (min-width:761px){.shell .pagehead-a>.sc-pick{min-width:360px}}
 .shell .pagehead{z-index:4}
 .shell .pagehead-a :is([role="menu"],[role="listbox"],.menuaksi-list) button{border-color:transparent;background-color:transparent}
+/* Akun di dasar sidebar: blok putih bergelombang seperti halaman login */
+.shell>nav .navuser{position:relative;display:flex;align-items:center;gap:10px;margin:34px -14px -14px;padding:4px 14px 16px;border:0;background:#fff;color:var(--navy)}
+.shell>nav .navuser::before{content:'';position:absolute;left:0;right:0;bottom:calc(100% - 1px);height:34px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 34' preserveAspectRatio='none'%3E%3Cpath fill='%23fff' d='M0 22C40 0 80 34 130 18C165 6 185 12 200 4V34H0Z'/%3E%3C/svg%3E") center/100% 100% no-repeat;pointer-events:none}
+.shell>nav .navuser .avatar-i{flex:none;width:42px;height:42px;background:var(--biru-b);color:#fff}
+.shell>nav .navuser .navuser-t{flex:1;min-width:0}
+.shell>nav .navuser .navuser-t b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;white-space:normal;line-height:1.25;font-size:14px}
+.shell>nav .navuser small{color:#5B6579;padding:0;display:flex;gap:8px;align-items:center}
+.shell>nav .navuser .onl{margin:0}
+.shell>nav .navuser .iconbtn{flex:none;width:40px;height:40px;margin:0;padding:0;border-radius:50%;background:transparent;color:var(--navy)}
+.shell>nav .navuser .iconbtn:hover:not(:disabled){background:#FCEBEB;color:#A32D2D}
+/* Sidebar bisa dilipat menjadi rel ikon (Ctrl/Cmd + .) */
+.shell>nav>button.tbl-ciut{position:absolute;top:16px;right:12px;width:38px;height:38px;min-height:38px;margin:0;padding:0;border-radius:12px;background:transparent;color:#E3EDFF}
+.shell>nav>button.tbl-ciut:hover{background:rgba(255,255,255,.16)}
+.shell.gerak-ciut>nav{transition:width .35s var(--halus),padding .35s var(--halus)}
+@media (min-width:701px){
+  .shell.ciut>nav{width:76px;padding-left:12px;padding-right:12px}
+  .shell.ciut>nav h1{display:none}
+  .shell.ciut>nav>button.tbl-ciut{position:static;align-self:center;flex:none;margin:0 0 12px}
+  .shell.ciut>nav .navscroll{scrollbar-width:none;padding-left:0;padding-right:0;margin-left:0;margin-right:0}
+  .shell.ciut>nav .sep{display:block;height:1px;margin:10px 8px;padding:0;overflow:hidden;font-size:0;background:rgba(255,255,255,.22)}
+  .shell.ciut>nav a{justify-content:center;gap:0;width:44px;height:44px;margin:0 auto 2px;padding:0;flex:none;font-size:0}
+  .shell.ciut>nav .navuser{flex-direction:column;gap:6px;margin-left:-12px;margin-right:-12px;padding:4px 0 12px}
+  .shell.ciut>nav .navuser .navuser-t{display:none}
+}
