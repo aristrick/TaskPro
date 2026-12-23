@@ -356,7 +356,7 @@ details summary{cursor:pointer;color:var(--navy);font-weight:600;font-size:13px}
 .kpis2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
 .kpi2{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:4px;box-shadow:var(--shadow);min-width:0}
 .kpi2 b{font-size:26px;line-height:1.2;color:var(--navy);font-variant-numeric:tabular-nums} .kpi2 small{font-size:13px;color:var(--muted)}
-.kpi2.main{background:linear-gradient(135deg,#1C3868,#12274D);border-color:transparent} .kpi2.main .label,.kpi2.main small{color:#C9D5EE} .kpi2.main b{color:#fff;font-size:30px}
+.kpi2.main{background:linear-gradient(170deg,var(--biru-a),var(--biru-b));border-color:transparent} .kpi2.main .label,.kpi2.main small{color:#C9D5EE} .kpi2.main b{color:#fff;font-size:30px}
 .kpi2.main .kico{background:rgba(255,255,255,.16);color:#fff}
 .kico{width:34px;height:34px;border-radius:11px;background:var(--navy-100);color:var(--navy);display:flex;align-items:center;justify-content:center;margin-bottom:6px}
 .up{color:var(--ok);display:inline-flex;align-items:center;gap:4px;font-weight:600} .down{color:var(--danger);display:inline-flex;align-items:center;gap:4px;font-weight:600}
