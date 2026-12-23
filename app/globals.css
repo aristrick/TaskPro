@@ -1845,7 +1845,8 @@ button.rk-tog:hover:not(:disabled) .rk-rank,button.rk-tog:active:not(:disabled) 
 @media (prefers-reduced-motion:reduce){.tnc-bab h4 svg,.rt-btn svg:last-child{transition:none}}
 
 /* ===== v33: OTJ — tampilan dirapikan: lebar halaman, stepper, kartu bagian, checklist bernomor, tombol Ya/Tidak/N/A yang jelas, bilah aksi ===== */
-.otj{max-width:920px}
+.otj{max-width:none}
+@media (min-width:1280px){.otj-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr)}}
 .otj .pagehead{margin-bottom:16px}
 .otj-card{background:var(--surface);border-radius:var(--r);padding:20px 24px;margin-bottom:16px;border:1px solid var(--line)}
 .otj-sech{display:flex;align-items:flex-start;justify-content:space-between;gap:12px 16px;flex-wrap:wrap;margin-bottom:14px}
