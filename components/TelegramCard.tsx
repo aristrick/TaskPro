@@ -25,6 +25,8 @@ export default function TelegramCard({ role }: { role: string }) {
     return data
   }, [])
   useEffect(() => { void muat() }, [muat])
+  // Saklar bisa diubah dari Telegram: baca ulang saat halaman ini dibuka kembali.
+  useEffect(() => { const f = () => { if (!document.hidden) void muat() }; document.addEventListener('visibilitychange', f); return () => document.removeEventListener('visibilitychange', f) }, [muat])
   useEffect(() => () => clearInterval(timer.current), [])
 
   const gagal = (title: string, e: unknown) => dlg.alert({ title, message: friendly(e), tone: 'danger', icon: 'close' })
@@ -53,7 +55,7 @@ export default function TelegramCard({ role }: { role: string }) {
     setKode(''); setTautan(''); setMenunggu(false); clearInterval(timer.current); await muat()
   }
 
-  async function ubahNotif(jenis: 'backtrack' | 'audit', v: boolean) {
+  async function ubahNotif(jenis: 'report' | 'backtrack' | 'audit', v: boolean) {
     if (!akun) return
     const lama = akun
     setAkun({ ...akun, notif: { ...akun.notif, [jenis]: v } })
@@ -94,12 +96,14 @@ export default function TelegramCard({ role }: { role: string }) {
       {akun && <>
         <p className="muted" style={{ margin: '0 0 8px' }}>Terhubung{akun.tg_username ? <> sebagai <b>@{akun.tg_username}</b></> : ''}. Notifikasi dikirim ke chat pribadi Anda dengan bot.</p>
         <div className="group">
+          <SettingRow icon="basket" title="Belum input penjualan" checked={akun.notif?.report === true} canEdit onChange={v => ubahNotif('report', v)}
+            desc="Pengingat jam 20:00, 22:00, dan 23:00 bila ada frontliner di cabang Anda yang belum menginput penjualan." />
           <SettingRow icon="alert" title="Temuan Back Tracking" checked={akun.notif?.backtrack !== false} canEdit onChange={v => ubahNotif('backtrack', v)}
             desc="Kabar saat konfirmasi Back Tracking di cabang Anda menemukan toko tidak ada, penjualan tidak sesuai, atau butir TS." />
           {role === 'mdm' && <SettingRow icon="shield" title="Perubahan data penting" checked={akun.notif?.audit !== false} canEdit onChange={v => ubahNotif('audit', v)}
             desc="Kabar saat penjualan diedit atau dihapus, outlet dihapus massal, akun dibuat atau dihapus, dan logout paksa." />}
         </div>
-        <p className="tgb-cmd">Perintah di bot: <b>/rekap</b>, <b>/belum</b>, <b>/akun</b>, <b>/notif</b>, <b>/bantuan</b></p>
+        <p className="tgb-cmd">Perintah di bot: <b>/rekap</b>, <b>/belum checkin</b>, <b>/akun</b>, <b>/notif</b>, <b>/bantuan</b></p>
         <div className="tg-aksi" style={{ marginTop: 12 }}><button type="button" className="ghost danger" onClick={putus}>Putuskan Telegram</button></div>
       </>}
     </section>)

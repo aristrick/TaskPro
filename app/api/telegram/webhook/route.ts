@@ -21,7 +21,7 @@ export async function POST(req: NextRequest) {
   const pesan = upd?.message
   if (!pesan?.chat || typeof pesan.text !== 'string') return OK()
   try { await tangani(pesan as Pesan, req.nextUrl.origin) } catch (e) {
-    try { await kirimTelegram(pesan.chat.id, '⚠️ Terjadi kesalahan di server. Coba lagi sebentar lagi.') } catch { /* abaikan */ }
+    try { await kirimTelegram(pesan.chat.id, `⚠️ Terjadi kesalahan di server. Coba lagi sebentar lagi. (kode: ${esc(String((e as { code?: string })?.code || (e as Error)?.name || '-'))})`) } catch { /* abaikan */ }
     console.error('telegram webhook:', pesanGalat(e))
   }
   return OK()

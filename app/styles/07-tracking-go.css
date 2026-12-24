@@ -183,7 +183,13 @@
 .tgb-kode{display:flex;flex-wrap:wrap;gap:8px} .tgb-kode input{width:160px;text-align:center;letter-spacing:.2em;font-variant-numeric:tabular-nums}
 .tgb-cmd{margin:12px 0 0;color:var(--muted);font-size:var(--fs-13)}
 /* Mini App Telegram (/tg) */
-.tma{max-width:520px;margin:0 auto;padding:20px 16px} .tma h1{margin:0;color:var(--navy)}
-.tma-menu{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px} .tma-menu button{min-height:88px}
-.tma-teks{margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere}
-.tma-baris{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:48px} .tma-baris input{width:22px;height:22px;min-height:22px}
+.tma{max-width:520px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.tma h1{margin:0;font-size:var(--fs-20);color:var(--navy)} .tma h2{margin:0 0 8px;font-size:var(--fs-16)} .tma p,.tma .card{margin:0} .tma header p,.tma small{color:var(--muted)} .tma small{display:block;font-size:var(--fs-13);font-weight:400}
+.tma-tab,.tma-hari{display:flex;gap:4px;padding:4px;border-radius:var(--rad-16);background:var(--navy-100)}
+.tma :is(.tma-tab,.tma-hari) button{flex:1;min-height:40px;padding:0 6px;border-radius:var(--rad-12);background:transparent;color:var(--navy);font-size:var(--fs-13)}
+.tma :is(.tma-tab,.tma-hari) button[aria-pressed="true"]{background:var(--navy);color:var(--c-putih)}
+.tma-total b{display:block;font-size:var(--fs-20);color:var(--navy)}
+.tma summary,.tma-baris{display:flex;justify-content:space-between;align-items:center;gap:12px;cursor:pointer}
+.tma-baris{min-height:48px;border-top:1px solid var(--line);padding:6px 0} .tma summary>b,.tma-baris>b{white-space:nowrap}
+.tma-baris input{flex:none;width:22px;height:22px;min-height:22px}
+.tma section>input{display:block;width:100%;margin:8px 0} .tma-kode{font-size:var(--fs-20);letter-spacing:.15em}
