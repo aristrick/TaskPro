@@ -19,6 +19,7 @@ import { n as fmtN } from '../../lib/angka'
 import { meters, fmt as fmtJarak, tahanMin } from '../../lib/hp'
 import { infoCloning, prosesClone, barisSingle, barisPerFrontliner, type InfoClone, type BarisClone } from '../../lib/klon'
 import Pilih from '../../components/ui/Pilih'
+import OutletSatuLokasi from '../../components/OutletSatuLokasi'
 import OutletDekat from '../../components/OutletDekat'
 
 const PAGE = 50
@@ -33,7 +34,7 @@ function Outlet() {
   const [info, setInfo] = useState<Record<number, InfoClone>>({})   // ringkasan cloning per outlet
   useEffect(() => { loadMe().then(({ me }) => { setMdm(me?.role === 'mdm'); setKelolaClone(['mdm', 'rmdm', 'mds'].includes(me?.role || '')) }) }, [])
   const refreshKmds = () => supabase.rpc('kode_md_list').then(({ data }) => setKmds((data as string[]) || []))
-  const [dekat, setDekat] = useState(false); const [namaFl, setNamaFl] = useState<Record<string, string>>({})
+  const [dekat, setDekat] = useState(false); const [sama, setSama] = useState(false); const [namaFl, setNamaFl] = useState<Record<string, string>>({})
   useEffect(() => { supabase.from('profiles').select('user_id,nama').eq('role', 'frontliner').then(({ data }) => setNamaFl(Object.fromEntries((data || []).map(p => [p.user_id, p.nama])))) }, [])
   const [kmd, setKmd] = useState(''); const [kmds, setKmds] = useState<string[]>([])
   const [cid, setCid] = useState(''); const [q, setQ] = useState(''); const [rayon, setRayon] = useState(''); const [page, setPage] = useState(0)
@@ -187,7 +188,8 @@ function Outlet() {
         <label className={`fchip ${kmd ? 'on' : ''}`}><Icon name="users" size={16} /><Pilih aria-label="Filter Kode MD" value={kmd} onChange={e => { setKmd(e.target.value); setPage(0) }}>
           <option value="">Semua Kode MD</option>{kmds.map(k => <option key={k} value={k}>{k}</option>)}</Pilih></label>
         <span className="ot-spasi" />
-        <button type="button" className={`fchip ${dekat ? 'on' : ''}`} aria-pressed={dekat} onClick={() => { setDekat(!dekat); if (!dekat) ambilLokasi() }}><Icon name="pin" size={16} /> Outlet terdekat</button>
+        <button type="button" className={`fchip ${dekat ? 'on' : ''}`} aria-pressed={dekat} onClick={() => { setDekat(!dekat); setSama(false); if (!dekat) ambilLokasi() }}><Icon name="pin" size={16} /> Outlet terdekat</button>
+        <button type="button" className={`fchip ${sama ? 'on' : ''}`} aria-pressed={sama} onClick={() => { setSama(!sama); setDekat(false) }}><Icon name="building" size={16} /> Satu lokasi</button>
         <button type="button" className={`fchip ${pos ? 'on' : ''}`} onClick={ambilLokasi} disabled={lokMsg.endsWith('…')} aria-busy={lokMsg.endsWith('…')} aria-label="Hitung jarak dari lokasi saya">{!lokMsg.endsWith('…') && <Icon name="locate" size={16} />} {lokMsg.endsWith('…') ? 'Memperbarui…' : pos ? 'Jarak aktif · perbarui' : 'Hitung jarak'}</button>
         <label className={`fchip chipcheck ${tanpa ? 'on' : ''}`}><input type="checkbox" checked={tanpa} onChange={e => { setTanpa(e.target.checked); setPage(0) }} /><Icon name="alert" size={16} /> Tanpa koordinat</label>
       </div>
@@ -203,7 +205,9 @@ function Outlet() {
     </SidePanel>}
     {dekat && pos && <OutletDekat pos={pos} nama={namaFl} kepala={kepala} baris={baris} kunci={JSON.stringify([cid, rayon, kmd, q, total, rows])}
       ambil={async ([a, b, c, d]) => { const ids = await idsKlon(); return fetchAll((x, y) => filt(supabase.from('outlets').select('*').gte('lat', a).lte('lat', b).gte('long', c).lte('long', d).order('code').range(x, y), ids)) as any }} />}
-    {!dekat && <><div className="ot-meta"><span><b>{fmtN(total)}</b> outlet</span><span className="muted">Halaman {page + 1} dari {Math.max(1, Math.ceil(total / PAGE))}</span></div>
+    {sama && <OutletSatuLokasi kepala={kepala} baris={baris} kunci={JSON.stringify([cid, rayon, kmd, q, total, rows])}
+      ambil={async () => { const ids = await idsKlon(); return fetchAll((x, y) => filt(supabase.from('outlets').select('*').not('lat', 'is', null).not('long', 'is', null).order('code').range(x, y), ids)) as any }} />}
+    {!dekat && !sama && <><div className="ot-meta"><span><b>{fmtN(total)}</b> outlet</span><span className="muted">Halaman {page + 1} dari {Math.max(1, Math.ceil(total / PAGE))}</span></div>
     <div className="scroll"><table className="ot-tbl rc rc-2">
       {kepala}
       <tbody>{loading ? <tr><td colSpan={8}><SkelRows n={5} /></td></tr> : rows.map(baris)}</tbody>
