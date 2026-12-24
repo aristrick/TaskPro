@@ -20,5 +20,6 @@ export const GET = handler(async (req: NextRequest) => {
     { command: 'notif', description: 'Atur notifikasi' },
     { command: 'putus', description: 'Putuskan akun dari Telegram ini' },
     { command: 'bantuan', description: 'Daftar perintah' }] })
-  return NextResponse.json({ webhook: { url, ok: hook.ok, keterangan: hook.deskripsi }, perintah: { ok: menu.ok, keterangan: menu.deskripsi } })
+  const tombol = await panggilTelegram('setChatMenuButton', { menu_button: { type: 'web_app', text: 'Menu', web_app: { url: `${req.nextUrl.origin}/tg` } } })
+  return NextResponse.json({ webhook: { url, ok: hook.ok, keterangan: hook.deskripsi }, perintah: { ok: menu.ok, keterangan: menu.deskripsi }, tombolMenu: { ok: tombol.ok, keterangan: tombol.deskripsi } })
 })

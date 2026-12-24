@@ -182,3 +182,8 @@
 .tgb-atau{display:flex;align-items:center;gap:10px;margin:14px 0;color:var(--muted);font-size:var(--fs-13)} .tgb-atau::before,.tgb-atau::after{content:'';flex:1;height:1px;background:var(--line)}
 .tgb-kode{display:flex;flex-wrap:wrap;gap:8px} .tgb-kode input{width:160px;text-align:center;letter-spacing:.2em;font-variant-numeric:tabular-nums}
 .tgb-cmd{margin:12px 0 0;color:var(--muted);font-size:var(--fs-13)}
+/* Mini App Telegram (/tg) */
+.tma{max-width:520px;margin:0 auto;padding:20px 16px} .tma h1{margin:0;color:var(--navy)}
+.tma-menu{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px} .tma-menu button{min-height:88px}
+.tma-teks{margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+.tma-baris{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:48px} .tma-baris input{width:22px;height:22px;min-height:22px}
