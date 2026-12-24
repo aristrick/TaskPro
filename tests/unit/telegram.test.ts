@@ -31,7 +31,7 @@ test('formatRekap: per frontliner, total, tautan Excel, HTML di-escape', () => {
   for (const s of ['Jumat, 18 Desember 2026', 'A &lt;B&gt;', 'EC Matcha: 10', 'Total Value: Rp 200.000', 'Selesai Input 19:00 WIB', 'a=1&amp;b=2']) assert.ok(t.includes(s), s)
 })
 test('formatBelum', () => {
-  assert.match(formatBelum({ total: 2, belum: [{ user_id: '0300-TMTB07', nama: 'Adin', cabang: 'Pulogadung' }] }), /- PULOGADUNG-0300-TMTB07-ADIN-BELUM CHECKIN/)
+  assert.match(formatBelum({ total: 2, belum: [{ user_id: '0300-TMTB07', nama: 'Adin', cabang: 'Pulogadung' }] }), /0300-PULOGADUNG<\/b>\n\n• 0300-TMTB07-ADIN/)
   assert.match(formatBelum({ total: 2, belum: [] }), /sudah check-in/)
 })
 

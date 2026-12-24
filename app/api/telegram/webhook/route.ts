@@ -95,7 +95,7 @@ async function tangani(pesan: Pesan, asal: string) {
     case 'belum': {
       const { data: belum, error } = await db.rpc('telegram_belum', { p_profile: akun.profile_id })
       if (error) throw error
-      return void (await balas(formatBelum(belum as Parameters<typeof formatBelum>[0])))
+      return void (await balas(formatBelum(belum as Parameters<typeof formatBelum>[0], prof.user_id)))
     }
     case 'notification':
     case 'notif': {

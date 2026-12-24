@@ -88,10 +88,16 @@ export function formatRekap(d: { tanggal: string; frontliner: RekapFl[] }, tauta
   return [kepala, blok.join('\n\n──────────\n\n'), ...(tautan ? [`<a href="${esc(tautan)}">Download file Excel</a>`] : [])].join('\n\n')
 }
 
-export function formatBelum(d: { total: number; belum: { user_id: string; nama: string; cabang: string }[] }): string {
+// Dikelompokkan per cabang. Kode cabang = awalan ID frontliner; label = akun atau cakupan grup yang meminta.
+export function formatBelum(d: { total: number; belum: { user_id: string; nama: string; cabang: string }[] }, label = ''): string {
   if (!d.total) return 'Tidak ada frontliner di wewenang akun ini.'
   if (!d.belum.length) return `✅ Semua ${d.total} frontliner sudah check-in hari ini.`
-  return [`🕘 <b>Belum check-in</b>: ${d.belum.length} dari ${d.total}`, ...d.belum.map(x => '- ' + esc(`${x.cabang}-${x.user_id}-${x.nama}-BELUM CHECKIN`.toUpperCase()))].join('\n')
+  const per = new Map<string, string[]>()
+  for (const x of d.belum) {
+    const cabang = `${x.user_id.split('-')[0]}-${x.cabang}`.toUpperCase()
+    per.set(cabang, [...(per.get(cabang) || []), `• ${esc(`${x.user_id}-${x.nama}`.toUpperCase())}`])
+  }
+  return [`<b>-BELUM CHECKIN${label ? ' ' + esc(label.toUpperCase()) : ''}-</b>`, ...[...per].map(([c, baris]) => `<b>${esc(c)}</b>\n\n${baris.join('\n')}`), `Total: ${d.belum.length} dari ${d.total} frontliner`].join('\n\n')
 }
 
 const ST = (v: boolean) => (v ? 'aktif' : 'nonaktif')

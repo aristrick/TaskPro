@@ -23,13 +23,15 @@ export async function tanganiGrup(pesan: { chat: { id: number; title?: string };
     return void (await balas(p.cmd === 'daftargrup' ? `✅ Grup terdaftar untuk ${esc(String(data))}.` : 'Grup dilepas.'))
   }
 
-  const { data: grup, error: e2 } = await db.from('telegram_grup').select('id,cabang_id').eq('chat_id', chat).maybeSingle()
+  const { data: grup, error: e2 } = await db.from('telegram_grup').select('id,cabang_id,cabang(kode,nama),profiles(user_id)').eq('chat_id', chat).maybeSingle()
   if (e2) throw e2
   if (!grup) return void (await balas('Grup ini belum terdaftar. RMDM atau MDM dapat mengetik /daftargrup.'))
   if (p.cmd === 'belum') {
     const { data, error } = await db.rpc('telegram_belum', { p_profile: grup.id })
     if (error) throw error
-    return void (await balas(formatBelum(data)))
+    const satu = <T,>(x: unknown) => (Array.isArray(x) ? x[0] : x) as T | undefined
+    const c = satu<{ kode: string; nama: string }>(grup.cabang)
+    return void (await balas(formatBelum(data, c ? `${c.kode}-${c.nama}` : satu<{ user_id: string }>(grup.profiles)?.user_id)))
   }
   const t = parseTanggal(p.arg, new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10))
   if ('galat' in t) return void (await balas('❌ ' + esc(t.galat)))
