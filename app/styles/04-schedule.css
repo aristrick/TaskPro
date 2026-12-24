@@ -116,3 +116,7 @@ button.danger,button.ghost.danger{color:var(--danger);background:var(--danger-bg
 
 /* Outlet terdekat: baris judul rayon dan frontliner */
 .ot-tbl tr.ot-grup td{background:var(--navy-100);color:var(--navy);text-align:left}
+/* Penanda outlet yang pernah transaksi */
+.titik-trx{display:inline-block;width:8px;height:8px;margin-left:8px;border-radius:50%;background:#f5b301;box-shadow:0 0 0 3px rgba(245,179,1,.22);vertical-align:middle}
+.ot-legenda{display:flex;justify-content:flex-end;align-items:center;gap:4px;margin:0 4px 8px;font-size:var(--fs-13);color:var(--muted)} .ot-legenda .titik-trx{margin:0 4px}
+.ot-nama b:has(+ .titik-trx){display:inline}

@@ -20,6 +20,7 @@ import { meters, fmt as fmtJarak, tahanMin } from '../../lib/hp'
 import { infoCloning, prosesClone, barisSingle, barisPerFrontliner, type InfoClone, type BarisClone } from '../../lib/klon'
 import Pilih from '../../components/ui/Pilih'
 import OutletSatuLokasi from '../../components/OutletSatuLokasi'
+import TitikTransaksi from '../../components/TitikTransaksi'
 import OutletDekat from '../../components/OutletDekat'
 
 const PAGE = 50
@@ -161,7 +162,7 @@ function Outlet() {
   const kepala = <thead><tr><th>Kode</th><th>Outlet</th><th>Rayon · KODE MD</th><th>Koordinat</th><th>Status</th><th className="jr">Jarak</th><th>Dibuat</th><th /></tr></thead>
   const baris = (r: any) => <tr key={r.id} className={`klik ${r.lat == null || r.long == null ? 'nolat-tr' : ''}`} onClick={() => { setEd({ ...r }); setErr('') }}>
         <td className="nowrap ot-kode">{r.code}</td>
-        <td className="ot-nama"><b>{r.name}</b>{r.address && <small title={r.address}>{r.address}</small>}</td>
+        <td className="ot-nama"><b>{r.name}</b><TitikTransaksi id={r.id} />{r.address && <small title={r.address}>{r.address}</small>}</td>
         <td className="ot-ry"><b>{r.rayon ? 'R' + String(r.rayon).padStart(2, '0') : '-'}</b><small>{r.kode_md || '-'}</small></td>
         <td className="ot-koor">{r.lat == null || r.long == null ? <span className="nolat-badge"><Icon name="alert" size={14} /> Belum ada lokasi</span> : <><span>{Number(r.lat).toFixed(6)}</span><span>{Number(r.long).toFixed(6)}</span></>}</td>
         <td className="ot-st"><StatusChip tone={r.status === 'AKTIF' ? 'on' : 'off'}>{r.status === 'AKTIF' ? 'Aktif' : 'Nonaktif'}</StatusChip>
@@ -194,6 +195,7 @@ function Outlet() {
         <label className={`fchip chipcheck ${tanpa ? 'on' : ''}`}><input type="checkbox" checked={tanpa} onChange={e => { setTanpa(e.target.checked); setPage(0) }} /><Icon name="alert" size={16} /> Tanpa koordinat</label>
       </div>
     </div>
+    <p className="ot-legenda"><i className="titik-trx" aria-hidden="true" /> Pernah transaksi</p>
     {lokMsg && <p className={lokMsg.endsWith('…') ? 'muted' : 'err'} role="status">{lokMsg}</p>}
     {ed && <SidePanel judul={`Edit ${ed.code}`} onClose={() => { setEd(null); setErr('') }}>
       {(ed.lat == null || ed.lat === '') && <p><span className="nolat-badge"><Icon name="alert" size={14} /> Belum ada lokasi</span></p>}
