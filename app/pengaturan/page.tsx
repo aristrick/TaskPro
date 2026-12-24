@@ -108,7 +108,7 @@ function Pengaturan() {
       <div className="temagrid" role="radiogroup" aria-label="Pilih tema">
         {TEMA.map(t => <button key={t.id} type="button" role="radio" aria-checked={t.id === temaAktif} className="temaopt" disabled={simpanTema} onClick={() => void gantiTema(t.id)}>
           <span className="tsw" aria-hidden="true">{t.warna.map(w => <i key={w} style={{ background: w }} />)}</span>
-          <span className="tnm"><span aria-hidden="true">{t.ikon}</span>{t.label}{t.id === temaAktif && <span className="tck"><Icon name="check" size={16} /></span>}</span>
+          <span className="tnm"><Icon name={t.ikon} size={18} />{t.label}{t.id === temaAktif && <span className="tck"><Icon name="check" size={16} /></span>}</span>
           <small>{t.deskripsi}</small>
         </button>)}
       </div>

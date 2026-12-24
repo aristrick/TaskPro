@@ -1,27 +1,27 @@
 import { useState } from 'react'
 import Icon from '../Icon'
 import { SkelRows } from '../Loaders'
-import { rp, day, OFFSET } from '../../lib/rekap'
+import { rp, day, OFFSET, type DayRekap } from '../../lib/rekap'
 
 // Tab Rekap di HP frontliner: daftar hari bulan ini, dan rincian satu hari (produk fokus EC, per produk, outlet).
 // Data rk berasal dari rekap(); sel = tanggal terpilih ('' = daftar); sub = arah animasi.
-export default function RekapTab({ rk, sel, sub, tz, onPick }: { rk: Record<string, any> | null; sel: string; sub: string; tz: string; onPick: (d: string) => void }) {
+export default function RekapTab({ rk, sel, sub, tz, onPick }: { rk: Record<string, DayRekap> | null; sel: string; sub: string; tz: string; onPick: (d: string) => void }) {
   const [buka, setBuka] = useState<string | null>(null)   // id outlet yang rinciannya sedang terbuka (satu per satu)
   const days = rk ? Object.keys(rk).sort().reverse() : []
   const dd = sel && rk ? rk[sel] : null
   const tgl = (d: string, o: Intl.DateTimeFormatOptions) => new Date(d + 'T00:00:00' + (OFFSET[tz] || '+07:00')).toLocaleDateString('id-ID', { ...o, timeZone: tz })
   const bulanDays = rk ? days.filter(x => x.startsWith(day(new Date(), tz).slice(0, 7))) : []
-  const bulanVal = bulanDays.reduce((a, x) => a + (rk as any)[x].value, 0), bulanOc = bulanDays.reduce((a, x) => a + (rk as any)[x].oc, 0)
+  const bulanVal = bulanDays.reduce((a, x) => a + rk![x].value, 0), bulanOc = bulanDays.reduce((a, x) => a + rk![x].oc, 0)
   const tujuh = Array.from({ length: 7 }, (_, i) => { const t = new Date(Date.now() - (6 - i) * 864e5), k = day(t, tz); return { k, v: Number(rk?.[k]?.value || 0), l: t.toLocaleDateString('id-ID', { weekday: 'short', timeZone: tz }) } })
   const maxTujuh = Math.max(1, ...tujuh.map(x => x.v))
-  const others = days.filter(x => x !== sel).map(x => (rk as any)[x].value).filter((v: number) => v > 0)
-  const avg = others.length ? others.reduce((a: number, b: number) => a + b, 0) / others.length : 0
+  const others = days.filter(x => x !== sel).map(x => rk![x].value).filter(v => v > 0)
+  const avg = others.length ? others.reduce((a, b) => a + b, 0) / others.length : 0
   return (
     <>
       {!rk ? <SkelRows n={5} /> : dd ? (() => {
-        const outlets: any[] = Array.isArray(dd.outlets) ? dd.outlets : []
-        const prods = Object.entries(dd.prod || {}).map(([n, p]: any) => ({ n, ...p })).sort((a: any, b: any) => b.value - a.value)
-        const fokus = prods.filter((p: any) => p.focus), pcsHari = prods.reduce((a: number, p: any) => a + p.qty, 0)
+        const outlets = Array.isArray(dd.outlets) ? dd.outlets : []
+        const prods = Object.entries(dd.prod || {}).map(([n, p]) => ({ n, ...p })).sort((a, b) => b.value - a.value)
+        const fokus = prods.filter(p => p.focus), pcsHari = prods.reduce((a, p) => a + p.qty, 0)
         const pct = avg > 0 && dd.value > 0 ? Math.round((dd.value / avg - 1) * 100) : null
         return <div className={`rk ${sub}`}>
           <section className="rk-hero">
@@ -37,23 +37,23 @@ export default function RekapTab({ rk, sel, sub, tz, onPick }: { rk: Record<stri
             <div className="rk-stat"><b>{pcsHari}</b><span>Pcs</span></div></div>
           <section className="rk-card"><header><h4>Produk fokus</h4><small>EC = outlet yang membeli</small></header>
             {fokus.length === 0 ? <p className="rk-empty">Belum ada penjualan produk fokus.</p>
-              : fokus.map((p: any) => <div className="rk-row" key={p.n}><div className="rk-name">{p.n}</div>
+              : fokus.map(p => <div className="rk-row" key={p.n}><div className="rk-name">{p.n}</div>
                 <div className="rk-pills"><span className="rk-pill">EC {p.ec}</span><span className="rk-pill">{p.qty} pcs</span></div></div>)}</section>
           <section className="rk-card"><header><h4>Penjualan per produk</h4><small>{prods.length} produk</small></header>
             {prods.length === 0 ? <p className="rk-empty">Belum ada penjualan.</p>
-              : prods.map((p: any) => <div className="rk-row" key={p.n}>
+              : prods.map(p => <div className="rk-row" key={p.n}>
                 <div><div className="rk-name">{p.n}</div><div className="rk-meta">{p.qty} pcs</div></div><div className="rk-val">{rp(p.value)}</div>
                 <div className="rk-bar" aria-hidden="true"><i style={{ width: `${prods[0]?.value ? Math.max(3, (p.value / prods[0].value) * 100) : 0}%` }} /></div></div>)}</section>
           <section className="rk-card"><header><h4>Outlet bertransaksi</h4><small>{outlets.length} outlet</small></header>
             {outlets.length === 0 ? <p className="rk-empty">Belum ada outlet bertransaksi.</p>
-              : outlets.map((o: any, i: number) => {
+              : outlets.map((o, i) => {
                 const key = `${sel}:${o.id ?? i}`, open = buka === key
                 return <div className={`rk-out ${open ? 'open' : ''}`} key={key}>
                   <button type="button" className="rk-row rank rk-tog" aria-expanded={open} aria-controls={`rk-det-${i}`} onClick={() => setBuka(open ? null : key)}>
                     <span className="rk-rank">{i + 1}</span><div className="rk-name">{o.name}</div>
                     <div className="rk-val">{rp(o.value)}<Icon name="chevron" size={16} /></div></button>
                   <div className="rk-detw" aria-hidden={!open}><div className="rk-detin"><div className="rk-det" id={`rk-det-${i}`}>
-                    {(Array.isArray(o.prod) ? o.prod : []).map((p: any) => <div className="rk-drow" key={p.name}><div><div className="rk-dname">{p.name}</div><div className="rk-meta">{p.qty} pcs</div></div><div className="rk-dval">{rp(p.value)}</div></div>)}
+                    {(Array.isArray(o.prod) ? o.prod : []).map(p => <div className="rk-drow" key={p.name}><div><div className="rk-dname">{p.name}</div><div className="rk-meta">{p.qty} pcs</div></div><div className="rk-dval">{rp(p.value)}</div></div>)}
                     <div className="rk-drow tot"><div className="rk-dname">Total</div><div className="rk-dval">{rp(o.value)}</div></div></div></div></div>
                 </div>
               })}

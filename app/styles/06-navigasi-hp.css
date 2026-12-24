@@ -1,0 +1,82 @@
+/* ===== v25: menu titik tiga dan halaman Report ===== */
+.menuaksi-list{display:flex;flex-direction:column;gap:2px}
+.menuaksi-item.danger{background:transparent}
+.menuaksi-item:not(.danger)+.menuaksi-item.danger{position:relative;margin-top:7px}
+.menuaksi-item:not(.danger)+.menuaksi-item.danger::before{content:"";position:absolute;left:10px;right:10px;top:-4px;height:1px;background:var(--line)}
+.rp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;align-items:end;margin-bottom:16px}
+.rp-grid .fld{min-width:0;margin:0} .rp-grid select,.rp-grid input{width:100%}
+.rp-waktu{grid-template-columns:minmax(0,1.4fr) repeat(2,minmax(0,1fr));padding-bottom:20px;margin-bottom:20px;border-bottom:1px solid var(--line)}
+.rp-aksi{gap:10px}
+@media (max-width:760px){.rp-waktu{grid-template-columns:1fr 1fr}.rp-waktu>:first-child{grid-column:1/-1}.rp-aksi button{width:100%}}
+.rp-grid select,.rp-grid input{min-height:44px} .rp-grid .seg{min-height:44px} .rp-grid .seg button{min-height:36px}
+
+/* ===== v26: dialog konfirmasi harus di atas panel samping (z 50); isi panel tidak menggulirkan halaman di belakangnya ===== */
+.overlay{z-index:80}
+.sidepanel-body{overscroll-behavior:contain}
+
+/* ===== v28: menu bawah HP melayang (floating pill), indikator aktif bergeser antar tab ===== */
+.phone{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))}
+.phone>.tabbar{bottom:calc(12px + env(safe-area-inset-bottom,0px));width:calc(100% - 32px);max-width:400px;padding:6px;gap:0;border:1px solid var(--line);border-radius:var(--rad-999);background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 2px 4px rgba(18,39,77,.06),0 10px 28px rgba(18,39,77,.16);isolation:isolate}
+.phone>.tabbar::before{content:"";position:absolute;z-index:-1;top:6px;bottom:6px;left:6px;width:calc((100% - 12px) / 3);border-radius:var(--rad-999);background:var(--teal-100);transition:transform .3s var(--spring,var(--ease))}
+.phone>.tabbar:has(button:nth-child(2).on)::before{transform:translateX(100%)}
+.phone>.tabbar:has(button:nth-child(3).on)::before{transform:translateX(200%)}
+.phone>.tabbar button{min-height:56px;border-radius:var(--rad-999);gap:1px}
+.phone>.tabbar .pill,.phone>.tabbar button.on .pill{background:transparent;width:auto;height:26px;transform:none}
+.phone>.tabbar button:active{transform:scale(.96)}
+.phone>.tabbar button.on{color:var(--teal-700)}
+/* elemen yang melayang di atas menu bawah ikut naik */
+.fab{bottom:calc(100px + env(safe-area-inset-bottom,0px))}
+.toast{bottom:calc(100px + env(safe-area-inset-bottom,0px))}
+@media (max-width:480px){.undo-toast{bottom:calc(100px + env(safe-area-inset-bottom,0px))}}
+@media (prefers-reduced-motion:reduce){.phone>.tabbar::before{transition:none}}
+
+/* ===== v29: dialog "Pilih rayon" — kisi 4 kolom berisi kartu kecil (sebelumnya tombol navy tanpa gaya) ===== */
+.rpbox{max-width:560px}
+.rpsub{color:var(--muted);font-size:var(--fs-14);line-height:1.45;margin:-4px 0 16px}
+.rpgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-height:min(52dvh,400px);overflow-y:auto;padding:2px;margin:0 -2px;overscroll-behavior:contain}
+.rpgrid button.rp{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;min-height:56px;padding:8px 12px;border-radius:var(--rad-16);background:var(--c-putih);color:var(--navy);border:1px solid var(--line);box-shadow:none;text-align:left}
+.rpgrid button.rp b{display:flex;align-items:center;gap:4px;font-size:var(--fs-16);font-weight:700;letter-spacing:.01em}
+.rpgrid button.rp small{font-size:var(--fs-12);color:var(--muted);font-variant-numeric:tabular-nums}
+.rpgrid button.rp:hover:not(:disabled){background:var(--teal-100);border-color:var(--teal-700)}
+.rpgrid button.rp:active:not(:disabled){transform:scale(.97)}
+.rpgrid button.rp:disabled{background:var(--teal-100);border-color:transparent;color:var(--teal-700);opacity:1;cursor:default}
+.rpgrid button.rp:disabled small{color:var(--teal-700)}
+.rpgrid button.rp.dipakai::after{content:"";position:absolute;top:9px;right:9px;width:8px;height:8px;border-radius:50%;background:var(--dipakai)}
+.rpnote{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:var(--fs-13);line-height:1.4;margin:14px 0 16px}
+.rpdot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--dipakai)}
+@media (max-width:480px){.rpgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* ===== v30: jam berlaku aturan radius (halaman Aturan & Sistem) ===== */
+.jamrow{padding:4px 16px 16px;border-bottom:1px solid var(--line)}
+.jamhead{display:flex;align-items:center;justify-content:space-between;gap:12px 16px;flex-wrap:wrap}
+.jamhead b{font-size:var(--fs-15)} .jamhead p{margin:2px 0 0;color:var(--muted);font-size:var(--fs-14);line-height:1.4}
+.jamfields{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-top:14px}
+.jamfields .fld{margin:0;min-width:130px} .jamfields input{min-height:44px} .jamfields button{min-height:44px}
+.jamnote{margin:10px 0 0;color:var(--muted);font-size:var(--fs-13);line-height:1.4}
+@media (min-width:701px){.jamrow{padding-left:68px}}
+
+/* ===== v31: layar input penjualan (.phone.dark) — latar terang seperti layar lain; hanya header outlet yang navy ===== */
+/* Penyebab bug: desain terang membuat .sheet transparan, sementara latar halaman masih navy, sehingga teks gelap tampil di atas navy */
+.phone.dark{background:var(--bg)}
+.phone.dark .hero{background:var(--navy);border-radius:0 0 var(--rad-28) var(--rad-28);padding-bottom:24px}
+.phone.dark .sheet{background:transparent;margin-top:0;padding:4px 16px 24px;min-height:0}
+.phone.dark .shead{background:var(--bg);padding:14px 0 10px}
+.phone.dark .searchbox{background:var(--c-putih);border:1px solid var(--line)}
+.phone.dark .seg{background:var(--c-abu-93)}
+.phone.dark .seg button.on{background:var(--c-putih);color:var(--navy)}
+.phone.dark .prow{margin:0 0 8px;padding:14px;background:var(--c-putih);border:1px solid var(--line)}
+.phone.dark .prow.on{background:var(--teal-100);border-color:var(--teal-700)}
+.phone.dark .prow:not(.on):has(.stk.zero){opacity:.6}
+.phone.dark .label.sec{display:block;margin:12px 2px 8px;color:var(--muted)}
+.phone.dark .notice.warn{margin:12px 0 4px}
+
+/* ===== v32: bar aksi bawah (Simpan/Hapus/Check-out/dll.) melayang seperti menu bawah, dan tetap diam saat konten di-scroll ===== */
+/* Penyebab bug lama: bar bertipe sticky terdorong padding bawah panel/halaman (celah di bawah bar menampakkan konten yang bergulir),
+   dan margin -16px membuatnya tergeser ke kiri sehingga sisi kanan terpotong. Sekarang fixed terhadap layar. Modal lebar (desktop) tidak diubah. */
+.modal:not(.wide)>div>.stickybar,.phone>.stickybar{position:fixed;left:50%;right:auto;bottom:calc(12px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:calc(100% - 32px);max-width:448px;margin:0;padding:12px 14px;border:1px solid var(--line);border-radius:var(--rad-24);background:rgba(255,255,255,.96);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 2px 4px rgba(18,39,77,.06),0 10px 28px rgba(18,39,77,.16);z-index:7}
+/* ruang di bawah isi agar baris terakhir tidak tertutup bar */
+.modal:not(.wide)>div:has(>.stickybar){padding-bottom:calc(132px + env(safe-area-inset-bottom,0px))}
+.phone.dark{padding-bottom:calc(124px + env(safe-area-inset-bottom,0px))}
+.phone>.sumbar{gap:12px} .phone>.sumbar button{min-width:140px}
+.modal:not(.wide)>div>.stickybar .fstat{margin-bottom:8px}
+

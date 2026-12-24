@@ -39,6 +39,15 @@ Satu sumber kebenaran agar tidak ragu mana yang perlu dijalankan.
 | 25 | Nomor faktur berurutan per cabang | tidak | `select exists(select 1 from information_schema.columns where table_name='visits' and column_name='no_faktur');` |
 | 26 | Produk per project, biaya per SDM (cost ratio), katalog produk hanya MDM/RMDM, SDM satu project | tidak | `select to_regproc('public.project_simpan') is not null;` |
 | 27 | Biaya dihitung per project (gaji, bensin, makan, sewa motor x SDM x hari kerja; insentif total), periode bulanan | tidak | `select to_regclass('public.project_biaya_bulanan') is not null;` |
+| 28 | Urutan produk project | tidak | lihat 28_migration.sql |
+| 29 | Tema tampilan | tidak | lihat 29_migration.sql |
+| 30 | Kategori produk | tidak | lihat 30_migration.sql |
+| 31 | DMP cloning | tidak | lihat 31_migration.sql |
+| 32 | Perbaikan rincian Rekap | tidak | lihat 32_migration.sql |
+| 33 | Cloning tanpa batas frontliner | tidak | lihat 33_migration.sql |
+| 34 | Check-out oleh atasan | tidak | lihat 34_migration.sql |
+| 35 | Pantau kunjungan hari ini | tidak | lihat 35_migration.sql |
+| 36 | Penerima notifikasi Telegram | tidak | lihat 36_migration.sql |
 
 ## Migrasi 16 (opsional, disarankan untuk frontliner di area sinyal lemah)
 

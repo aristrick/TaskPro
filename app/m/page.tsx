@@ -30,7 +30,7 @@ import Icon from '../../components/Icon'
 import { pasangSekarang, isIOS } from '../../lib/pwa'
 import { fresh, payload, buzz, sisaDetik, mmss, meters } from '../../lib/hp'
 import { susunStruk } from '../../lib/struk'
-import { antre, adaUntuk, galatJaringan, muat, type Hasil } from '../../lib/outbox'
+import { antre, adaUntuk, galatSementara, muat, type Hasil } from '../../lib/outbox'
 import { hapusSnap, muatSnap, simpanSnap, type Snap } from '../../lib/snapshot'
 import type { Kunjungan, Me, Outlet } from '../../lib/types'
 
@@ -243,7 +243,7 @@ export default function Frontliner() {
       selesai(baru, 'Check-out berhasil')
     } catch (e: any) {
       if (/Kunjungan tidak aktif/i.test(e?.message || '') && await cekDitutup(visit.id)) { setBusy(false); return }
-      if (tahap === 'kirim' && (galatJaringan(e) || !navigator.onLine)) {
+      if (tahap === 'kirim' && (galatSementara(e) || !navigator.onLine)) {
         // Sinyal hilang: simpan di HP dan kirim otomatis nanti. Draf tetap disimpan sampai terkirim (jika ditolak, isian bisa dipulihkan).
         antre({ visit_id: visit.id, items, lat: p?.coords.latitude ?? null, lng: p?.coords.longitude ?? null, acc: p?.coords.accuracy ?? null, at, outlet: visit.outlets?.name || '', dibuat: Date.now() })
         hapusSnap(me.id); antrean.segarkan(); selesai(baru, 'Tersimpan di HP. Dikirim otomatis saat sinyal kembali')

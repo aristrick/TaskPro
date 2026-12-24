@@ -7,13 +7,13 @@ export const KUNCI_TEMA = 'taskpro-tema'
 export const EVENT_TEMA = 'taskpro-tema'
 
 export const TEMA: Tema[] = [
-  { id: 'default', label: 'Default', ikon: '💼', deskripsi: 'Tampilan standar TaskPro: biru.', lencana: '', sapaan: '', warna: ['#143F8F', '#3478E5', '#F2F4F9'], themeColor: '#0E2F6E' },
-  { id: 'batik', label: 'Batik', ikon: '🤎', deskripsi: 'Coklat sogan dengan motif kawung.', lencana: 'Batik Sogan', sapaan: 'Salam Budaya Nusantara', warna: ['#4A2511', '#C68B2C', '#FBF4E9'], themeColor: '#2D160C' },
-  { id: 'natal', label: 'Natal', ikon: '🎄', deskripsi: 'Hijau pinus dan merah dengan salju turun.', lencana: 'Selamat Natal', sapaan: 'Merry Christmas & Peace', warna: ['#14452F', '#C92A2A', '#F4F9F5'], themeColor: '#0B3322' },
-  { id: 'pahlawan', label: 'Hari Pahlawan', ikon: '🇮🇩', deskripsi: 'Merah putih dengan sinar semangat (10 November).', lencana: '10 November', sapaan: 'Merdeka! Semangat Pahlawan', warna: ['#7F1D1D', '#DC2626', '#FAF5F5'], themeColor: '#881313' },
-  { id: 'islami', label: 'Islami', ikon: '🕌', deskripsi: 'Hijau zamrud dan emas, motif geometris. Idul Fitri dan Maulid Nabi.', lencana: 'Idul Fitri & Maulid', sapaan: 'Assalamu’alaikum Warahmatullah', warna: ['#0B4635', '#C59B27', '#F6F8F2'], themeColor: '#063829' },
-  { id: 'imlek', label: 'Imlek', ikon: '🏮', deskripsi: 'Merah dan emas dengan lampion (Gong Xi Fa Cai).', lencana: 'Tahun Baru Imlek', sapaan: 'Gong Xi Fa Cai • 新年快乐', warna: ['#880D0D', '#D97706', '#FFF8F0'], themeColor: '#7D0909' },
-  { id: 'nyepi', label: 'Nyepi', ikon: '🪷', deskripsi: 'Ungu malam dan emas, langit berbintang (Tahun Baru Saka).', lencana: 'Hari Suci Nyepi', sapaan: 'Rahajeng Rahina Nyepi', warna: ['#1E1B38', '#D97706', '#F5F4FA'], themeColor: '#110F26' },
+  { id: 'default', label: 'Default', ikon: 'briefcase', deskripsi: 'Tampilan standar TaskPro: biru.', lencana: '', sapaan: '', warna: ['#143F8F', '#3478E5', '#F2F4F9'], themeColor: '#0E2F6E' },
+  { id: 'batik', label: 'Batik', ikon: 'kawung', deskripsi: 'Coklat sogan dengan motif kawung.', lencana: 'Batik Sogan', sapaan: 'Salam Budaya Nusantara', warna: ['#4A2511', '#C68B2C', '#FBF4E9'], themeColor: '#2D160C' },
+  { id: 'natal', label: 'Natal', ikon: 'pine', deskripsi: 'Hijau pinus dan merah dengan salju turun.', lencana: 'Selamat Natal', sapaan: 'Merry Christmas & Peace', warna: ['#14452F', '#C92A2A', '#F4F9F5'], themeColor: '#0B3322' },
+  { id: 'pahlawan', label: 'Hari Pahlawan', ikon: 'flag', deskripsi: 'Merah putih dengan sinar semangat (10 November).', lencana: '10 November', sapaan: 'Merdeka! Semangat Pahlawan', warna: ['#7F1D1D', '#DC2626', '#FAF5F5'], themeColor: '#881313' },
+  { id: 'islami', label: 'Islami', ikon: 'crescent', deskripsi: 'Hijau zamrud dan emas, motif geometris. Idul Fitri dan Maulid Nabi.', lencana: 'Idul Fitri & Maulid', sapaan: 'Assalamu’alaikum Warahmatullah', warna: ['#0B4635', '#C59B27', '#F6F8F2'], themeColor: '#063829' },
+  { id: 'imlek', label: 'Imlek', ikon: 'lantern', deskripsi: 'Merah dan emas dengan lampion (Gong Xi Fa Cai).', lencana: 'Tahun Baru Imlek', sapaan: 'Gong Xi Fa Cai • 新年快乐', warna: ['#880D0D', '#D97706', '#FFF8F0'], themeColor: '#7D0909' },
+  { id: 'nyepi', label: 'Nyepi', ikon: 'lotus', deskripsi: 'Ungu malam dan emas, langit berbintang (Tahun Baru Saka).', lencana: 'Hari Suci Nyepi', sapaan: 'Rahajeng Rahina Nyepi', warna: ['#1E1B38', '#D97706', '#F5F4FA'], themeColor: '#110F26' },
 ]
 
 export const temaValid = (x: unknown): TemaId => (TEMA.find(t => t.id === x)?.id ?? 'default')

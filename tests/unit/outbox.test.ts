@@ -1,6 +1,6 @@
 import { test, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
-import { antre, muat, hapus, adaUntuk, kirimSemua, galatJaringan, type Antrean, type Klien } from '../../lib/outbox'
+import { antre, muat, hapus, adaUntuk, kirimSemua, galatJaringan, galatSementara, type Antrean, type Klien } from '../../lib/outbox'
 import { simpanSnap, muatSnap, hapusSnap, type Snap } from '../../lib/snapshot'
 
 const gudang = (): Storage => { const m = new Map<string, string>(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => void m.set(k, String(v)), removeItem: k => void m.delete(k), clear: () => m.clear(), key: i => [...m.keys()][i] ?? null, get length() { return m.size } } }
@@ -71,4 +71,9 @@ test('salinan kunjungan: simpan, muat, kedaluwarsa 24 jam, dan milik akun lain t
   simpanSnap(s, g); assert.equal(muatSnap('u1', g, 1_000_000 + 3600e3)?.visit.id, 'v1')
   assert.equal(muatSnap('u1', g, 1_000_000 + 25 * 3600e3), null); assert.equal(muatSnap('u2', g, 1_000_000), null)
   hapusSnap('u1', g); assert.equal(muatSnap('u1', g, 1_000_000), null)
+})
+
+test('galat sementara tidak dianggap penolakan', () => {
+  for (const e of [{ code: 'PGRST301', message: 'JWT expired' }, { code: '40001' }, { message: 'Too Many Requests' }]) assert.ok(galatSementara(e), JSON.stringify(e))
+  assert.ok(!galatSementara({ code: 'P0001', message: 'Stok BONTEH tidak cukup.' }))
 })

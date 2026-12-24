@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { TEMA, temaValid, infoTema } from '../../lib/tema'
 import { Pola, HiasanLogin, LencanaTema, SapaanTema } from '../../components/TemaProvider'
 
-const css = readFileSync('app/globals.css', 'utf8'), migrasi = readFileSync('29_migration.sql', 'utf8')
+const css = [...readFileSync('app/globals.css', 'utf8').matchAll(/@import '\.\/([^']+)'/g)].map(m => readFileSync('app/' + m[1], 'utf8')).join(''), migrasi = readFileSync('29_migration.sql', 'utf8')
 const lain = TEMA.filter(t => t.id !== 'default')
 
 test('tema: nilai tak dikenal kembali ke Default, id unik, Default ada di urutan pertama', () => {

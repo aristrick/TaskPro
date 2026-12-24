@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { admin, caller, fail, handler } from '../../../../lib/server'
-import { formatNotifikasi, kirimTelegram } from '../../../../lib/telegram'
+import { formatNotifikasi, kirimKePenerima, kirimTelegram } from '../../../../lib/telegram'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 30
@@ -23,15 +23,13 @@ async function alirkan() {
     if (Date.now() - mulai > 20000) break   // sisanya diambil pada putaran berikutnya
     const { data: pen } = await db.rpc('notif_penerima', { p_jenis: r.jenis, p_cabang: r.cabang_id, p_kecuali: r.kecuali })
     const chats = [...new Set(((pen || []) as { chat_id: number | string }[]).map(x => Number(x.chat_id)))]
-    let sukses = 0, tunda = 0
-    for (const c of chats) {
-      const h = await kirimTelegram(c, formatNotifikasi(r.teks))
-      if (h.ok) sukses++
-      else if (h.blokir) await db.from('telegram_akun').delete().eq('chat_id', c)   // pengguna memblokir bot: tautan dilepas
-      else if (h.tunda) tunda++
-    }
-    // Selesai bila ada yang terkirim atau memang tidak ada penerima; dicoba lagi hanya bila semua gagal sementara (jaringan/batas laju).
-    if (sukses > 0 || tunda === 0) { await db.from('notif_antrean').update({ terkirim_at: new Date().toISOString() }).eq('id', r.id); terkirim += sukses } else gagal++
+    // terkirim_ke (migrasi 36) mencatat yang sudah menerima, supaya percobaan ulang tidak dobel.
+    const { data: catatan, error: tanpaKolom } = await db.from('notif_antrean').select('terkirim_ke').eq('id', r.id).maybeSingle()
+    const h = await kirimKePenerima(chats, ((catatan?.terkirim_ke || []) as (number | string)[]).map(Number), c => kirimTelegram(c, formatNotifikasi(r.teks)))
+    for (const c of h.blokir) await db.from('telegram_akun').delete().eq('chat_id', c)
+    terkirim += h.baru
+    if (h.tunda === 0 || (tanpaKolom && h.baru > 0)) await db.from('notif_antrean').update({ terkirim_at: new Date().toISOString() }).eq('id', r.id)
+    else { gagal++; if (!tanpaKolom) await db.from('notif_antrean').update({ terkirim_ke: h.terima }).eq('id', r.id) }
   }
   await db.from('notif_antrean').delete().lt('at', new Date(Date.now() - 7 * 864e5).toISOString())
   return { diproses: (baris || []).length, terkirim, gagal }

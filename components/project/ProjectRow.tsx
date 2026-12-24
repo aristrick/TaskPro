@@ -9,9 +9,10 @@ export type Prod = { id: string; product: string; brand?: string | null; categor
 export default function ProjectRow({ p, sdm, produk, fokus, totalBiaya, onBuka }: { p: Proj; sdm: number; produk: number; fokus: number; totalBiaya: number; onBuka: () => void }) {
   return (
     <li className="prow-li">
-      <button type="button" className="projrow" onClick={onBuka} aria-label={`Buka detail project ${p.name}`}>
+      <button type="button" className="projrow" onClick={onBuka}>
         <span className="prow-ic" aria-hidden="true"><Icon name="folder" size={20} /></span>
         <span className="prow-tx">
+          <span className="sr-only">Buka detail project </span>
           <b>{p.name}</b>
           <small>{sdm} frontliner · {produk} produk · {fokus} fokus</small>
         </span>

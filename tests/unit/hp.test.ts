@@ -7,11 +7,12 @@ import ProfileTab from '../../components/hp/ProfileTab'
 import { meters, fmt } from '../../lib/hp'
 import { day } from '../../lib/rekap'
 
+import type { DayRekap } from '../../lib/rekap'
 const hariIni = day(new Date())
 const rk = {
   [hariIni]: { value: 9000, oc: 3, visits: 4, outlets: [{ name: 'Warung A', value: 5000 }, { name: 'Warung B', value: 4000 }],
     prod: { DETERGEN: { qty: 8, value: 8000, focus: true, ec: 3 }, LAIN: { qty: 1, value: 1000, focus: false, ec: 1 } } },
-}
+} as unknown as Record<string, DayRekap>   // sengaja tidak lengkap
 
 test('Rekap: daftar hari menampilkan total bulan ini dan tiap tanggal', () => {
   const html = renderToStaticMarkup(h(RekapTab, { rk, sel: '', sub: '', tz: 'Asia/Jakarta', onPick: () => {} }))

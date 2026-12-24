@@ -69,6 +69,8 @@ Kunjungan ini tidak punya penjualan.
 Kunjungan masih berjalan. Penjualan baru tersimpan saat check-out.
 Kunjungan tidak aktif.
 Kunjungan tidak aktif.
+Kunjungan tidak ditemukan atau bukan wewenang Anda.
+Kunjungan tidak ditemukan atau bukan wewenang Anda.
 Kunjungan tidak ditemukan.
 Kunjungan tidak ditemukan.
 Kunjungan tidak ditemukan.

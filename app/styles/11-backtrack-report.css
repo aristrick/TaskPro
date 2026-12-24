@@ -1,0 +1,134 @@
+/* Back Tracking: daftar outlet seperti tab Input frontliner, detail dibuka sebagai layar sendiri */
+.bt-cari{display:flex;gap:8px;align-items:center;margin:8px 0 12px}
+.bt-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:10px;margin-bottom:16px}
+.bt-list .item{border:0;border-radius:var(--rad-20);background:var(--surface);padding:12px 14px}
+.bt-list .grow{flex:1;min-width:0}
+.bt-list .bt-nama{display:block;min-height:0;padding:0;background:transparent;box-shadow:none;color:var(--text);font-size:var(--fs-16);font-weight:700;text-align:left;line-height:1.3}
+.bt-list .bt-nama:hover:not(:disabled){background:transparent}
+.bt-info{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:var(--fs-12);color:var(--muted);margin-top:4px}
+.bt-layar{position:fixed;inset:0;z-index:50;background:rgba(18,39,77,.45);display:flex;justify-content:center}
+.bt-layar[hidden]{display:none}
+.bt-isi{width:100%;max-width:640px;height:100%;overflow-y:auto;background:var(--surface);padding:0 16px calc(24px + env(safe-area-inset-bottom,0px))}
+.bt-kepala{position:sticky;top:0;z-index:6;display:flex;gap:12px;align-items:center;background:var(--surface);padding:calc(12px + env(safe-area-inset-top,0px)) 0 12px}
+.bt-kepala h3{margin:0;min-width:0}
+.bt-isi .tg-sticky{position:sticky;bottom:0}
+.bt-laporan summary{cursor:pointer;font-weight:700;min-height:32px}
+.bt-laporan[open] summary{margin-bottom:12px}
+.bt-list .item.terisi{background:var(--ok-bg);box-shadow:inset 0 0 0 1.5px var(--ok)}
+.bt-kepala{border-bottom:1px solid var(--line);margin:0 -16px 12px;padding-left:16px;padding-right:16px}
+.bt-kepala>div{min-width:0}
+.bt-kepala h3{font-size:var(--fs-18);line-height:1.3}
+.bt-kepala p{margin:2px 0 0;font-size:var(--fs-13);line-height:1.4;color:var(--muted)}
+.bt-kepala .bt-kembali{flex:none;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;justify-content:center}
+.bt-chips{display:flex;flex-wrap:wrap;gap:6px}
+.bt-fakta{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px;margin:14px 0;padding:14px 0;border-block:1px solid var(--line)}
+.bt-fakta dt{font-size:var(--fs-12);color:var(--muted)}
+.bt-fakta dd{margin:2px 0 0;font-size:var(--fs-15);font-weight:700;font-variant-numeric:tabular-nums}
+.bt-jual{width:100%;border-collapse:collapse;font-size:var(--fs-13);margin-bottom:4px}
+.bt-jual th,.bt-jual td{padding:6px 0 6px 10px;text-align:right;vertical-align:top;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bt-jual th:first-child,.bt-jual td:first-child{padding-left:0;text-align:left;white-space:normal}
+.bt-jual th{font-weight:500;color:var(--muted)}
+.bt-jual tfoot td{border-top:1px solid var(--line);font-weight:700;font-size:var(--fs-14)}
+.bt-terisi{background:var(--ok-bg);border-radius:var(--rad-16);padding:12px 14px;margin-top:12px;line-height:1.6}
+.bt-terisi b{display:flex;align-items:center;gap:6px}
+
+/* ===== v34: Back Tracking — ringkasan kunjungan satu kartu, kartu penjualan, dan menu bawah yang muat ===== */
+.bt-ringkas{background:var(--bg);border-radius:var(--rad-20);padding:14px 16px;margin:12px 0}
+.bt-ringkas+.bt-ringkas{margin-top:10px}
+.bt-waktu{display:grid;grid-template-columns:auto minmax(64px,1fr) auto;align-items:center;gap:10px;margin:14px 0 4px}
+.bt-waktu small{display:block;font-size:var(--fs-12);color:var(--muted);line-height:1.3}
+.bt-waktu b{display:block;margin-top:2px;font-size:var(--fs-18);line-height:1.2;color:var(--navy);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.bt-waktu>div:last-child{text-align:right}
+.bt-dur{display:flex;align-items:center;gap:6px;min-width:0}
+.bt-dur::before,.bt-dur::after{content:"";flex:1;height:2px;border-radius:var(--rad-4);background:var(--line)}
+.bt-dur span{flex:none;padding:3px 10px;border-radius:var(--rad-999);background:var(--teal-100);color:var(--teal-700);font-size:var(--fs-12);font-weight:700;white-space:nowrap}
+.bt-baris{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:11px 0;border-top:1px solid var(--line);font-size:var(--fs-14)}
+.bt-baris:first-of-type{margin-top:12px}
+.bt-baris dt{margin:0;color:var(--muted);font-size:var(--fs-13)}
+.bt-baris dd{margin:0;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.bt-ringkas dl{margin:0}
+.bt-jual-kepala{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
+.bt-jual-kepala h4{margin:0;font-size:var(--fs-15);color:var(--navy)} .bt-jual-kepala span{font-size:var(--fs-12);color:var(--muted)}
+.bt-jual-list{list-style:none;margin:0;padding:0}
+.bt-jual-list li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 14px;align-items:baseline;padding:10px 0;border-top:1px solid var(--line);font-size:var(--fs-14);font-variant-numeric:tabular-nums}
+.bt-jual-list li:first-child{border-top:0}
+.bt-jual-list .nm{font-weight:600;overflow-wrap:anywhere}
+.bt-jual-list .qt{color:var(--muted);font-size:var(--fs-13);text-align:right;white-space:nowrap}
+.bt-jual-list .rp{min-width:84px;text-align:right;font-weight:600;white-space:nowrap}
+.bt-total{display:flex;justify-content:space-between;align-items:center;margin-top:8px;padding:12px 14px;border-radius:var(--rad-16);background:var(--teal-100);color:var(--teal-700);font-weight:700}
+.bt-total b{font-size:var(--fs-16);font-variant-numeric:tabular-nums}
+
+@media (max-width:700px){
+  /* Item aktif melebar supaya label panjang ("Back Tracking") selalu berada di dalam sorotannya */
+  .mtab{gap:2px}
+  .mtab>*{padding:0 2px;font-size:var(--fs-12);white-space:nowrap;transition:flex-grow .3s var(--spring,var(--ease)),background .25s var(--ease),color .25s var(--ease),transform .12s}
+  .mtab>.on{flex-grow:1.45;padding:0 10px}
+}
+@media (max-width:370px){.mtab>*{font-size:var(--fs-11)}.mtab>.on{padding:0 6px}}
+@media (prefers-reduced-motion:reduce){.mtab>*{transition:none}}
+
+/* ===== v35: keterangan "Terjawab" berupa progress bar ===== */
+.tg-prog{display:flex;flex-direction:column;gap:6px}
+.tg-prog-teks{display:flex;justify-content:space-between;align-items:baseline;font-size:var(--fs-13);color:var(--muted)}
+.tg-prog-teks b{font-size:var(--fs-14);color:var(--navy);font-variant-numeric:tabular-nums}
+.tg-prog-bar{height:8px;border-radius:var(--rad-999);background:var(--navy-100);overflow:hidden}
+.tg-prog-bar i{display:block;height:100%;border-radius:var(--rad-999);background:var(--teal-700);transition:width .35s var(--spring,var(--ease)),background .25s}
+.tg-prog.penuh .tg-prog-teks{color:var(--ok);font-weight:600} .tg-prog.penuh .tg-prog-teks b{color:var(--ok)}
+.tg-prog.penuh .tg-prog-bar i{background:var(--ok)}
+@media (prefers-reduced-motion:reduce){.tg-prog-bar i{transition:none}}
+
+
+/* Produk: pengelompokan per kategori */
+.pk-grp td{padding:0;background:var(--navy-100);border-top:1px solid var(--line)}
+.pk-grp-btn{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;padding:6px 12px;background:none;border:0;color:var(--navy);font:inherit;text-align:left;cursor:pointer}
+.pk-grp-btn small{color:var(--muted);font-weight:500;margin-left:auto}
+.pk-grp-btn svg{transition:transform .2s var(--ease)} .pk-grp-btn[aria-expanded="true"] svg{transform:rotate(90deg)}
+@media (prefers-reduced-motion:reduce){.pk-grp-btn svg{transition:none}}
+
+/* Report: rekap frontliner */
+.rp-stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}
+.rp-stat>div{background:var(--navy-100);border-radius:var(--rad-16);padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.rp-stat small{color:var(--muted);font-weight:600} .rp-stat b{font-size:var(--fs-20);font-variant-numeric:tabular-nums;color:var(--navy)} .rp-stat span{color:var(--muted);font-size:var(--fs-12)}
+.rp-rekap th.num,.rp-rekap td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rp-rekap tfoot th{border-top:2px solid var(--line)}
+.rp-out{border-top:1px solid var(--line)} .rp-out:first-child{border-top:0}
+.rp-out-btn{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;padding:12px 4px;background:none;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.rp-out-info{display:flex;flex-direction:column;gap:2px;min-width:0} .rp-out-info small{color:var(--muted);overflow-wrap:anywhere}
+.rp-out-val{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rp-out-val svg{color:var(--muted);transition:transform .2s var(--ease)} .rp-out.open .rp-out-val svg{transform:rotate(90deg)}
+.rp-det{margin:0 0 12px}
+@media (prefers-reduced-motion:reduce){.rp-out-val svg{transition:none}}
+
+/* Outlet: jarak dari lokasi saat ini */
+.jarak-dekat{color:var(--red,#9B2C25);font-weight:700;background:rgba(155,44,37,.1);border-radius:var(--rad-8);padding:2px 8px}
+/* Daftar outlet HP: bagian outlet dari rayon lain dan bagian outlet asli */
+.sec-lbl{display:flex;align-items:center;gap:8px;margin:14px 16px 6px;font-size:var(--fs-12);font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.sec-lbl span{background:var(--navy-100);color:var(--navy);border-radius:var(--rad-999);padding:1px 8px;font-size:var(--fs-11)}
+.sec-lbl.lain{color:var(--navy)} .sec-lbl.asli{margin-top:22px;padding-top:14px;border-top:1px dashed var(--line)}
+button.fchip{border:0;padding:0 14px;font-family:inherit}
+
+/* Baris yang bisa dibuka (Rekap HP, Report, Produk) adalah <button>, jadi sebelumnya ikut gaya tombol global:
+   hijau tua saat disentuh/di-hover dengan teks gelap (tidak terbaca) dan bentuk pil. Di sini dikembalikan menjadi baris biasa
+   dengan sorotan lembut, teks tetap terbaca, dan cincin fokus untuk keyboard. */
+button.rk-tog,button.rp-out-btn,button.pk-grp-btn{background:transparent;color:inherit;border-radius:var(--rad-12);box-shadow:none;transition:background .15s}
+button.rk-tog:hover:not(:disabled),button.rp-out-btn:hover:not(:disabled){background:var(--navy-100);color:inherit}
+button.pk-grp-btn:hover:not(:disabled){background:var(--c-abu-91);color:var(--navy)}
+button.rk-tog:active:not(:disabled),button.rp-out-btn:active:not(:disabled),button.pk-grp-btn:active:not(:disabled){transform:none;background:var(--navy-100)}
+button.pk-grp-btn:active:not(:disabled){background:var(--c-abu-91)}
+button.rk-tog:focus-visible,button.rp-out-btn:focus-visible,button.pk-grp-btn:focus-visible{outline:2px solid var(--navy);outline-offset:-2px}
+button.rk-tog,button.rp-out-btn{padding-inline:8px;margin-inline:-8px;width:calc(100% + 16px)}
+.rk-tog .rk-name,.rk-tog .rk-val,.rp-out-btn .rp-out-info b,.rp-out-btn .rp-out-val{color:var(--text,var(--c-abu-15))}
+@media (hover:none){button.rk-tog:hover:not(:disabled),button.rp-out-btn:hover:not(:disabled){background:transparent}}
+button.rk-tog:hover:not(:disabled) .rk-rank,button.rk-tog:active:not(:disabled) .rk-rank{background:var(--c-putih)}
+
+/* Katalog produk di popup Project: dikelompokkan per kategori, header menempel saat digulir */
+.pm-daftar>.pm-grup{list-style:none;flex:none;display:block;padding:0}
+.pm-grup-h{position:sticky;top:-6px;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 4px 6px 2px;margin:0 -2px;background:var(--surface);border-bottom:1px solid var(--line)}
+.pm-grup-t{flex:1;min-width:0;display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 8px;border:0;border-radius:var(--rad-8);background:none;box-shadow:none;color:var(--navy);font-size:var(--fs-12);letter-spacing:.04em;text-transform:uppercase;text-align:left;justify-content:flex-start}
+.pm-grup-t b{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pm-grup-t .cnt{flex:none}
+.pm-grup-t svg{flex:none;transition:transform .18s var(--ease);transform:rotate(90deg)} .pm-grup-t[aria-expanded=false] svg{transform:none}
+.pm-grup-t:hover:not(:disabled){background:var(--navy-100)}
+.pm-grup-isi{list-style:none;margin:0;padding:2px 0 6px;display:flex;flex-direction:column;gap:2px}
+@media (prefers-reduced-motion:reduce){.pm-grup-t svg{transition:none}}
+

@@ -106,3 +106,15 @@ export async function kirimTelegram(chatId: number, html: string): Promise<Hasil
   if (r.ok) return { ok: true }
   return { ok: false, blokir: r.status === 403, tunda: r.status === 429 || r.status >= 500, pesan: r.deskripsi || `HTTP ${r.status}` }
 }
+
+// Kirim ke penerima yang belum menerima. "tunda" = masih ada yang gagal sementara.
+export async function kirimKePenerima(chats: number[], sudah: number[], kirim: (chat: number) => Promise<HasilKirim>) {
+  const terima = new Set(sudah), blokir: number[] = []
+  let baru = 0, tunda = 0
+  for (const c of chats) {
+    if (terima.has(c)) continue
+    const h = await kirim(c)
+    if (h.ok) { terima.add(c); baru++ } else if (h.blokir) blokir.push(c); else if (h.tunda) tunda++
+  }
+  return { terima: [...terima], blokir, baru, tunda }
+}

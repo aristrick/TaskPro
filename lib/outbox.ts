@@ -30,13 +30,19 @@ export function galatJaringan(e: unknown): boolean {
   const m = String((e as { message?: string })?.message ?? e ?? '')
   return /failed to fetch|networkerror|network request failed|load failed|fetch failed|err_internet|timed? ?out|timeout|aborterror|econn|enotfound|bad gateway|service unavailable|gateway time-?out|<html/i.test(m)
 }
+// Galat yang akan hilang sendiri: jaringan, sesi kedaluwarsa, batas laju, server sibuk. Antrean dipertahankan.
+export function galatSementara(e: unknown): boolean {
+  const g = e as { message?: string; code?: string } | null
+  return galatJaringan(e) || /^(PGRST00[0-3]|PGRST30[13]|40001|40P01|53\d{3}|57014|57P0\d)$/.test(g?.code || '')
+    || /JWT expired|permission denied for function|too many requests|rate limit/i.test(String(g?.message ?? ''))
+}
 const fungsiHilang = (e: GalatDb) => e?.code === 'PGRST202' || /Could not find the function/i.test(e?.message || '')
 const sudahSelesai = (e: GalatDb) => /Kunjungan tidak aktif/i.test(e?.message || '')
 const waktuDitolak = (e: GalatDb) => /Waktu check-out tidak valid|Data tertunda lebih dari/i.test(e?.message || '')
 
 type Satu = { s: 'selesai' } | { s: 'tunda' } | { s: 'ditolak'; pesan: string }
 async function kirimSatu(k: Klien, a: Antrean): Promise<Satu> {
-  const klasifikasi = (e: GalatDb): Satu => (sudahSelesai(e) ? { s: 'selesai' } : galatJaringan(e) ? { s: 'tunda' } : { s: 'ditolak', pesan: e?.message || 'Ditolak server.' })
+  const klasifikasi = (e: GalatDb): Satu => (sudahSelesai(e) ? { s: 'selesai' } : galatSementara(e) ? { s: 'tunda' } : { s: 'ditolak', pesan: e?.message || 'Ditolak server.' })
   try {
     if (a.items.length) {
       const { error } = await k.rpc('save_sales', { p_visit: a.visit_id, p_items: a.items, p_lat: a.lat, p_lng: a.lng, p_acc: a.acc })
@@ -45,7 +51,7 @@ async function kirimSatu(k: Klien, a: Antrean): Promise<Satu> {
     let { error } = await k.rpc('checkout_tertunda', { p_visit: a.visit_id, p_at: a.at })
     if (error && (fungsiHilang(error) || waktuDitolak(error))) ({ error } = await k.rpc('checkout', { p_visit: a.visit_id }))
     return error ? klasifikasi(error) : { s: 'selesai' }
-  } catch (e) { return galatJaringan(e) ? { s: 'tunda' } : { s: 'ditolak', pesan: (e as Error)?.message || 'Gagal mengirim.' } }
+  } catch (e) { return galatSementara(e) ? { s: 'tunda' } : { s: 'ditolak', pesan: (e as Error)?.message || 'Gagal mengirim.' } }
 }
 
 let berjalan: Promise<Hasil> | null = null

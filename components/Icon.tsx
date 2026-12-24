@@ -40,6 +40,14 @@ const P: Record<string, React.ReactNode> = {
   settings: <><circle cx="12" cy="12" r="3" /><path d="M12 3v2.500M12 18.500V21M3 12h2.500M18.500 12H21M5.600 5.600l1.800 1.800M16.600 16.600l1.800 1.800M5.600 18.400l1.800-1.800M16.600 7.400l1.800-1.800" /></>,
   filter: <path d="M4 6h16M7 12h10M10 18h4" />,
   copy: <><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h9" /></>,
+  // Ikon tema tampilan
+  briefcase: <><rect x="3" y="7.5" width="18" height="12" rx="2" /><path d="M9 7.5V5h6v2.5M3 13h18" /></>,
+  kawung: <path d="M12 12C9 10 9 5.5 12 3c3 2.5 3 7 0 9zM12 12c2-3 6.5-3 9 0-2.5 3-7 3-9 0zM12 12c3 2 3 6.5 0 9-3-2.5-3-7 0-9zM12 12c-2 3-6.5 3-9 0 2.5-3 7-3 9 0z" />,
+  pine: <path d="m12 3-5 7h2.5L5 16h14l-4.5-6H17zM12 16v5" />,
+  flag: <path d="M5 21V4M5 4h14v11H5M5 9.5h14" />,
+  crescent: <><path d="M14.5 4.5a8 8 0 1 0 5 11.5 6.5 6.5 0 0 1-5-11.5z" /><path d="M18 6v4M16 8h4" /></>,
+  lantern: <><path d="M12 3v3M9 6h6M9 17h6M12 17v4" /><path d="M9 6c-4 2-4 9 0 11h6c4-2 4-9 0-11" /></>,
+  lotus: <><path d="M12 6c-3 3-3 8 0 12 3-4 3-9 0-12z" /><path d="M12 18c-4 1-8-2-9-7 4 0 7 2 9 7zM12 18c4 1 8-2 9-7-4 0-7 2-9 7z" /></>,
   info: <><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></>,
 }
 export default function Icon({ name, size = 22, className }: { name: string; size?: number; className?: string }) {

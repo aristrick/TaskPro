@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 import { buatMock, pasang } from './mock'
 
 test.use({ viewport: { width: 1200, height: 800 } })
-const PESAN = 'Anda keluar otomatis karena tidak ada aktivitas selama 30 menit. Silakan login lagi.'
+const PESAN = 'Anda keluar otomatis karena tidak ada aktivitas selama 30 menit. Silakan masuk lagi.'
 
 test('MDM yang diam: peringatan di menit ke-29, tombol Tetap masuk memperpanjang, lalu keluar otomatis ke halaman login dengan pesan', async ({ page }) => {
   const m = buatMock({ role: 'mdm' }); await page.clock.install(); await pasang(page, m)

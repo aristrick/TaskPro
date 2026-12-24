@@ -1,0 +1,159 @@
+/* Dialog check-in: data outlet yang bisa disalin */
+.dialog.checkin{max-width:380px;padding:22px 18px 18px;display:flex;flex-direction:column;overflow:hidden}
+.dialog.checkin .dicon{width:48px;height:48px;margin-bottom:10px;flex:none}
+.dialog.checkin h3{margin-bottom:4px;text-align:center}
+.dialog.checkin .ci-sub{margin:0 0 14px;font-size:var(--fs-15);text-align:center}
+.salin-list{list-style:none;margin:0 0 14px;padding:4px 0;text-align:left;background:var(--c-abu-96);border-radius:var(--rad-16);overflow-y:auto;min-height:0}
+.salin-row{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;column-gap:12px;padding:10px 10px 10px 16px}
+.salin-row+.salin-row::before{content:"";position:absolute;top:0;left:16px;right:10px;height:1px;background:var(--c-abu-93)}
+.salin-teks{display:flex;flex-direction:column;gap:2px;min-width:0}
+.salin-teks small{font-size:var(--fs-11);font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.salin-teks span{font-size:var(--fs-15);font-weight:500;line-height:1.4;color:var(--text);overflow-wrap:anywhere}
+.salin-teks .kosong{color:var(--c-biru-60);font-style:italic;font-weight:400}
+.salin-btn{width:44px;height:44px;min-height:44px;padding:0;border-radius:var(--rad-16);background:var(--c-putih);color:var(--navy);border:1px solid var(--line);box-shadow:0 1px 2px rgba(18,39,77,.05)}
+.salin-btn:hover:not(:disabled){background:var(--navy-100)}
+.salin-btn.ok{background:var(--ok-bg);border-color:transparent;color:var(--ok)}
+.salin-btn:disabled{opacity:.35;cursor:not-allowed;box-shadow:none}
+.dialog.checkin .salin-status{margin:-6px 0 12px;font-size:var(--fs-13);text-align:center}
+.dialog.checkin .salin-status:empty{display:none}
+.dialog.checkin .dbtns{flex:none}
+
+/* ===== Outlet ganda (migrasi 24): tag rayon berwarna, tabel outlet Schedule, dialog admin, dan sheet HP =====
+   Semua rayon satu gaya (navy tema TaskPro): biasa = latar navy muda, aktif = navy penuh. Pembeda antar rayon adalah kodenya (R03), bukan warna. */
+.rtag{display:inline-flex;align-items:center;padding:1px 8px;border-radius:var(--rad-8);font-size:var(--fs-12);font-weight:700;letter-spacing:.02em;line-height:1.5;white-space:nowrap;font-variant-numeric:tabular-nums;
+  background:var(--navy-100);color:var(--navy);border:1px solid var(--c-biru-85)}
+.rtag.aktif{background:var(--navy);color:var(--c-putih);border-color:var(--navy)}
+.sc-rtags,.rtags{display:inline-flex;flex-wrap:wrap;gap:4px;align-items:center}
+
+/* Ubin hari: jumlah outlet ganda */
+.sc-tile-g{display:inline-block;font-size:var(--fs-12);font-weight:700;color:var(--ganda-fg);background:var(--ganda-bg-2);border-radius:var(--rad-8);padding:1px 8px}
+.sc-tile.sel .sc-tile-g{background:var(--c-putih)}
+
+/* Rincian hari: alat (cari, saring, tambah) */
+.sc-tools{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;justify-content:flex-end;flex:1 1 360px}
+.sc-tools .sc-q{flex:1 1 260px;max-width:380px}
+.sc-gdn{color:var(--ganda-fg)}
+.sc-seg{display:inline-flex;padding:3px;gap:2px;background:var(--c-abu-96);border:1px solid var(--line);border-radius:var(--rad-12)}
+.sc-seg button{min-height:38px;padding:4px 14px;border-radius:var(--rad-8);background:transparent;color:var(--muted);font-size:var(--fs-14);box-shadow:none}
+.sc-seg button:hover:not(:disabled){background:var(--c-putih);color:var(--navy)}
+.sc-seg button[aria-pressed="true"],.sc-seg button[aria-pressed="true"]:hover:not(:disabled){background:var(--navy);color:var(--c-putih)}
+.sc-addout{display:inline-flex;align-items:center;gap:6px;min-height:44px;background:var(--c-putih)}
+.sc-legend{margin:0 0 12px;padding:8px 12px;border-radius:var(--rad-12);background:var(--navy-100);border:1px solid var(--c-biru-85);color:var(--navy);font-size:var(--fs-14)}
+.sc-gd{display:inline-block;padding:1px 8px;border-radius:var(--rad-8);background:var(--ganda-fg);color:var(--c-putih);font-size:var(--fs-11);font-weight:800;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+
+/* Tabel outlet (menggantikan kisi tiga kolom) */
+.sc-tblwrap{margin:0 -4px}
+.sc-tbl{width:100%;border-collapse:collapse}
+.sc-tbl th{position:static;background:transparent;padding:8px 12px;font-size:var(--fs-12);border-bottom:2px solid var(--line);color:var(--muted)}
+.sc-tbl td{padding:12px;border-bottom:1px solid var(--line);vertical-align:top}
+.sc-tbl tbody tr:hover{background:var(--c-abu-96)}
+.sc-tbl tbody tr:last-child td{border-bottom:0}
+.sc-tbl tr.gd{background:var(--ganda-bg)} .sc-tbl tr.gd:hover{background:var(--ganda-bg-2)}   /* outlet ganda: latar biru muda, sama dengan kartu di HP */
+.sc-tbl .no{width:48px;text-align:right;color:var(--muted);font-size:var(--fs-13);font-variant-numeric:tabular-nums}
+.sc-tbl .nm{min-width:240px;width:100%}
+.sc-tbl .nm-t{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px}
+.sc-tbl .nm b{font-size:var(--fs-15);color:var(--navy);overflow-wrap:anywhere}
+.sc-tbl .nm small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin-top:3px;color:var(--c-abu-35);font-size:var(--fs-14);line-height:1.45}
+.sc-tbl .oid{white-space:nowrap}
+.sc-tbl .sc-oid{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:var(--fs-13);color:var(--navy)}
+.sc-tbl .ry{min-width:120px}
+.sc-tbl .ak{width:1%;white-space:nowrap;text-align:right}
+.sc-lepas{display:inline-flex;align-items:center;gap:4px}
+
+/* Dialog admin: tambah outlet dari rayon lain */
+.tdbox{max-width:760px;width:100%}
+.td-filter{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:flex-end;margin-bottom:12px}
+.td-f{display:flex;flex-direction:column;gap:4px;font-size:var(--fs-13);font-weight:600;color:var(--muted)} .td-f select{min-height:44px;min-width:150px;font-weight:500;color:var(--text)}
+.td-target{margin:0;display:flex;align-items:center;gap:8px;font-size:var(--fs-14)}
+.td-q{flex:1 1 220px;min-width:200px}
+.td-list{list-style:none;margin:0;padding:0;max-height:min(46dvh,400px);overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:var(--rad-12)}
+.td-list li+li{border-top:1px solid var(--line)}
+.td-row{display:flex;align-items:flex-start;gap:12px;padding:10px 14px;cursor:pointer;min-height:56px}
+.td-row:hover{background:var(--c-abu-96)} .td-row.on{background:var(--teal-100)}
+.td-row input{width:20px;height:20px;min-height:20px;margin-top:2px;flex:none;accent-color:var(--teal-700)}
+.td-nm{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px} .td-nm b{color:var(--navy);overflow-wrap:anywhere}
+.td-nm small{flex-basis:100%;color:var(--c-abu-35);font-size:var(--fs-13);line-height:1.4;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.td-row .sc-rtags{flex:none;max-width:40%;justify-content:flex-end}
+
+/* Layar sempit: tabel menjadi kartu per outlet */
+@media (max-width:760px){
+  .sc-tools{flex-basis:100%;justify-content:stretch} .sc-tools .sc-q{max-width:none;flex-basis:100%} .sc-addout{flex:1;justify-content:center}
+  .sc-tblwrap{margin:0}
+  .sc-tbl thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .sc-tbl,.sc-tbl tbody{display:block}
+  .sc-tbl tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;padding:12px 0;border-bottom:1px solid var(--line)}
+  .sc-tbl td{display:block;padding:0;border:0}
+  .sc-tbl .no{display:none} .sc-tbl .nm{grid-column:1/-1;min-width:0;width:auto}
+  .sc-tbl .ry{min-width:0} .sc-tbl .ak{grid-column:2;grid-row:2;align-self:center}
+  .td-filter{flex-direction:column;align-items:stretch} .td-f select{width:100%}
+  .td-row .sc-rtags{max-width:none}
+}
+
+/* HP frontliner: tombol tambah, outlet ganda di daftar, dan sheet pencarian */
+.lain-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:calc(100% - 40px);margin:0 20px 8px;min-height:48px;border:1.5px dashed #7B96C1;border-radius:var(--rad-16);background:var(--c-putih);color:var(--teal-700);font-weight:700;font-size:var(--fs-15);box-shadow:none}
+.lain-btn:hover:not(:disabled){background:var(--teal-100);border-color:var(--teal-700)}
+/* Outlet ganda: kartu berlatar biru muda (keluarga navy tema) dengan garis tipis di sekeliling. Sengaja bukan hijau (= sudah dikunjungi), merah, atau kuning. */
+.item.ganda,.phone .item.ganda{background:var(--ganda-bg);box-shadow:inset 0 0 0 1px var(--ganda-line)}
+.item.ganda:active,.phone .item.ganda:active{background:var(--ganda-bg-2)}
+.ganda-tags{margin-top:6px}
+.ganda-lbl{display:inline-block;padding:1px 8px;border-radius:var(--rad-8);background:var(--ganda-fg);color:var(--c-putih);font-size:var(--fs-11);font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.ci-ganda{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 10px;font-size:var(--fs-14)}
+
+/* Sheet "Outlet dari rayon lain" (HP): judul + X dan kontrol tetap di atas, hanya daftar yang menggulir */
+.bsheet.fix{display:flex;flex-direction:column;overflow:hidden;height:min(88vh,720px);padding-bottom:0}
+.bsheet.fix .bsheet-body{flex:1;min-height:0;display:flex;flex-direction:column}
+.bsheet-hd{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 8px}
+.bsheet-hd .bsheet-title{margin:0 4px}
+.bsheet-x{flex:none;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--c-abu-96);color:var(--navy);box-shadow:none}
+.bsheet-x:hover:not(:disabled){background:var(--navy-100)} .bsheet-x:active{transform:scale(.92)}
+.olain{display:flex;flex-direction:column;flex:1;min-height:0}
+.olain-ctl{flex:none;display:flex;flex-direction:column;gap:10px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.olain-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0 -16px;padding:0 16px calc(16px + env(safe-area-inset-bottom,0px))}
+.olain-sub{margin:0 4px;font-size:var(--fs-13);color:var(--muted);line-height:1.6}
+.olain-sub b{color:var(--navy)}
+.olain-target{display:flex;align-items:center;gap:6px;flex-wrap:wrap} .olain-target span{font-size:var(--fs-13);font-weight:600;color:var(--muted);margin:0 4px}
+.olain-target button{min-height:40px;padding:0 16px;border-radius:var(--rad-999);background:var(--c-abu-96);color:var(--navy);box-shadow:none}
+.olain-target button.on,.olain-target button.on:hover:not(:disabled){background:var(--teal-700);color:var(--c-putih)}
+.olain-tabs{display:flex;padding:4px;gap:4px;background:var(--c-abu-96);border-radius:var(--rad-16)}
+.olain-tabs button{flex:1;min-height:42px;border-radius:var(--rad-12);background:transparent;color:var(--muted);box-shadow:none;font-size:var(--fs-14)}
+.olain-tabs button.on,.olain-tabs button.on:hover:not(:disabled){background:var(--c-putih);color:var(--teal-700);box-shadow:0 1px 3px rgba(18,39,77,.15)}
+.olain-n{font-style:normal;font-size:var(--fs-12);font-weight:700;min-width:20px;height:20px;padding:0 6px;border-radius:var(--rad-999);background:var(--teal-100);color:var(--teal-700);display:inline-flex;align-items:center;justify-content:center}
+.olain-row{display:flex;gap:8px;align-items:center}
+.olain-q{flex:1;min-width:0;background:var(--bg);border:1px solid transparent} .olain-q:focus-within{border-color:var(--teal-700);background:var(--c-putih)}
+.olain-clr{flex:none;width:32px;height:32px;min-height:32px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--c-abu-91);color:var(--navy);box-shadow:none;position:relative}
+.olain-clr::after{content:"";position:absolute;inset:-6px}
+.olain-fbtn{flex:none;min-height:46px;padding:0 14px;gap:6px;border-radius:var(--rad-999);background:var(--bg);color:var(--navy);border:1px solid transparent;box-shadow:none;font-size:var(--fs-14)}
+.olain-fbtn:hover:not(:disabled){background:var(--navy-100)}
+.olain-fbtn.on,.olain-fbtn.on:hover:not(:disabled){background:var(--teal-100);color:var(--teal-700);border-color:var(--teal-700)}
+.olain-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-height:208px;overflow-y:auto;overscroll-behavior:contain;padding:2px}
+.olain-grid button{min-height:48px;padding:4px 2px;flex-direction:column;gap:0;border-radius:var(--rad-12);background:var(--bg);color:var(--navy);border:1px solid transparent;box-shadow:none;line-height:1.2}
+.olain-grid button:hover:not(:disabled){background:var(--navy-100)}
+.olain-grid button b{display:inline-flex;align-items:center;gap:5px;font-size:var(--fs-14)}
+.olain-grid button b i{width:8px;height:8px;border-radius:50%;background:var(--navy)}
+.olain-grid button small{font-size:var(--fs-11);font-weight:600;color:var(--muted)}
+.olain-grid button.all{grid-column:1/-1;flex-direction:row;gap:8px;min-height:44px;font-size:var(--fs-14)}
+.olain-grid button.on,.olain-grid button.on:hover:not(:disabled){background:var(--teal-700);color:var(--c-putih)}
+.olain-grid button.on small{color:rgba(255,255,255,.85)}
+.olain-grid button.on b i{background:var(--c-putih)}
+.olain-kosong{margin:28px 0;text-align:center}
+.olain-info{margin:12px 4px 2px;font-size:var(--fs-12);font-weight:600;color:var(--muted)}
+.olain-list{list-style:none;margin:0;padding:0}
+.olain-list li{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);min-height:72px}
+.olain-list li.ok{background:var(--teal-100);margin:0 -8px;padding-left:8px;padding-right:8px;border-radius:var(--rad-12);border-bottom-color:transparent}
+.olain-t{flex:1;min-width:0}
+.olain-t b{display:block;font-size:var(--fs-15);line-height:1.3;color:var(--navy);overflow-wrap:anywhere}
+.olain-t .addr{margin-top:2px;font-size:var(--fs-13);line-height:1.4;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.olain-m{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:6px}
+.olain-m .oid{font-size:var(--fs-12);font-weight:600;color:var(--c-abu-35);font-variant-numeric:tabular-nums}
+.olain-ok{display:inline-flex;align-items:center;gap:3px;font-size:var(--fs-12);font-weight:700;color:var(--teal-700)}
+.olain-act{flex:none;min-width:92px;min-height:44px;padding:0 14px;gap:6px;background:var(--c-putih);color:var(--teal-700);border:1.5px solid var(--teal-700);box-shadow:none;font-size:var(--fs-14)}
+.olain-act:hover:not(:disabled){background:var(--teal-100)}
+.olain-act.undo{border-color:var(--line);color:var(--navy);background:transparent}
+.olain-ke{color:var(--muted);font-size:var(--fs-13)}
+.olain-admin{flex:none;font-size:var(--fs-12);color:var(--muted)}
+.olain-more{display:flex;align-items:center;justify-content:center;gap:8px;min-height:64px;padding:8px 0;font-size:var(--fs-13);color:var(--muted)}
+.olain-retry{margin-left:8px;min-height:36px;padding:0 14px;font-size:var(--fs-13)}
+.olain-done{flex:none;padding:10px 0 calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--c-putih)}
+.olain-done button{width:100%;min-height:48px}
+
+

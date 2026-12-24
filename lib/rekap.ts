@@ -11,6 +11,11 @@ export const dur = (a: string, b: string | null) => { if (!b) return ''; const s
 export const rp = (n: number) => 'Rp ' + Math.round(n).toLocaleString('id-ID')
 export const VSEL = 'id,checkin_at,outlet_id,cabang(tz),outlets(name),sales(qty,value,is_focus,products(product))'
 
+// Bentuk baris kunjungan sesuai VSEL.
+export type KunjunganBaris = { checkin_at: string; outlet_id: string | number; cabang?: { tz?: string | null } | null; outlets?: { name?: string | null } | null
+  sales?: { qty: number; value: number | string; is_focus?: boolean | null; products?: { product?: string | null } | null }[] | null }
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- dipakai banyak query dengan bentuk baris berbeda
 export async function fetchAll(make: (from: number, to: number) => PromiseLike<{ data: any[] | null; error: any }>) {
   let all: any[] = []
   for (let f = 0; ; f += 1000) { const { data, error } = await make(f, f + 999); if (error) throw error; all = all.concat(data || []); if (!data || data.length < 1000) break }
@@ -18,12 +23,12 @@ export async function fetchAll(make: (from: number, to: number) => PromiseLike<{
 }
 
 export type OutletProd = { name: string; qty: number; value: number }
-export type OutletRekap = { id: any; name: string; value: number; prod: OutletProd[] }
+export type OutletRekap = { id: string | number; name: string; value: number; prod: OutletProd[] }
 export type DayRekap = { value: number; oc: number; visits: number; prod: Record<string, { qty: number; value: number; focus: boolean; ec: number }>; outlets: OutletRekap[] }
 
 // OC = jumlah outlet yang bertransaksi. EC produk fokus = jumlah outlet yang membeli produk itu; qty = total pcs.
-export function rekap(visits: any[]): Record<string, DayRekap> {
-  const out: Record<string, DayRekap> = {}, oc: Record<string, Set<any>> = {}, ec: Record<string, Record<string, Set<any>>> = {}, ol: Record<string, Record<string, { id: any; name: string; value: number; prod: Record<string, { qty: number; value: number }> }>> = {}
+export function rekap(visits: KunjunganBaris[]): Record<string, DayRekap> {
+  const out: Record<string, DayRekap> = {}, oc: Record<string, Set<string | number>> = {}, ec: Record<string, Record<string, Set<string | number>>> = {}, ol: Record<string, Record<string, { id: string | number; name: string; value: number; prod: Record<string, { qty: number; value: number }> }>> = {}
   for (const v of visits) {
     const d = day(v.checkin_at, v.cabang?.tz || TZ); const r = (out[d] ||= { value: 0, oc: 0, visits: 0, prod: {}, outlets: [] })
     r.visits++
@@ -45,17 +50,19 @@ export function rekap(visits: any[]): Record<string, DayRekap> {
 
 // Rekap dari database bisa kekurangan kolom (fungsi rekap_saya versi lama, atau data tersimpan lama). Dirapikan agar tampilan tidak pernah
 // membaca .map/.length dari undefined: tiap hari selalu punya prod (objek) dan outlets (larik, tiap outlet punya prod larik).
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- data mentah, tiap kolom diperiksa di bawah
+type Mentah = any
 export function rapikanRekap(data: unknown): Record<string, DayRekap> {
   const out: Record<string, DayRekap> = {}
   if (!data || typeof data !== 'object' || Array.isArray(data)) return out
-  for (const [d, v] of Object.entries(data as Record<string, any>)) {
+  for (const [d, v] of Object.entries(data as Record<string, Mentah>)) {
     if (!v || typeof v !== 'object') continue
     const prod: DayRekap['prod'] = {}
-    for (const [n, p] of Object.entries(v.prod && typeof v.prod === 'object' && !Array.isArray(v.prod) ? v.prod : {}) as [string, any][])
+    for (const [n, p] of Object.entries(v.prod && typeof v.prod === 'object' && !Array.isArray(v.prod) ? v.prod : {}) as [string, Mentah][])
       prod[n] = { qty: Number(p?.qty) || 0, value: Number(p?.value) || 0, focus: !!p?.focus, ec: Number(p?.ec) || 0 }
-    const outlets: OutletRekap[] = (Array.isArray(v.outlets) ? v.outlets : []).filter((o: any) => o && typeof o === 'object').map((o: any) => ({
+    const outlets: OutletRekap[] = (Array.isArray(v.outlets) ? v.outlets as Mentah[] : []).filter(o => o && typeof o === 'object').map(o => ({
       id: o.id, name: o.name || '-', value: Number(o.value) || 0,
-      prod: (Array.isArray(o.prod) ? o.prod : []).filter((p: any) => p && typeof p === 'object').map((p: any) => ({ name: p.name || '-', qty: Number(p.qty) || 0, value: Number(p.value) || 0 })) }))
+      prod: (Array.isArray(o.prod) ? o.prod as Mentah[] : []).filter(p => p && typeof p === 'object').map(p => ({ name: p.name || '-', qty: Number(p.qty) || 0, value: Number(p.value) || 0 })) }))
     out[d] = { value: Number(v.value) || 0, oc: Number(v.oc) || 0, visits: Number(v.visits) || 0, prod, outlets }
   }
   return out

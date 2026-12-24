@@ -108,7 +108,7 @@ test('penanda perubahan form tidak terpengaruh urutan, tetapi peka pada biaya, p
 test('baris project: hanya nama dan ringkasan, seluruh baris bisa diklik, total biaya tampil', () => {
   const html = renderToStaticMarkup(h(ProjectRow, { p: { id: 'p1', name: 'TASKFORCE SUNTER' }, sdm: 3, produk: 5, fokus: 2, totalBiaya: 12500000, onBuka: noop }))
   assert.match(html, /TASKFORCE SUNTER/); assert.match(html, /3 frontliner · 5 produk · 2 fokus/); assert.match(html, /Rp 12\.500\.000/)
-  assert.match(html, /<button type="button" class="projrow"/); assert.match(html, /aria-label="Buka detail project TASKFORCE SUNTER"/)
+  assert.match(html, /<button type="button" class="projrow"/); assert.match(html, /<span class="sr-only">Buka detail project <\/span><b>TASKFORCE SUNTER/)
 })
 
 const popup = (o: Record<string, unknown> = {}) => renderToStaticMarkup(h(DialogProvider, null, h(ProjectDialog, {

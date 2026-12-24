@@ -1,4 +1,5 @@
 'use client'
+import Icon from './Icon'
 import { createContext, useContext, useEffect, useId, useState } from 'react'
 import { EVENT_TEMA, bacaLokal, infoTema, muatTemaServer, simpanLokal, temaValid, terapkanDom, type TemaId } from '../lib/tema'
 
@@ -94,7 +95,7 @@ export function HiasanLogin({ id }: { id: TemaId }) {
 // Lencana kecil di atas kartu login dan sapaan musiman di bawah subjudul.
 export function LencanaTema({ id }: { id: TemaId }) {
   const t = infoTema(id); if (!t.lencana) return null
-  return <span className="tl-lencana"><span aria-hidden="true">{t.ikon}</span>{t.lencana}</span>
+  return <span className="tl-lencana"><Icon name={t.ikon} size={16} />{t.lencana}</span>
 }
 export function SapaanTema({ id }: { id: TemaId }) {
   const t = infoTema(id); if (!t.sapaan) return null

@@ -14,7 +14,9 @@ export const POST = handler(async req => {
     const col = c.role === 'mds' ? 'mds_id' : 'rmdm_id'
     const { data } = await c.db.from('cabang').select('id').eq('id', t.cabang_id).eq(col, c.uid).maybeSingle(); ok = !!data
   }
-  if (!ok && c.role === 'rmdm' && t.role === 'mds') ok = true
+  if (!ok && c.role === 'rmdm' && t.role === 'mds') {   // MDS di cabang cakupan, atau belum memegang cabang
+    const { data: cb } = await c.db.from('cabang').select('rmdm_id').eq('mds_id', id).maybeSingle(); ok = !cb || cb.rmdm_id === c.uid
+  }
   if (!ok) return fail('Akun ini bukan wewenang Anda', 403)
   const { error } = await c.db.rpc('sesi_paksa', { p_user: id })
   if (error) return fail(/sesi_paksa/.test(error.message) ? 'Jalankan 08_migration.sql di Supabase terlebih dulu.' : error.message)

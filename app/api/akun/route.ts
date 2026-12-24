@@ -41,6 +41,7 @@ export const PATCH = handler(async req => {
   const { data: t } = await c.db.from('profiles').select('role,cabang_id,user_id').eq('id', id).single()
   if (!t || !ROLES.includes(t.role)) return fail('Akun tidak ditemukan')
   if (!(await bolehCabang(c, t.cabang_id))) return fail('Cabang ini bukan wewenang Anda', 403)
+  if (password && String(password).length < 6) return fail('Password minimal 6 karakter')   // diperiksa sebelum menyimpan
   const upd: any = {}
   if (nama) upd.nama = nama
   if (typeof gps_required === 'boolean') {
@@ -58,10 +59,16 @@ export const PATCH = handler(async req => {
     if (!(await atasanOk(c, atasan_id, t.cabang_id))) return fail('Atasan harus TL/Kormot di cabang yang sama')
     upd.atasan_id = atasan_id
   }
-  if (Object.keys(upd).length) { const { error } = await c.db.from('profiles').update(upd).eq('id', id); if (error) return fail(error.message) }
+  // Password lebih dulu: jika ditolak server, data akun belum berubah.
   if (password) {
-    if (String(password).length < 6) return fail('Password minimal 6 karakter')
     const { error } = await c.db.auth.admin.updateUserById(id, { password }); if (error) return fail(error.message)
+  }
+  if (Object.keys(upd).length) {
+    const { error } = await c.db.from('profiles').update(upd).eq('id', id)
+    if (error) {
+      if (password) await audit(c, 'RESET_PASSWORD', 'profiles', t.user_id, { reset_password: true })
+      return fail((password ? 'Password sudah diganti, tetapi data lain gagal disimpan: ' : '') + error.message)
+    }
   }
   await audit(c, typeof gps_required === 'boolean' ? 'UBAH_GPS' : min_checkout_menit !== undefined ? 'UBAH_BATAS_CHECKOUT' : password ? 'RESET_PASSWORD' : 'UBAH_AKUN', 'profiles', t.user_id, { ...upd, reset_password: !!password })
   return NextResponse.json({ ok: true })

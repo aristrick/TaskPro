@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { parsePerintah, parseTanggal, rupiah, formatRekap, formatBelum, formatNotifikasi, formatNotif, esc } from '../../lib/telegram'
+import { parsePerintah, parseTanggal, rupiah, formatRekap, formatBelum, formatNotifikasi, formatNotif, esc, kirimKePenerima } from '../../lib/telegram'
 
 test('parsePerintah: perintah, argumen, dan sufiks @bot', () => {
   assert.deepEqual(parsePerintah('/rekap'), { cmd: 'rekap', arg: '' })
@@ -54,4 +54,9 @@ test('formatNotifikasi: judul tebal, isi di-escape; formatNotif menampilkan audi
   assert.equal(esc('<&>'), '&lt;&amp;&gt;')
   assert.doesNotMatch(formatNotif('mds', { backtrack: true }), /Perubahan data/)
   assert.match(formatNotif('mdm', { backtrack: true, audit: false }), /Perubahan data penting: <b>nonaktif/)
+})
+
+test('penerima yang gagal sementara dicoba lagi, tanpa kiriman dobel', async () => {
+  const r = await kirimKePenerima([1, 2, 3, 4], [1], async c => c === 2 ? { ok: true } : { ok: false, blokir: c === 4, tunda: c === 3, pesan: '' })
+  assert.deepEqual(r, { terima: [1, 2], blokir: [4], baru: 1, tunda: 1 })
 })
