@@ -28,21 +28,33 @@ export function parseTanggal(arg: string, hariIni: string): { tgl: string | null
   return { tgl: iso(y, mo, d) }
 }
 
+// Perintah gabungan dari tombol Menu (/rekap_kemarin) diterjemahkan ke bentuk "perintah argumen".
+const ALIAS: Record<string, [string, string]> = {
+  rekap_hari_ini: ['rekap', ''], rekap_kemarin: ['rekap', 'kemarin'], belum_checkin: ['belum', ''],
+  report_on: ['notif', 'report on'], report_off: ['notif', 'report off'], backtrack_on: ['notif', 'backtrack on'], backtrack_off: ['notif', 'backtrack off'],
+  audit_on: ['notif', 'audit on'], audit_off: ['notif', 'audit off'], daftarkan: ['daftar', ''] }
+export function gabungan(p: { cmd: string; arg: string } | null) {
+  const a = p && ALIAS[p.cmd]
+  return p && a ? { cmd: a[0], arg: a[1] || p.arg } : p
+}
+export const TANYA_TANGGAL = 'Ketik tanggalnya dengan format Tanggal/Bulan/Tahun, contoh: <code>18/12/2026</code>'
+
 export const BANTUAN = `<b>Daftar perintah</b>
+Tekan tombol Menu, atau ketuk salah satu perintah:
 
-1. /rekap hari ini
-2. /rekap kemarin
-3. /rekap tanggal, format Tanggal/Bulan/Tahun (contoh: <code>/rekap 18/12/2026</code>)
-4. /belum checkin: frontliner yang belum check-in
-5. /notification report on: ingatkan jam 20:00, 22:00, 23:00 bila penjualan belum diinput (off untuk mematikan)
-6. /notif backtrack on: nyalakan notifikasi temuan Back Tracking
-7. /notif backtrack off: matikan notifikasi temuan Back Tracking
-8. /notif audit on: khusus MDM
-9. /notif audit off: khusus MDM
+/rekap_hari_ini
+/rekap_kemarin
+/rekap_tanggal (atau /rekap 18/12/2026)
+/belum_checkin
 
-/daftarkan ID: hubungkan akun
-/akun: akun yang terhubung
-/putus: putuskan akun`
+<b>Notifikasi</b>
+/report_on, /report_off: belum input penjualan (20:00, 22:00, 23:00)
+/backtrack_on, /backtrack_off: temuan Back Tracking
+/audit_on, /audit_off: khusus MDM
+
+<b>Akun</b>
+/daftarkan, /akun, /putus
+/aplikasi: buka Mini App`
 
 export const SAMBUTAN = `Halo! Saya Bot TaskPro.
 

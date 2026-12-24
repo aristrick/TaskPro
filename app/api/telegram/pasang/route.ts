@@ -12,17 +12,16 @@ export const GET = handler(async (req: NextRequest) => {
   if (req.nextUrl.searchParams.get('kunci') !== k) return fail('Tidak diizinkan', 401)
   const url = `${req.nextUrl.origin}/api/telegram/webhook`
   const hook = await panggilTelegram('setWebhook', { url, secret_token: rahasia, allowed_updates: ['message'], drop_pending_updates: true })
-  const menu = await panggilTelegram('setMyCommands', { commands: [
-    { command: 'daftarkan', description: 'Daftarkan ID Telegram' },
-    { command: 'rekap', description: 'Rekap hari ini, kemarin, atau tanggal' },
-    { command: 'belum', description: 'Frontliner belum check-in' },
-    { command: 'notification', description: 'Ingatkan belum input: report on/off' },
-    { command: 'notif', description: 'backtrack/audit on/off' },
-    { command: 'daftargrup', description: 'Grup: daftarkan (kode cabang atau region)' },
-    { command: 'lepasgrup', description: 'Grup: lepas pendaftaran' },
-    { command: 'akun', description: 'Akun yang terhubung' },
-    { command: 'bantuan', description: 'Daftar perintah' },
-    { command: 'putus', description: 'Putuskan akun' }] })
-  const tombol = await panggilTelegram('setChatMenuButton', { menu_button: { type: 'web_app', text: 'Menu', web_app: { url: `${req.nextUrl.origin}/tg` } } })
-  return NextResponse.json({ webhook: { url, ok: hook.ok, keterangan: hook.deskripsi }, perintah: { ok: menu.ok, keterangan: menu.deskripsi }, tombolMenu: { ok: tombol.ok, keterangan: tombol.deskripsi } })
+  const daftar = (x: [string, string][]) => x.map(([command, description]) => ({ command, description }))
+  const rekap: [string, string][] = [['rekap_hari_ini', '📊 Rekap hari ini'], ['rekap_kemarin', '🗓 Rekap kemarin'], ['rekap_tanggal', '📅 Rekap pilih tanggal'], ['belum_checkin', '🕘 Belum check-in']]
+  const menu = await panggilTelegram('setMyCommands', { commands: daftar([['aplikasi', '📱 Buka Mini App'], ...rekap,
+    ['report_on', '🔔 Ingatkan belum input: hidupkan'], ['report_off', '🔕 Ingatkan belum input: matikan'],
+    ['backtrack_on', '⚠️ Notif Back Tracking: hidupkan'], ['backtrack_off', '⚠️ Notif Back Tracking: matikan'],
+    ['audit_on', '🛡 Notif audit: hidupkan (MDM)'], ['audit_off', '🛡 Notif audit: matikan (MDM)'],
+    ['daftarkan', '🔗 Daftarkan ID Telegram'], ['akun', '👤 Akun yang terhubung'], ['bantuan', '🆘 Bantuan'], ['putus', '❌ Putuskan akun']]) })
+  const grup = await panggilTelegram('setMyCommands', { scope: { type: 'all_group_chats' }, commands: daftar([...rekap,
+    ['daftargrup', '🔗 Daftarkan grup (RMDM/MDM)'], ['lepasgrup', '❌ Lepas grup'], ['bantuan', '🆘 Bantuan']]) })
+  // Tombol Menu menampilkan daftar perintah; Mini App dibuka lewat /aplikasi
+  const tombol = await panggilTelegram('setChatMenuButton', { menu_button: { type: 'commands' } })
+  return NextResponse.json({ webhook: { url, ok: hook.ok, keterangan: hook.deskripsi }, perintah: { ok: menu.ok, keterangan: menu.deskripsi }, perintahGrup: { ok: grup.ok, keterangan: grup.deskripsi }, tombolMenu: { ok: tombol.ok, keterangan: tombol.deskripsi } })
 })

@@ -1,11 +1,12 @@
 // Perintah bot di grup. Data mengikuti cakupan grup, bukan wewenang pengirim.
 import { admin } from './server'
-import { esc, formatBelum, formatRekap, kirimPanjang, parsePerintah, parseTanggal, rupiah, tglIndoPendek } from './telegram'
+import { esc, gabungan, formatBelum, formatRekap, kirimPanjang, parsePerintah, parseTanggal, rupiah, tglIndoPendek } from './telegram'
 
 type RekapCabang = { kode: string; nama: string; kunjungan: number; efektif: number; frontliner: number; nilai: number }
 
 export async function tanganiGrup(pesan: { chat: { id: number; title?: string }; from?: { id?: number }; text: string }) {
-  const p = parsePerintah(pesan.text)
+  const p = gabungan(parsePerintah(pesan.text))
+  if (p?.cmd === 'rekap_tanggal') { if (!p.arg) return void (await kirimPanjang(pesan.chat.id, 'Ketik: <code>/rekap 18/12/2026</code> (Tanggal/Bulan/Tahun)')); p.cmd = 'rekap' }
   if (!p || !['daftargrup', 'lepasgrup', 'rekap', 'belum', 'bantuan'].includes(p.cmd)) return
   const db = admin(), chat = pesan.chat.id
   const balas = (t: string) => kirimPanjang(chat, t)
