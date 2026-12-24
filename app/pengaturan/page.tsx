@@ -10,6 +10,7 @@ import { loadMe } from '../../lib/auth'
 import { friendly } from '../../lib/friendly'
 import Icon from '../../components/Icon'
 import KetentuanSistem from '../../components/KetentuanSistem'
+import TelegramCard from '../../components/TelegramCard'
 import { useTema } from '../../components/TemaProvider'
 import { TEMA, umumkanTema, type TemaId } from '../../lib/tema'
 
@@ -101,6 +102,8 @@ function Pengaturan() {
         desc={cetak ? 'Aktif: frontliner bisa mencetak struk setelah check-out dan mengatur printer di menu Profile.' : 'Nonaktif: semua fitur cetak di HP frontliner dimatikan (tawaran cetak setelah check-out, Printer dan struk, cetak ulang struk terakhir).'}
         onChange={v => ubah('cetak_aktif', v, setCetak, { title: 'Matikan fitur cetak?', message: 'Semua frontliner tidak bisa lagi mencetak struk penjualan, dan menu printer di Profile disembunyikan. Penjualan dan check-out tetap berjalan seperti biasa.' }, true)} />
     </div>
+
+    {role && <TelegramCard role={role} />}
 
     {mdm && <section className="card" aria-label="Tema tampilan">
       <div className="sech-in"><h3>Tema tampilan</h3><span className="muted">Aktif: {TEMA.find(x => x.id === temaAktif)?.label}</span></div>

@@ -178,3 +178,7 @@
   .mtab{left:12px;right:12px;width:auto;max-width:440px;margin:0 auto;transform:none}
 }
 
+/* Kartu Telegram di Aturan & Sistem */
+.tgb-atau{display:flex;align-items:center;gap:10px;margin:14px 0;color:var(--muted);font-size:var(--fs-13)} .tgb-atau::before,.tgb-atau::after{content:'';flex:1;height:1px;background:var(--line)}
+.tgb-kode{display:flex;flex-wrap:wrap;gap:8px} .tgb-kode input{width:160px;text-align:center;letter-spacing:.2em;font-variant-numeric:tabular-nums}
+.tgb-cmd{margin:12px 0 0;color:var(--muted);font-size:var(--fs-13)}
