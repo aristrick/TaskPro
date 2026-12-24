@@ -18,7 +18,9 @@ import Pilih from '../../components/ui/Pilih'
 function Stok() {
   const dlg = useDialog()
   const [role, setRole] = useState('')
-  const [tgl, setTgl] = useState(() => day(new Date()))
+  const [tgl, setTgl] = useState(() => day(new Date()))   // awal rentang
+  const [akhir, setAkhir] = useState(tgl)
+  const satuHari = tgl === akhir
   const [cabs, setCabs] = useState<any[]>([]); const [cab, setCab] = useState('')
   const [fls, setFls] = useState<any[]>([]); const [prods, setProds] = useState<Record<string, any>>({})
   const [rows, setRows] = useState<any[]>([]); const [loading, setLoading] = useState(true)
@@ -30,13 +32,13 @@ function Stok() {
       const [{ data: f }, { data: p }, rs] = await Promise.all([
         supabase.from('profiles').select('id,user_id,nama,cabang_id').eq('role', 'frontliner').order('user_id'),
         supabase.from('products').select('id,product,brand'),
-        fetchAll((a, b) => supabase.rpc('stok_laporan', { p_from: tgl, p_to: tgl, p_cabang: cab || null, p_frontliner: null }).range(a, b) as any)])
+        fetchAll((a, b) => supabase.rpc('stok_laporan', { p_from: tgl, p_to: akhir, p_cabang: cab || null, p_frontliner: null }).range(a, b) as any)])
       setFls(f || []); setProds(Object.fromEntries((p || []).map(x => [x.id, x]))); setRows(rs)
     } catch (e: any) { await dlg.alert({ title: 'Gagal memuat stok', message: friendly(e), tone: 'danger', icon: 'close' }) }
     setLoading(false)
   }
   useEffect(() => { loadMe().then(({ me }) => setRole(me?.role || '')); supabase.from('cabang').select('id,kode,nama').order('kode').then(({ data }) => setCabs(data || [])) }, [])
-  useEffect(() => { load() }, [tgl, cab])
+  useEffect(() => { load() }, [tgl, akhir, cab])
 
   async function koreksi(f: any, r: any) {
     const nama = prods[r.product_id]?.product || 'produk'
@@ -51,13 +53,15 @@ function Stok() {
   }
 
   const daftar = fls.filter(f => !cab || f.cabang_id === cab)
-  const per = (id: string) => rows.filter(r => r.frontliner_id === id).sort((a, b) => (prods[a.product_id]?.product || '').localeCompare(prods[b.product_id]?.product || ''))
+  // Rentang beberapa hari: jumlahkan per produk
+  const per = (id: string) => Object.values(rows.filter(r => r.frontliner_id === id).reduce((m: Record<string, any>, r) => {
+    const x = (m[r.product_id] ||= { product_id: r.product_id, dibawa: 0, terjual: 0 }); x.dibawa += r.dibawa; x.terjual += r.terjual; return m }, {})).sort((a: any, b: any) => (prods[a.product_id]?.product || '').localeCompare(prods[b.product_id]?.product || ''))
   const belum = daftar.filter(f => per(f.id).length === 0)
   return (<>
     <PageHead title="Stok Pembawaan" />
     <div className="card"><div className="row" style={{ margin: 0 }}>
-      <div className="fld"><span className="label">Hari</span><PintasanTanggal dari={tgl} onPilih={a => setTgl(a)} /></div>
-      <label className="fld"><span className="label">Tanggal</span><PilihTanggal value={tgl} onChange={e => e.target.value && setTgl(e.target.value)} /></label>
+      <div className="fld"><span className="label">Hari</span><PintasanTanggal dari={tgl} sampai={akhir} onPilih={(a, b) => { setTgl(a); setAkhir(b) }} /></div>
+      <label className="fld"><span className="label">Tanggal</span><PilihTanggal value={tgl} onChange={e => { if (e.target.value) { setTgl(e.target.value); setAkhir(e.target.value) } }} /></label>
       {cabs.length > 1 && <label className="fld"><span className="label">Cabang</span><Pilih value={cab} onChange={e => setCab(e.target.value)}><option value="">Semua cabang</option>{cabs.map(c => <option key={c.id} value={c.id}>{c.kode} · {c.nama}</option>)}</Pilih></label>}
       {!loading && <span className={belum.length ? 'chip warnchip' : 'chip'}>{belum.length ? `${belum.length} frontliner belum mengisi stok` : 'Semua frontliner sudah mengisi stok'}</span>}
     </div></div>
@@ -70,10 +74,10 @@ function Stok() {
           <div className="row" style={{ marginBottom: rs.length ? 8 : 0 }}><b>{f.user_id} · {f.nama}</b><div className="grow" />
             {rs.length ? <><span className="chip">Dibawa {t.d}</span><span className="chip">Terjual {t.t}</span><span className="chip">Sisa {t.d - t.t}</span></> : <span className="chip warnchip">Belum mengisi stok</span>}</div>
           {rs.length > 0 && <div className="scroll"><table className="rc">
-            <thead><tr><th>Produk</th><th>Dibawa</th><th>Terjual</th><th>Sisa</th>{admin && <th />}</tr></thead>
+            <thead><tr><th>Produk</th><th>Dibawa</th><th>Terjual</th><th>Sisa</th>{admin && satuHari && <th />}</tr></thead>
             <tbody>{rs.map(r => <tr key={r.product_id}><td>{prods[r.product_id]?.product || '-'}</td><td>{r.dibawa}</td><td>{r.terjual}</td>
               <td className={r.dibawa - r.terjual < 0 ? 'err' : ''}>{r.dibawa - r.terjual}</td>
-              {admin && <td><button className="ghost" onClick={() => koreksi(f, r)}><Icon name="edit" size={16} /> Koreksi</button></td>}</tr>)}</tbody></table></div>}
+              {admin && satuHari && <td><button className="ghost" onClick={() => koreksi(f, r)}><Icon name="edit" size={16} /> Koreksi</button></td>}</tr>)}</tbody></table></div>}
         </div>)
     })}</>}
   </>)

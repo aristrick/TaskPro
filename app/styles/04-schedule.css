@@ -114,3 +114,5 @@ button.danger,button.ghost.danger{color:var(--danger);background:var(--danger-bg
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
 .nowrap{white-space:nowrap}
 
+/* Outlet terdekat */
+button.ghost.dekat-item{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;text-align:left} .dekat-item small{display:block;color:var(--muted);font-weight:400}

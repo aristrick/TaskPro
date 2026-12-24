@@ -19,6 +19,7 @@ import { n as fmtN } from '../../lib/angka'
 import { meters, fmt as fmtJarak, tahanMin } from '../../lib/hp'
 import { infoCloning, prosesClone, barisSingle, barisPerFrontliner, type InfoClone, type BarisClone } from '../../lib/klon'
 import Pilih from '../../components/ui/Pilih'
+import OutletDekat from '../../components/OutletDekat'
 
 const PAGE = 50
 function Outlet() {
@@ -32,6 +33,8 @@ function Outlet() {
   const [info, setInfo] = useState<Record<number, InfoClone>>({})   // ringkasan cloning per outlet
   useEffect(() => { loadMe().then(({ me }) => { setMdm(me?.role === 'mdm'); setKelolaClone(['mdm', 'rmdm', 'mds'].includes(me?.role || '')) }) }, [])
   const refreshKmds = () => supabase.rpc('kode_md_list').then(({ data }) => setKmds((data as string[]) || []))
+  const [dekat, setDekat] = useState(false); const [namaFl, setNamaFl] = useState<Record<string, string>>({})
+  useEffect(() => { supabase.from('profiles').select('user_id,nama').eq('role', 'frontliner').then(({ data }) => setNamaFl(Object.fromEntries((data || []).map(p => [p.user_id, p.nama])))) }, [])
   const [kmd, setKmd] = useState(''); const [kmds, setKmds] = useState<string[]>([])
   const [cid, setCid] = useState(''); const [q, setQ] = useState(''); const [rayon, setRayon] = useState(''); const [page, setPage] = useState(0)
   const [rows, setRows] = useState<any[]>([]); const [total, setTotal] = useState(0); const [loading, setLoading] = useState(true)
@@ -173,6 +176,7 @@ function Outlet() {
         <label className={`fchip ${kmd ? 'on' : ''}`}><Icon name="users" size={16} /><Pilih aria-label="Filter Kode MD" value={kmd} onChange={e => { setKmd(e.target.value); setPage(0) }}>
           <option value="">Semua Kode MD</option>{kmds.map(k => <option key={k} value={k}>{k}</option>)}</Pilih></label>
         <span className="ot-spasi" />
+        <button type="button" className={`fchip ${dekat ? 'on' : ''}`} aria-pressed={dekat} onClick={() => { setDekat(!dekat); if (!dekat) ambilLokasi() }}><Icon name="pin" size={16} /> Outlet terdekat</button>
         <button type="button" className={`fchip ${pos ? 'on' : ''}`} onClick={ambilLokasi} disabled={lokMsg.endsWith('…')} aria-busy={lokMsg.endsWith('…')} aria-label="Hitung jarak dari lokasi saya">{!lokMsg.endsWith('…') && <Icon name="locate" size={16} />} {lokMsg.endsWith('…') ? 'Memperbarui…' : pos ? 'Jarak aktif · perbarui' : 'Hitung jarak'}</button>
         <label className={`fchip chipcheck ${tanpa ? 'on' : ''}`}><input type="checkbox" checked={tanpa} onChange={e => { setTanpa(e.target.checked); setPage(0) }} /><Icon name="alert" size={16} /> Tanpa koordinat</label>
       </div>
@@ -186,7 +190,9 @@ function Outlet() {
       {err && <p className="err">{err}</p>}
       <div className="row"><button onClick={save}>Simpan</button><button className="ghost" onClick={() => { setEd(null); setErr('') }}>Batal</button><div className="grow" /><button className="ghost danger" onClick={() => hapus(ed)}><Icon name="trash" size={16} /> Hapus outlet</button></div>
     </SidePanel>}
-    <div className="ot-meta"><span><b>{fmtN(total)}</b> outlet</span><span className="muted">Halaman {page + 1} dari {Math.max(1, Math.ceil(total / PAGE))}</span></div>
+    {dekat && pos && <OutletDekat pos={pos} nama={namaFl} kunci={JSON.stringify([cid, rayon, kmd, q, total, rows])} onPilih={o => { setEd({ ...o }); setErr('') }}
+      ambil={async ([a, b, c, d]) => { const ids = await idsKlon(); return fetchAll((x, y) => filt(supabase.from('outlets').select('*').gte('lat', a).lte('lat', b).gte('long', c).lte('long', d).order('code').range(x, y), ids)) as any }} />}
+    {!dekat && <><div className="ot-meta"><span><b>{fmtN(total)}</b> outlet</span><span className="muted">Halaman {page + 1} dari {Math.max(1, Math.ceil(total / PAGE))}</span></div>
     <div className="scroll"><table className="ot-tbl rc rc-2">
       <thead><tr><th>Kode</th><th>Outlet</th><th>Rayon · KODE MD</th><th>Koordinat</th><th>Status</th><th className="jr">Jarak</th><th /></tr></thead>
       <tbody>{loading ? <tr><td colSpan={7}><SkelRows n={5} /></td></tr> : rows.map(r => <tr key={r.id} className={`klik ${r.lat == null || r.long == null ? 'nolat-tr' : ''}`} onClick={() => { setEd({ ...r }); setErr('') }}>
@@ -203,7 +209,7 @@ function Outlet() {
       <button className="ghost" disabled={page === 0} onClick={() => setPage(page - 1)}>← Sebelumnya</button>
       <span className="muted">{page + 1} / {Math.max(1, Math.ceil(total / PAGE))}</span>
       <button className="ghost" disabled={(page + 1) * PAGE >= total} onClick={() => setPage(page + 1)}>Berikutnya →</button>
-    </div>
+    </div></>}
   </>)
 }
 export default function Page() { return <Shell roles={['mds', 'mdm', 'rmdm', 'tl', 'kormot']}><Outlet /></Shell> }
