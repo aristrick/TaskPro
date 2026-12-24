@@ -101,8 +101,8 @@ button.pl-btn.addsel{align-self:flex-start;border-radius:var(--rad-999);font-siz
 @media (max-width:720px){.ot-filter>.fchip button.pl-btn{max-width:none;width:100%}.pagehead-a button.pl-btn{width:100%}}
 .pl-pop{position:fixed;z-index:90;display:flex;flex-direction:column;overflow:hidden;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:var(--rad-16);box-shadow:0 18px 44px rgba(11,31,75,.22);animation:fade .15s}
 .pl-cari{display:flex;align-items:center;gap:8px;padding:0 14px;border-bottom:1px solid var(--line);color:var(--muted)}
-.pl-cari input{flex:1;min-width:0;min-height:44px;padding:0;border:0;border-radius:0;background:transparent}
-.pl-cari input:focus{box-shadow:none}
+.pl-pop .pl-cari input,.pl-pop .pl-cari input:focus{flex:1;min-width:0;min-height:44px;padding:0;border:0;border-radius:0;background:transparent}
+.pl-pop .pl-cari input:focus{box-shadow:none}
 .pl-cari:focus-within{box-shadow:inset 0 -2px 0 var(--focus)}
 .pl-pop ul{position:relative;flex:1;min-height:0;margin:0;padding:6px;list-style:none;overflow-y:auto;overscroll-behavior:contain}
 .pl-pop li{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:6px 10px;border-radius:var(--rad-12);cursor:pointer}
