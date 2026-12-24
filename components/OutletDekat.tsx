@@ -31,7 +31,7 @@ export default function OutletDekat({ pos, ambil, nama, kunci, kepala, baris }: 
         return [...new Set(isi.map(o => o.kode_md || '-'))].sort().map(k => {
           const milik = isi.filter(o => (o.kode_md || '-') === k)
           return <Fragment key={`${r}|${k}`}>
-            <tr className="ot-grup"><td colSpan={7}><b>{r === 99 ? 'Tanpa rayon' : `Rayon ${r}`}</b> · {k} {nama[k] || ''} <span className="muted">({milik.length} outlet)</span></td></tr>
+            <tr className="ot-grup"><td colSpan={8}><b>{r === 99 ? 'Tanpa rayon' : `Rayon ${r}`}</b> · {k} {nama[k] || ''} <span className="muted">({milik.length} outlet)</span></td></tr>
             {milik.map(baris)}
           </Fragment>
         })

@@ -157,7 +157,7 @@ function Outlet() {
   }
   const f = (k: string, label: string) => <label className="fld" key={k}><span className="label">{label}</span><input value={ed[k] ?? ''} onChange={e => setEd({ ...ed, [k]: e.target.value })} /></label>
 
-  const kepala = <thead><tr><th>Kode</th><th>Outlet</th><th>Rayon · KODE MD</th><th>Koordinat</th><th>Status</th><th className="jr">Jarak</th><th /></tr></thead>
+  const kepala = <thead><tr><th>Kode</th><th>Outlet</th><th>Rayon · KODE MD</th><th>Koordinat</th><th>Status</th><th className="jr">Jarak</th><th>Dibuat</th><th /></tr></thead>
   const baris = (r: any) => <tr key={r.id} className={`klik ${r.lat == null || r.long == null ? 'nolat-tr' : ''}`} onClick={() => { setEd({ ...r }); setErr('') }}>
         <td className="nowrap ot-kode">{r.code}</td>
         <td className="ot-nama"><b>{r.name}</b>{r.address && <small title={r.address}>{r.address}</small>}</td>
@@ -166,6 +166,7 @@ function Outlet() {
         <td className="ot-st"><StatusChip tone={r.status === 'AKTIF' ? 'on' : 'off'}>{r.status === 'AKTIF' ? 'Aktif' : 'Nonaktif'}</StatusChip>
           {info[r.id] ? <span title={`${info[r.id].frontliners} · ${info[r.id].kode_mds}${info[r.id].produk_bentrok ? ' · Produk sama: ' + info[r.id].produk_bentrok : ''}`}><StatusChip tone={info[r.id].produk_bentrok ? 'warn' : 'on'}>Cloning{info[r.id].jumlah > 2 ? ` ×${info[r.id].jumlah}` : ''}{info[r.id].produk_bentrok ? ' ⚠' : ''}</StatusChip></span> : <small className="muted">Single</small>}</td>
         <td className="nowrap jr">{(() => { const d = jarakM(r); return d == null ? <span className="muted">-</span> : <span className={d <= 100 ? 'jarak-dekat' : ''} title={d <= 100 ? 'Sangat dekat dengan lokasi Anda sekarang. Jika Anda sedang di kantor, cek apakah outlet ini dibuat di kantor.' : undefined}>{fmtJarak(d)}</span> })()}</td>
+        <td className="nowrap ot-koor">{r.created_at ? <><span>{new Date(r.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })}</span><span>{new Date(r.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}</span></> : <span className="muted">-</span>}</td>
         <td className="td-aksi"><MenuAksi label={`Aksi untuk ${r.name}`} items={[{ label: 'Edit outlet', icon: 'edit', onClick: () => { setEd({ ...r }); setErr('') } }, ...(kelolaClone && r.status === 'AKTIF' ? [{ label: 'Tambah frontliner (cloning)', icon: 'users', onClick: () => tambahClone(r) }] : []), ...(kelolaClone && info[r.id] ? [{ label: 'Lepas cloning', icon: 'users', onClick: () => lepasClone(r) }] : []), { label: 'Hapus outlet', icon: 'trash', danger: true, onClick: () => hapus(r) }]} /></td></tr>
   return (<>
     <PageHead title="Outlet">
@@ -205,7 +206,7 @@ function Outlet() {
     {!dekat && <><div className="ot-meta"><span><b>{fmtN(total)}</b> outlet</span><span className="muted">Halaman {page + 1} dari {Math.max(1, Math.ceil(total / PAGE))}</span></div>
     <div className="scroll"><table className="ot-tbl rc rc-2">
       {kepala}
-      <tbody>{loading ? <tr><td colSpan={7}><SkelRows n={5} /></td></tr> : rows.map(baris)}</tbody>
+      <tbody>{loading ? <tr><td colSpan={8}><SkelRows n={5} /></td></tr> : rows.map(baris)}</tbody>
     </table></div>
     <div className="ot-pager">
       <button className="ghost" disabled={page === 0} onClick={() => setPage(page - 1)}>← Sebelumnya</button>
