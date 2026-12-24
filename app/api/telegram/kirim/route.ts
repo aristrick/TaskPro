@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { admin, caller, fail, handler } from '../../../../lib/server'
-import { formatNotifikasi, kirimKePenerima, kirimTelegram } from '../../../../lib/telegram'
+import { formatNotifikasi, kirimKePenerima, kirimPanjang } from '../../../../lib/telegram'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 30
@@ -16,6 +16,8 @@ async function izinkan(req: NextRequest) {
 
 async function alirkan() {
   const db = admin(), mulai = Date.now()
+  const lapor = await db.rpc('notif_report_buat')
+  if (lapor.error) console.error('notif_report_buat:', lapor.error.message)
   const { data: baris, error } = await db.rpc('notif_ambil', { p_n: 10 })
   if (error) throw error
   let terkirim = 0, gagal = 0
@@ -25,7 +27,7 @@ async function alirkan() {
     const chats = [...new Set(((pen || []) as { chat_id: number | string }[]).map(x => Number(x.chat_id)))]
     // terkirim_ke (migrasi 36) mencatat yang sudah menerima, supaya percobaan ulang tidak dobel.
     const { data: catatan, error: tanpaKolom } = await db.from('notif_antrean').select('terkirim_ke').eq('id', r.id).maybeSingle()
-    const h = await kirimKePenerima(chats, ((catatan?.terkirim_ke || []) as (number | string)[]).map(Number), c => kirimTelegram(c, formatNotifikasi(r.teks)))
+    const h = await kirimKePenerima(chats, ((catatan?.terkirim_ke || []) as (number | string)[]).map(Number), c => kirimPanjang(c, formatNotifikasi(r.teks)))
     for (const c of h.blokir) await db.from('telegram_akun').delete().eq('chat_id', c)
     terkirim += h.baru
     if (h.tunda === 0 || (tanpaKolom && h.baru > 0)) await db.from('notif_antrean').update({ terkirim_at: new Date().toISOString() }).eq('id', r.id)

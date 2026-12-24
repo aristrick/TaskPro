@@ -48,6 +48,7 @@ Satu sumber kebenaran agar tidak ragu mana yang perlu dijalankan.
 | 34 | Check-out oleh atasan | tidak | lihat 34_migration.sql |
 | 35 | Pantau kunjungan hari ini | tidak | lihat 35_migration.sql |
 | 36 | Penerima notifikasi Telegram | tidak | lihat 36_migration.sql |
+| 38 | Rekap Telegram per frontliner dan notifikasi belum input | tidak | `select to_regproc('public.notif_report_buat') is not null;` |
 | 37 | Bot Telegram: akun, kode, antrean, fungsi, dan pemicu | tidak | `select to_regclass('public.telegram_akun') is not null;` |
 
 ## Migrasi 16 (opsional, disarankan untuk frontliner di area sinyal lemah)

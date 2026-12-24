@@ -13,13 +13,14 @@ export const GET = handler(async (req: NextRequest) => {
   const url = `${req.nextUrl.origin}/api/telegram/webhook`
   const hook = await panggilTelegram('setWebhook', { url, secret_token: rahasia, allowed_updates: ['message'], drop_pending_updates: true })
   const menu = await panggilTelegram('setMyCommands', { commands: [
-    { command: 'daftar', description: 'Hubungkan akun TaskPro (contoh: /daftar 0300-TMTB01)' },
-    { command: 'rekap', description: 'Rekap hari ini (atau /rekap kemarin)' },
-    { command: 'belum', description: 'Frontliner yang belum check-in' },
+    { command: 'daftarkan', description: 'Daftarkan ID Telegram' },
+    { command: 'rekap', description: 'Rekap hari ini, kemarin, atau tanggal' },
+    { command: 'belum', description: 'Frontliner belum check-in' },
+    { command: 'notification', description: 'Ingatkan belum input: report on/off' },
+    { command: 'notif', description: 'backtrack/audit on/off' },
     { command: 'akun', description: 'Akun yang terhubung' },
-    { command: 'notif', description: 'Atur notifikasi' },
-    { command: 'putus', description: 'Putuskan akun dari Telegram ini' },
-    { command: 'bantuan', description: 'Daftar perintah' }] })
+    { command: 'bantuan', description: 'Daftar perintah' },
+    { command: 'putus', description: 'Putuskan akun' }] })
   const tombol = await panggilTelegram('setChatMenuButton', { menu_button: { type: 'web_app', text: 'Menu', web_app: { url: `${req.nextUrl.origin}/tg` } } })
   return NextResponse.json({ webhook: { url, ok: hook.ok, keterangan: hook.deskripsi }, perintah: { ok: menu.ok, keterangan: menu.deskripsi }, tombolMenu: { ok: tombol.ok, keterangan: tombol.deskripsi } })
 })

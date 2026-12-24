@@ -26,26 +26,13 @@ test('rupiah memakai titik ribuan', () => {
   assert.equal(rupiah(0), 'Rp 0'); assert.equal(rupiah(39500), 'Rp 39.500'); assert.equal(rupiah(1234567.6), 'Rp 1.234.568')
 })
 
-test('formatRekap: satu cabang tanpa total, banyak cabang dengan total, HTML di-escape', () => {
-  const satu = formatRekap({ tanggal: '2026-12-14', cabang: [{ kode: '0300', nama: 'Jakarta <Timur> & Co', kunjungan: 12, efektif: 8, frontliner: 5, nilai: 1234000 }] })
-  assert.match(satu, /Rekap 14 Des 2026/); assert.match(satu, /Jakarta &lt;Timur&gt; &amp; Co/); assert.match(satu, /Omzet Rp 1\.234\.000/); assert.doesNotMatch(satu, /<b>Total<\/b>/)
-  const dua = formatRekap({ tanggal: '2026-12-14', cabang: [{ kode: '0300', nama: 'A', kunjungan: 2, efektif: 1, frontliner: 1, nilai: 1000 }, { kode: '0400', nama: 'B', kunjungan: 3, efektif: 2, frontliner: 2, nilai: 5000 }] })
-  assert.match(dua, /Total<\/b>: kunjungan 5 · efektif 3 · omzet Rp 6\.000/)
-  assert.ok(dua.indexOf('0400') < dua.indexOf('0300'))   // omzet terbesar di atas
-  assert.match(formatRekap({ tanggal: '2026-12-14', cabang: [] }), /Tidak ada cabang/)
+test('formatRekap: per frontliner, total, tautan Excel, HTML di-escape', () => {
+  const t = formatRekap({ tanggal: '2026-12-18', frontliner: [{ user_id: '0300-TMTB07', nama: 'A <B>', cabang: 'Pulogadung', tz: 'Asia/Jakarta', call: 35, oc: 20, selesai: '19:00', produk: [{ nama: 'Matcha', ec: 10, qty: 10, value: 200000 }] }] }, 'https://x/y?a=1&b=2')
+  for (const s of ['Jumat, 18 Desember 2026', 'A &lt;B&gt;', 'EC Matcha: 10', 'Total Value: Rp 200.000', 'Selesai Input 19:00 WIB', 'a=1&amp;b=2']) assert.ok(t.includes(s), s)
 })
-
-test('formatRekap membatasi 20 cabang agar pesan tidak melebihi batas Telegram', () => {
-  const cabang = Array.from({ length: 60 }, (_, i) => ({ kode: String(1000 + i), nama: 'Cabang ' + i, kunjungan: 1, efektif: 1, frontliner: 1, nilai: i * 100 }))
-  const t = formatRekap({ tanggal: '2026-12-14', cabang })
-  assert.match(t, /\+40 cabang lain/); assert.ok(t.length < 4000)
-})
-
 test('formatBelum', () => {
-  assert.match(formatBelum({ total: 0, belum: [] }), /Tidak ada frontliner/)
-  assert.match(formatBelum({ total: 9, belum: [] }), /Semua 9 frontliner sudah check-in/)
-  const t = formatBelum({ total: 9, belum: [{ user_id: '0300-TMTB01', nama: 'Ani', cabang: '0300' }] })
-  assert.match(t, /1 dari 9/); assert.match(t, /0300-TMTB01 · Ani/)
+  assert.match(formatBelum({ total: 2, belum: [{ user_id: '0300-TMTB07', nama: 'Adin', cabang: 'Pulogadung' }] }), /- PULOGADUNG-0300-TMTB07-ADIN-BELUM CHECKIN/)
+  assert.match(formatBelum({ total: 2, belum: [] }), /sudah check-in/)
 })
 
 test('formatNotifikasi: judul tebal, isi di-escape; formatNotif menampilkan audit hanya untuk MDM', () => {

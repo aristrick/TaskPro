@@ -28,60 +28,79 @@ export function parseTanggal(arg: string, hariIni: string): { tgl: string | null
   return { tgl: iso(y, mo, d) }
 }
 
-export const BANTUAN = `<b>Bot TaskPro</b>
-Notifikasi dan informasi TaskPro langsung di Telegram.
+export const BANTUAN = `<b>Daftar perintah</b>
 
-<b>Mulai</b>
-/daftar <i>ID</i>: hubungkan akun (contoh: <code>/daftar 0300-TMTB01</code>)
-/putus: putuskan akun dari Telegram ini
+1. /rekap hari ini
+2. /rekap kemarin
+3. /rekap tanggal, format Tanggal/Bulan/Tahun (contoh: <code>/rekap 18/12/2026</code>)
+4. /belum checkin: frontliner yang belum check-in
+5. /notification report on: ingatkan jam 20:00, 22:00, 23:00 bila penjualan belum diinput (off untuk mematikan)
+6. /notif backtrack on: nyalakan notifikasi temuan Back Tracking
+7. /notif backtrack off: matikan notifikasi temuan Back Tracking
+8. /notif audit on: khusus MDM
+9. /notif audit off: khusus MDM
 
-<b>Informasi</b>
-/rekap: rekap hari ini per cabang (kunjungan, effective call, omzet)
-/rekap kemarin atau /rekap 14-12-2026: rekap tanggal tertentu
-/belum: frontliner yang belum check-in hari ini
+/daftarkan ID: hubungkan akun
 /akun: akun yang terhubung
+/putus: putuskan akun`
 
-<b>Notifikasi</b>
-/notif: lihat pengaturan
-/notif backtrack off: matikan notifikasi temuan Back Tracking (on untuk menyalakan)
-/notif audit off: matikan notifikasi perubahan data (khusus MDM)`
-
-export const SAMBUTAN = `Halo! Saya bot TaskPro.
+export const SAMBUTAN = `Halo! Saya Bot TaskPro.
 
 Untuk menghubungkan akun Anda:
-1. Ketik <code>/daftar ID_TASKPRO</code> (contoh: <code>/daftar 0300-TMTB01</code>).
-2. Saya beri kode 6 angka. Masukkan kode itu di TaskPro: <b>Aturan &amp; Sistem &gt; Telegram</b>.
 
-Atau buka TaskPro, menu <b>Aturan &amp; Sistem &gt; Telegram</b>, lalu tekan <b>Hubungkan Telegram</b>.
+1. Ketik /daftarkan (atau klik Menu &gt; Daftarkan ID Telegram), lalu ketik ID TaskPro Anda.
+2. Jika ID Anda terdaftar, saya akan memberikan kode 6 angka (jika tidak, akan ada keterangan ID tidak ditemukan).
+3. Masukkan kode itu di TaskPro: <b>Aturan &amp; Sistem &gt; Telegram</b>.
 
-Ketik /bantuan untuk daftar perintah.`
+Ketik /bantuan atau klik Menu &gt; Bantuan untuk daftar perintah.`
 
-export type RekapCabang = { kode: string; nama: string; kunjungan: number; efektif: number; frontliner: number; nilai: number }
-export function formatRekap(d: { tanggal: string; cabang: RekapCabang[] }): string {
-  const cab = [...(d.cabang || [])]
-  if (!cab.length) return `📊 <b>Rekap ${tglIndoPendek(d.tanggal)}</b>\nTidak ada cabang di wewenang akun ini.`
-  const tot = cab.reduce((a, c) => ({ k: a.k + Number(c.kunjungan), e: a.e + Number(c.efektif), n: a.n + Number(c.nilai) }), { k: 0, e: 0, n: 0 })
-  const urut = cab.sort((a, b) => Number(b.nilai) - Number(a.nilai) || a.kode.localeCompare(b.kode))
-  const tampil = urut.slice(0, 20)
-  const baris = tampil.map(c => `<b>${esc(c.kode)} · ${esc(c.nama)}</b>\nKunjungan ${c.kunjungan} · Efektif ${c.efektif} · Frontliner ${c.frontliner}\nOmzet ${rupiah(c.nilai)}`)
-  return [`📊 <b>Rekap ${tglIndoPendek(d.tanggal)}</b>`, ...baris,
-    ...(urut.length > tampil.length ? [`<i>+${urut.length - tampil.length} cabang lain dengan omzet lebih kecil</i>`] : []),
-    cab.length > 1 ? `<b>Total</b>: kunjungan ${tot.k} · efektif ${tot.e} · omzet ${rupiah(tot.n)}` : ''].filter(Boolean).join('\n\n')
+export const pesanKode = (kode: string, id: string) => `Kode Anda: <code>${esc(kode)}</code>\n\nBuka TaskPro, menu <b>Aturan &amp; Sistem &gt; Telegram</b>, lalu masukkan kode ini. Berlaku 10 menit, hanya untuk akun ${esc(id.toUpperCase())}. Jika bukan Anda yang meminta, abaikan pesan ini.`
+
+export type Produk = { nama: string; ec: number; qty: number; value: number }
+export type RekapFl = { user_id: string; nama: string; cabang: string; tz: string; call: number; oc: number; selesai: string | null; produk: Produk[] }
+export const ZONA: Record<string, string> = { 'Asia/Jakarta': 'WIB', 'Asia/Makassar': 'WITA', 'Asia/Jayapura': 'WIT' }
+const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu']
+const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
+const tglPanjang = (s: string) => { const [y, m, d] = s.split('-').map(Number); return `${HARI[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]}, ${d} ${BULAN[m - 1]} ${y}` }
+
+export function formatRekap(d: { tanggal: string; frontliner: RekapFl[] }, tautan = ''): string {
+  const kepala = `📊 <b>Rekap TaskPro</b>\n${tglPanjang(d.tanggal)}`
+  if (!d.frontliner.length) return `${kepala}\n\nBelum ada kunjungan.`
+  const blok = d.frontliner.map(f => {
+    const per = (judul: string, nilai: (p: Produk) => string) => f.produk.map(p => `${judul} ${esc(p.nama)}: ${nilai(p)}`).join('\n')
+    return [`Kode Frontliner: ${esc(f.user_id)}\nNama Frontliner: ${esc(f.nama)}`, `Call: ${f.call}\nOC: ${f.oc}`,
+      per('EC', p => String(p.ec)), per('QTY', p => String(p.qty)), per('Value', p => rupiah(p.value)),
+      `<b>Total Value: ${rupiah(f.produk.reduce((a, p) => a + Number(p.value), 0))}</b>`,
+      f.selesai ? `Selesai Input ${f.selesai} ${ZONA[f.tz] || ''}` : 'Belum input penjualan'].filter(Boolean).join('\n\n')
+  })
+  return [kepala, blok.join('\n\n──────────\n\n'), ...(tautan ? [`<a href="${esc(tautan)}">Download file Excel</a>`] : [])].join('\n\n')
 }
 
 export function formatBelum(d: { total: number; belum: { user_id: string; nama: string; cabang: string }[] }): string {
-  const b = d.belum || []
-  if (!d.total) return '🕘 <b>Belum check-in</b>\nTidak ada frontliner di wewenang akun ini.'
-  if (!b.length) return `✅ Semua ${d.total} frontliner sudah check-in hari ini.`
-  const tampil = b.slice(0, 40).map(x => `${esc(x.user_id)} · ${esc(x.nama)}`)
-  return [`🕘 <b>Belum check-in hari ini</b>: ${b.length} dari ${d.total} frontliner`, tampil.join('\n'), b.length > 40 ? `<i>+${b.length - 40} lainnya</i>` : ''].filter(Boolean).join('\n\n')
+  if (!d.total) return 'Tidak ada frontliner di wewenang akun ini.'
+  if (!d.belum.length) return `✅ Semua ${d.total} frontliner sudah check-in hari ini.`
+  return [`🕘 <b>Belum check-in</b>: ${d.belum.length} dari ${d.total}`, ...d.belum.map(x => '- ' + esc(`${x.cabang}-${x.user_id}-${x.nama}-BELUM CHECKIN`.toUpperCase()))].join('\n')
 }
 
-const ST = (v: unknown) => (v === false ? 'nonaktif' : 'aktif')
+const ST = (v: boolean) => (v ? 'aktif' : 'nonaktif')
 export function formatNotif(role: string, notif: Record<string, unknown>): string {
-  return [`🔔 <b>Pengaturan notifikasi</b>`, `Temuan Back Tracking: <b>${ST(notif?.backtrack)}</b>`,
-    ...(role === 'mdm' ? [`Perubahan data penting: <b>${ST(notif?.audit)}</b>`] : []),
-    '', 'Ubah: <code>/notif backtrack off</code>' + (role === 'mdm' ? ' atau <code>/notif audit on</code>' : '')].join('\n')
+  return [`🔔 <b>Pengaturan notifikasi</b>`, `Belum input penjualan: <b>${ST(notif?.report === true)}</b>`, `Temuan Back Tracking: <b>${ST(notif?.backtrack !== false)}</b>`,
+    ...(role === 'mdm' ? [`Perubahan data penting: <b>${ST(notif?.audit !== false)}</b>`] : [])].join('\n')
+}
+
+// Telegram membatasi 4096 karakter per pesan: potong di batas baris supaya tag HTML tidak terbelah.
+export function potong(teks: string, maks = 3800): string[] {
+  const hasil: string[] = []
+  let isi = ''
+  for (const baris of teks.split('\n')) {
+    if (isi && isi.length + baris.length + 1 > maks) { hasil.push(isi); isi = baris } else isi = isi ? `${isi}\n${baris}` : baris
+  }
+  return isi ? [...hasil, isi] : hasil
+}
+export async function kirimPanjang(chatId: number, html: string): Promise<HasilKirim> {
+  let h: HasilKirim = { ok: true }
+  for (const bagian of potong(html)) { h = await kirimTelegram(chatId, bagian); if (!h.ok) break }
+  return h
 }
 
 // Teks antrean: baris pertama dicetak tebal, sisanya apa adanya. Semua di-escape agar nama outlet berisi < > & tidak merusak pesan.

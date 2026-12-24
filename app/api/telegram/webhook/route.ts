@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { tautanExcel } from '../../../../lib/telegramApp'
 import { admin } from '../../../../lib/server'
-import { BANTUAN, SAMBUTAN, esc, formatBelum, formatNotif, formatRekap, kirimTelegram, parsePerintah, parseTanggal } from '../../../../lib/telegram'
+import { BANTUAN, SAMBUTAN, esc, formatBelum, formatNotif, formatRekap, kirimPanjang, kirimTelegram, pesanKode, parsePerintah, parseTanggal } from '../../../../lib/telegram'
 
 type Pesan = { chat: { id: number; type: string }; from?: { username?: string }; text: string }
 type Profil = { user_id: string; nama: string; role: string }
@@ -19,7 +20,7 @@ export async function POST(req: NextRequest) {
   try { upd = await req.json() } catch { return OK() }
   const pesan = upd?.message
   if (!pesan?.chat || typeof pesan.text !== 'string') return OK()
-  try { await tangani(pesan as Pesan) } catch (e) {
+  try { await tangani(pesan as Pesan, req.nextUrl.origin) } catch (e) {
     try { await kirimTelegram(pesan.chat.id, '⚠️ Terjadi kesalahan di server. Coba lagi sebentar lagi.') } catch { /* abaikan */ }
     console.error('telegram webhook:', pesanGalat(e))
   }
@@ -29,10 +30,12 @@ export async function POST(req: NextRequest) {
 // Pesan galat dari fungsi database yang memang ditulis untuk pengguna; selain itu dibuat generik.
 const pesanDb = (m?: string) => (m && /^(ID |Tautan |Kode |Akun |Jenis )/.test(m) ? m : 'Gagal memproses permintaan. Coba lagi sebentar lagi.')
 
-async function tangani(pesan: Pesan) {
+async function tangani(pesan: Pesan, asal: string) {
   const chat = pesan.chat.id, user = pesan.from?.username ? String(pesan.from.username) : null
-  const balas = (t: string) => kirimTelegram(chat, t)
-  const p = parsePerintah(pesan.text)
+  const balas = (t: string) => kirimPanjang(chat, t)
+  // ID yang diketik begitu saja (setelah /daftarkan) dianggap pendaftaran
+  const p = parsePerintah(/^\d{4}-\w+$/.test(pesan.text.trim()) ? `/daftar ${pesan.text.trim()}` : pesan.text)
+  if (p?.cmd === 'daftarkan') p.cmd = 'daftar'
   if (pesan.chat.type !== 'private') { if (p) await balas('Bot ini hanya melayani chat pribadi demi keamanan data. Buka chat langsung dengan saya untuk memakainya.'); return }
   if (!p) return void (await balas('Ketik /bantuan untuk melihat perintah yang tersedia.'))
 
@@ -56,10 +59,10 @@ async function tangani(pesan: Pesan) {
       return void (await balas(`✅ Terhubung sebagai <b>${esc(d.nama)}</b> (${esc(d.user_id)}).\nNotifikasi TaskPro akan dikirim ke sini. Ketik /bantuan untuk daftar perintah.`))
     }
     // daftar
-    if (!p.arg) return void (await balas('Tulis ID TaskPro Anda. Contoh: <code>/daftar 0300-TMTB01</code>'))
+    if (!p.arg) return void (await balas('Ketik ID TaskPro Anda. Contoh: <code>0300-TMTB01</code>'))
     const { data: kode, error } = await db.rpc('telegram_bot_daftar', { p_user_id: p.arg, p_chat: chat, p_username: user })
     if (error) return void (await balas('❌ ' + esc(pesanDb(error.message))))
-    return void (await balas(`Kode Anda: <code>${esc(String(kode))}</code>\n\nBuka TaskPro, menu <b>Aturan &amp; Sistem &gt; Telegram</b>, lalu masukkan kode ini. Kode berlaku 10 menit dan hanya bisa dipakai oleh akun ${esc(p.arg.toUpperCase())} yang sedang login.\n\nJika bukan Anda yang meminta, abaikan pesan ini.`))
+    return void (await balas(pesanKode(String(kode), p.arg)))
   }
 
   if (!akun || !prof) return void (await balas('Telegram ini belum terhubung ke akun TaskPro. Ketik <code>/daftar ID_TASKPRO</code> untuk memulai.'))
@@ -73,20 +76,21 @@ async function tangani(pesan: Pesan) {
     case 'rekap': {
       const t = parseTanggal(p.arg, hariIniWib())
       if ('galat' in t) return void (await balas('❌ ' + esc(t.galat)))
-      const { data: rekap, error } = await db.rpc('telegram_rekap', { p_profile: akun.profile_id, p_tgl: t.tgl })
+      const { data: rekap, error } = await db.rpc('telegram_rekap_frontliner', { p_profile: akun.profile_id, p_tgl: t.tgl })
       if (error) throw error
-      return void (await balas(formatRekap(rekap as Parameters<typeof formatRekap>[0])))
+      return void (await balas(formatRekap(rekap, tautanExcel(asal, akun.profile_id, rekap.tanggal))))
     }
     case 'belum': {
       const { data: belum, error } = await db.rpc('telegram_belum', { p_profile: akun.profile_id })
       if (error) throw error
       return void (await balas(formatBelum(belum as Parameters<typeof formatBelum>[0])))
     }
+    case 'notification':
     case 'notif': {
       const notif = akun.notif || {}
       const [jenis, nilai] = p.arg.toLowerCase().split(/\s+/)
       if (!jenis) return void (await balas(formatNotif(prof.role, notif)))
-      if (!['backtrack', 'audit'].includes(jenis) || !['on', 'off'].includes(nilai || '')) return void (await balas('Format: <code>/notif backtrack off</code> atau <code>/notif audit on</code>'))
+      if (!['report', 'backtrack', 'audit'].includes(jenis) || !['on', 'off'].includes(nilai || '')) return void (await balas('Format: <code>/notif backtrack on</code> atau <code>/notification report off</code>'))
       if (jenis === 'audit' && prof.role !== 'mdm') return void (await balas('Notifikasi perubahan data hanya untuk MDM.'))
       const baru = { ...notif, [jenis]: nilai === 'on' }
       const { error } = await db.from('telegram_akun').update({ notif: baru }).eq('chat_id', chat)
