@@ -18,6 +18,8 @@ export const GET = handler(async (req: NextRequest) => {
     { command: 'belum', description: 'Frontliner belum check-in' },
     { command: 'notification', description: 'Ingatkan belum input: report on/off' },
     { command: 'notif', description: 'backtrack/audit on/off' },
+    { command: 'daftargrup', description: 'Grup: daftarkan (kode cabang atau region)' },
+    { command: 'lepasgrup', description: 'Grup: lepas pendaftaran' },
     { command: 'akun', description: 'Akun yang terhubung' },
     { command: 'bantuan', description: 'Daftar perintah' },
     { command: 'putus', description: 'Putuskan akun' }] })

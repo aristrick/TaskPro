@@ -72,3 +72,7 @@ Satu akun hanya bisa punya satu chat Telegram, dan satu chat hanya untuk satu ak
 | Kartu Telegram meminta migrasi | `30_migration.sql` belum dijalankan. |
 | Notifikasi audit telat | Penjadwal (langkah 5) belum berjalan atau jarak waktunya lebar. |
 | Tombol "Hubungkan Telegram" nonaktif | `NEXT_PUBLIC_TELEGRAM_BOT` belum diisi; pakai jalur kode. |
+
+## Grup (migrasi 39)
+
+Masukkan bot ke grup, lalu RMDM atau MDM (akunnya sudah terhubung) mengetik `/daftargrup 0300`, `/daftargrup region` (RMDM), atau `/daftargrup region ID_RMDM` (MDM). Semua anggota bisa memakai `/rekap` dan `/belum checkin`; pengingat belum input terkirim otomatis. Excel hanya di chat pribadi.

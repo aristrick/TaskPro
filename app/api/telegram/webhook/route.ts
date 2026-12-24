@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { tautanExcel } from '../../../../lib/telegramApp'
+import { tanganiGrup } from '../../../../lib/telegramGrup'
 import { admin } from '../../../../lib/server'
 import { BANTUAN, SAMBUTAN, esc, formatBelum, formatNotif, formatRekap, kirimPanjang, kirimTelegram, pesanKode, parsePerintah, parseTanggal } from '../../../../lib/telegram'
 
-type Pesan = { chat: { id: number; type: string }; from?: { username?: string }; text: string }
+type Pesan = { chat: { id: number; type: string; title?: string }; from?: { id?: number; username?: string }; text: string }
 type Profil = { user_id: string; nama: string; role: string }
 type AkunRow = { profile_id: string; notif: Record<string, unknown> | null; profiles: Profil | Profil[] | null }
 const pesanGalat = (e: unknown) => (e instanceof Error ? e.message : typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : String(e))
@@ -19,6 +20,9 @@ export async function POST(req: NextRequest) {
   let upd: { message?: Partial<Pesan> } | null
   try { upd = await req.json() } catch { return OK() }
   const pesan = upd?.message
+  // Grup yang naik menjadi supergrup mendapat ID baru
+  const pindah = (pesan as { migrate_to_chat_id?: number } | undefined)?.migrate_to_chat_id
+  if (pesan?.chat && pindah) await admin().from('telegram_grup').update({ chat_id: pindah }).eq('chat_id', pesan.chat.id)
   if (!pesan?.chat || typeof pesan.text !== 'string') return OK()
   try { await tangani(pesan as Pesan, req.nextUrl.origin) } catch (e) {
     try { await kirimTelegram(pesan.chat.id, `⚠️ Terjadi kesalahan di server. Coba lagi sebentar lagi. (kode: ${esc(String((e as { code?: string })?.code || (e as Error)?.name || '-'))})`) } catch { /* abaikan */ }
@@ -36,7 +40,7 @@ async function tangani(pesan: Pesan, asal: string) {
   // ID yang diketik begitu saja (setelah /daftarkan) dianggap pendaftaran
   const p = parsePerintah(/^\d{4}-\w+$/.test(pesan.text.trim()) ? `/daftar ${pesan.text.trim()}` : pesan.text)
   if (p?.cmd === 'daftarkan') p.cmd = 'daftar'
-  if (pesan.chat.type !== 'private') { if (p) await balas('Bot ini hanya melayani chat pribadi demi keamanan data. Buka chat langsung dengan saya untuk memakainya.'); return }
+  if (pesan.chat.type !== 'private') return tanganiGrup(pesan)
   if (!p) return void (await balas('Ketik /bantuan untuk melihat perintah yang tersedia.'))
 
   const db = admin()

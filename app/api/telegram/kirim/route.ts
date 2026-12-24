@@ -28,7 +28,7 @@ async function alirkan() {
     // terkirim_ke (migrasi 36) mencatat yang sudah menerima, supaya percobaan ulang tidak dobel.
     const { data: catatan, error: tanpaKolom } = await db.from('notif_antrean').select('terkirim_ke').eq('id', r.id).maybeSingle()
     const h = await kirimKePenerima(chats, ((catatan?.terkirim_ke || []) as (number | string)[]).map(Number), c => kirimPanjang(c, formatNotifikasi(r.teks)))
-    for (const c of h.blokir) await db.from('telegram_akun').delete().eq('chat_id', c)
+    for (const c of h.blokir) { await db.from('telegram_akun').delete().eq('chat_id', c); await db.from('telegram_grup').delete().eq('chat_id', c) }
     terkirim += h.baru
     if (h.tunda === 0 || (tanpaKolom && h.baru > 0)) await db.from('notif_antrean').update({ terkirim_at: new Date().toISOString() }).eq('id', r.id)
     else { gagal++; if (!tanpaKolom) await db.from('notif_antrean').update({ terkirim_ke: h.terima }).eq('id', r.id) }
