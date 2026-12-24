@@ -18,9 +18,9 @@ export const GET = handler(async (req: NextRequest) => {
     ['report_on', '🔔 Ingatkan belum input: hidupkan'], ['report_off', '🔕 Ingatkan belum input: matikan'],
     ['backtrack_on', '⚠️ Notif Back Tracking: hidupkan'], ['backtrack_off', '⚠️ Notif Back Tracking: matikan'],
     ['audit_on', '🛡 Notif audit: hidupkan (MDM)'], ['audit_off', '🛡 Notif audit: matikan (MDM)'],
-    ['daftarkan', '🔗 Daftarkan ID Telegram'], ['akun', '👤 Akun yang terhubung'], ['bantuan', '🆘 Bantuan'], ['putus', '❌ Putuskan akun']]) })
+    ['alarm', '⏰ Atur jam pengingat'], ['daftarkan', '🔗 Daftarkan ID Telegram'], ['akun', '👤 Akun yang terhubung'], ['bantuan', '🆘 Bantuan'], ['putus', '❌ Putuskan akun']]) })
   const grup = await panggilTelegram('setMyCommands', { scope: { type: 'all_group_chats' }, commands: daftar([...rekap,
-    ['daftargrup', '🔗 Daftarkan grup (RMDM/MDM)'], ['lepasgrup', '❌ Lepas grup'], ['bantuan', '🆘 Bantuan']]) })
+    ['alarm', '⏰ Atur jam pengingat (RMDM/MDM)'], ['daftargrup', '🔗 Daftarkan grup (RMDM/MDM)'], ['lepasgrup', '❌ Lepas grup'], ['bantuan', '🆘 Bantuan']]) })
   // Tombol Menu menampilkan daftar perintah; Mini App dibuka lewat /aplikasi
   const tombol = await panggilTelegram('setChatMenuButton', { menu_button: { type: 'commands' } })
   return NextResponse.json({ webhook: { url, ok: hook.ok, keterangan: hook.deskripsi }, perintah: { ok: menu.ok, keterangan: menu.deskripsi }, perintahGrup: { ok: grup.ok, keterangan: grup.deskripsi }, tombolMenu: { ok: tombol.ok, keterangan: tombol.deskripsi } })

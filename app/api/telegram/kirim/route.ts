@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { admin, caller, fail, handler } from '../../../../lib/server'
-import { formatNotifikasi, kirimKePenerima, kirimPanjang } from '../../../../lib/telegram'
+import { formatBelum, formatNotifikasi, kirimKePenerima, kirimPanjang } from '../../../../lib/telegram'
 
 export const dynamic = 'force-dynamic'
-export const maxDuration = 30
+export const maxDuration = 60
 
 // Mengirim antrean notifikasi. Boleh dipicu oleh: (1) penjadwal luar dengan header x-cron-secret = TELEGRAM_CRON_SECRET,
 // (2) pengguna yang sedang login (aplikasi memanggilnya setelah menyimpan sesuatu). Aman dipanggil berulang: baris yang sedang
@@ -16,8 +16,14 @@ async function izinkan(req: NextRequest) {
 
 async function alirkan() {
   const db = admin(), mulai = Date.now()
-  const lapor = await db.rpc('notif_report_buat')
-  if (lapor.error) console.error('notif_report_buat:', lapor.error.message)
+  // Alarm belum input yang jatuh tempo
+  const alarm = await db.rpc('telegram_alarm_ambil')
+  if (alarm.error) console.error('telegram_alarm_ambil:', alarm.error.message)
+  for (const a of (alarm.data || []) as { chat_id: number; pemilik: string; label: string }[]) {
+    const { data, error } = await db.rpc('telegram_belum_input', { p_profile: a.pemilik })
+    if (error) console.error('telegram_belum_input:', error.message)
+    else if (data.belum.length) await kirimPanjang(Number(a.chat_id), formatBelum(data, a.label, 'BELUM INPUT PENJUALAN'))
+  }
   const { data: baris, error } = await db.rpc('notif_ambil', { p_n: 10 })
   if (error) throw error
   let terkirim = 0, gagal = 0

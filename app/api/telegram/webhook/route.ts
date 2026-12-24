@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { tautanExcel } from '../../../../lib/telegramApp'
+import { perintahAlarm } from '../../../../lib/telegramAlarm'
 import { tanganiGrup } from '../../../../lib/telegramGrup'
 import { admin } from '../../../../lib/server'
 import { BANTUAN, SAMBUTAN, TANYA_TANGGAL, gabungan, panggilTelegram, esc, formatBelum, formatNotif, formatRekap, kirimPanjang, kirimTelegram, pesanKode, parsePerintah, parseTanggal } from '../../../../lib/telegram'
@@ -9,6 +10,7 @@ type Profil = { user_id: string; nama: string; role: string }
 type AkunRow = { profile_id: string; notif: Record<string, unknown> | null; profiles: Profil | Profil[] | null }
 const pesanGalat = (e: unknown) => (e instanceof Error ? e.message : typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : String(e))
 
+export const maxDuration = 60
 export const dynamic = 'force-dynamic'
 const OK = () => NextResponse.json({ ok: true })
 const hariIniWib = () => new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10)
@@ -39,7 +41,7 @@ async function tangani(pesan: Pesan, asal: string) {
   const balas = (t: string) => kirimPanjang(chat, t)
   // ID yang diketik begitu saja (setelah /daftarkan) dianggap pendaftaran
   const teks = pesan.text.trim()
-  const p = gabungan(parsePerintah(/^\d{4}-\w+$/.test(teks) ? `/daftar ${teks}` : /^\d{1,2}\/\d{1,2}\/\d{4}$/.test(teks) ? `/rekap ${teks}` : teks))
+  const p = gabungan(parsePerintah((teks.length <= 40 && /^[\w ]*\w[.-][\w.-]+$/.test(teks)) ? `/daftar ${teks}` : /^\d{1,2}\/\d{1,2}\/\d{4}$/.test(teks) ? `/rekap ${teks}` : teks))
   // Tombol Mini App menempel pada pesan (hanya berlaku di chat pribadi)
   const denganTombol = (t: string) => panggilTelegram('sendMessage', { chat_id: chat, text: t, parse_mode: 'HTML',
     reply_markup: { inline_keyboard: [[{ text: '📱 Buka Mini App', web_app: { url: `${asal}/tg` } }]] } })
@@ -66,7 +68,7 @@ async function tangani(pesan: Pesan, asal: string) {
       return void (await balas(`✅ Terhubung sebagai <b>${esc(d.nama)}</b> (${esc(d.user_id)}).\nNotifikasi TaskPro akan dikirim ke sini. Ketik /bantuan untuk daftar perintah.`))
     }
     // daftar
-    if (!p.arg) return void (await balas('Ketik ID TaskPro Anda. Contoh: <code>0300-TMTB01</code>'))
+    if (!p.arg) return void (await balas('Ketik ID TaskPro Anda. Contoh: <code>cabang.mdgt</code>'))
     const { data: kode, error } = await db.rpc('telegram_bot_daftar', { p_user_id: p.arg, p_chat: chat, p_username: user })
     if (error) return void (await balas('❌ ' + esc(pesanDb(error.message))))
     return void (await balas(pesanKode(String(kode), p.arg)))
@@ -75,6 +77,7 @@ async function tangani(pesan: Pesan, asal: string) {
   if (!akun || !prof) return void (await balas('Telegram ini belum terhubung ke akun TaskPro. Ketik <code>/daftar ID_TASKPRO</code> untuk memulai.'))
 
   switch (p.cmd) {
+    case 'alarm': return void (await balas(await perintahAlarm(chat, false, chat, p.arg)))
     case 'aplikasi': return void (await denganTombol('Tekan tombol di bawah untuk membuka TaskPro.'))
     case 'rekap_tanggal': {
       if (!p.arg) return void (await balas(TANYA_TANGGAL))

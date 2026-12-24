@@ -1,4 +1,5 @@
 // Perintah bot di grup. Data mengikuti cakupan grup, bukan wewenang pengirim.
+import { perintahAlarm } from './telegramAlarm'
 import { admin } from './server'
 import { esc, gabungan, formatBelum, formatRekap, kirimPanjang, parsePerintah, parseTanggal, rupiah, tglIndoPendek } from './telegram'
 
@@ -7,11 +8,12 @@ type RekapCabang = { kode: string; nama: string; kunjungan: number; efektif: num
 export async function tanganiGrup(pesan: { chat: { id: number; title?: string }; from?: { id?: number }; text: string }) {
   const p = gabungan(parsePerintah(pesan.text))
   if (p?.cmd === 'rekap_tanggal') { if (!p.arg) return void (await kirimPanjang(pesan.chat.id, 'Ketik: <code>/rekap 18/12/2026</code> (Tanggal/Bulan/Tahun)')); p.cmd = 'rekap' }
-  if (!p || !['daftargrup', 'lepasgrup', 'rekap', 'belum', 'bantuan'].includes(p.cmd)) return
+  if (!p || !['alarm', 'daftargrup', 'lepasgrup', 'rekap', 'belum', 'bantuan'].includes(p.cmd)) return
   const db = admin(), chat = pesan.chat.id
   const balas = (t: string) => kirimPanjang(chat, t)
-  if (p.cmd === 'bantuan') return void (await balas('<b>Perintah grup</b>\n/daftargrup 0300 (kode cabang) atau /daftargrup region\n/rekap, /rekap kemarin, /rekap 18/12/2026\n/belum checkin\n/lepasgrup\n\nDaftar dan lepas grup hanya oleh RMDM atau MDM.'))
+  if (p.cmd === 'bantuan') return void (await balas('<b>Perintah grup</b>\n/daftargrup 0300 (kode cabang) atau /daftargrup region\n/rekap, /rekap kemarin, /rekap 18/12/2026\n/belum checkin\n/alarm 19:30 21:00 (jam pengingat)\n/lepasgrup\n\nDaftar dan lepas grup hanya oleh RMDM atau MDM.'))
 
+  if (p.cmd === 'alarm') return void (await balas(await perintahAlarm(chat, true, pesan.from?.id ?? 0, p.arg)))
   if (p.cmd === 'daftargrup' || p.cmd === 'lepasgrup') {
     const { data: akun, error: e1 } = await db.from('telegram_akun').select('profile_id').eq('chat_id', pesan.from?.id ?? 0).maybeSingle()
     if (e1) throw e1

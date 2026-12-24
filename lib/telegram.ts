@@ -48,7 +48,8 @@ Tekan tombol Menu, atau ketuk salah satu perintah:
 /belum_checkin
 
 <b>Notifikasi</b>
-/report_on, /report_off: belum input penjualan (20:00, 22:00, 23:00)
+/report_on, /report_off: pengingat belum input penjualan
+/alarm: atur jam pengingat, contoh /alarm 19:30 21:00
 /backtrack_on, /backtrack_off: temuan Back Tracking
 /audit_on, /audit_off: khusus MDM
 
@@ -80,16 +81,16 @@ export function formatRekap(d: { tanggal: string; frontliner: RekapFl[] }, tauta
   if (!d.frontliner.length) return `${kepala}\n\nBelum ada kunjungan.`
   const blok = d.frontliner.map(f => {
     const per = (judul: string, nilai: (p: Produk) => string) => f.produk.map(p => `${judul} ${esc(p.nama)}: ${nilai(p)}`).join('\n')
-    return [`Kode Frontliner: ${esc(f.user_id)}\nNama Frontliner: ${esc(f.nama)}`, `Call: ${f.call}\nOC: ${f.oc}`,
+    return [`Cabang: ${esc(f.cabang)}\nKode Frontliner: ${esc(f.user_id)}\nNama Frontliner: ${esc(f.nama)}`, `Call: ${f.call}\nOC: ${f.oc}`,
       per('EC', p => String(p.ec)), per('QTY', p => String(p.qty)), per('Value', p => rupiah(p.value)),
       `<b>Total Value: ${rupiah(f.produk.reduce((a, p) => a + Number(p.value), 0))}</b>`,
       f.selesai ? `Selesai Input ${f.selesai} ${ZONA[f.tz] || ''}` : 'Belum input penjualan'].filter(Boolean).join('\n\n')
   })
-  return [kepala, blok.join('\n\n──────────\n\n'), ...(tautan ? [`<a href="${esc(tautan)}">Download file Excel</a>`] : [])].join('\n\n')
+  return [...blok.map(b => `${kepala}\n\n${b}`), ...(tautan ? [`<a href="${esc(tautan)}">Download file Excel</a>`] : [])].join('\f')
 }
 
 // Dikelompokkan per cabang. Kode cabang = awalan ID frontliner; label = akun atau cakupan grup yang meminta.
-export function formatBelum(d: { total: number; belum: { user_id: string; nama: string; cabang: string }[] }, label = ''): string {
+export function formatBelum(d: { total: number; belum: { user_id: string; nama: string; cabang: string }[] }, label = '', judul = 'BELUM CHECKIN'): string {
   if (!d.total) return 'Tidak ada frontliner di wewenang akun ini.'
   if (!d.belum.length) return `✅ Semua ${d.total} frontliner sudah check-in hari ini.`
   const per = new Map<string, string[]>()
@@ -97,7 +98,7 @@ export function formatBelum(d: { total: number; belum: { user_id: string; nama: 
     const cabang = `${x.user_id.split('-')[0]}-${x.cabang}`.toUpperCase()
     per.set(cabang, [...(per.get(cabang) || []), `• ${esc(`${x.user_id}-${x.nama}`.toUpperCase())}`])
   }
-  return [`<b>-BELUM CHECKIN${label ? ' ' + esc(label.toUpperCase()) : ''}-</b>`, ...[...per].map(([c, baris]) => `<b>${esc(c)}</b>\n\n${baris.join('\n')}`), `Total: ${d.belum.length} dari ${d.total} frontliner`].join('\n\n')
+  return [`<b>-${judul}${label ? ' ' + esc(label.toUpperCase()) : ''}-</b>`, ...[...per].map(([c, baris]) => `<b>${esc(c)}</b>\n\n${baris.join('\n')}`), `Total: ${d.belum.length} dari ${d.total} frontliner`].join('\n\n')
 }
 
 const ST = (v: boolean) => (v ? 'aktif' : 'nonaktif')
@@ -117,7 +118,12 @@ export function potong(teks: string, maks = 3800): string[] {
 }
 export async function kirimPanjang(chatId: number, html: string): Promise<HasilKirim> {
   let h: HasilKirim = { ok: true }
-  for (const bagian of potong(html)) { h = await kirimTelegram(chatId, bagian); if (!h.ok) break }
+  // \f memisahkan pesan (mis. satu frontliner satu pesan); bila Telegram minta pelan, tunggu lalu ulangi
+  for (const bagian of html.split('\f').flatMap(x => potong(x))) {
+    h = await kirimTelegram(chatId, bagian)
+    for (let i = 1; !h.ok && h.tunda && i <= 3; i++) { await new Promise(r => setTimeout(r, i * 2000)); h = await kirimTelegram(chatId, bagian) }
+    if (!h.ok) break
+  }
   return h
 }
 

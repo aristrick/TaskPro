@@ -97,7 +97,7 @@ export default function TelegramCard({ role }: { role: string }) {
         <p className="muted" style={{ margin: '0 0 8px' }}>Terhubung{akun.tg_username ? <> sebagai <b>@{akun.tg_username}</b></> : ''}. Notifikasi dikirim ke chat pribadi Anda dengan bot.</p>
         <div className="group">
           <SettingRow icon="basket" title="Belum input penjualan" checked={akun.notif?.report === true} canEdit onChange={v => ubahNotif('report', v)}
-            desc="Pengingat jam 20:00, 22:00, dan 23:00 bila ada frontliner di cabang Anda yang belum menginput penjualan." />
+            desc="Pengingat pada jam alarm Anda (awal: 20:00, 22:00, 23:00; ubah dengan /alarm di bot) bila ada frontliner di cabang Anda yang belum menginput penjualan." />
           <SettingRow icon="alert" title="Temuan Back Tracking" checked={akun.notif?.backtrack !== false} canEdit onChange={v => ubahNotif('backtrack', v)}
             desc="Kabar saat konfirmasi Back Tracking di cabang Anda menemukan toko tidak ada, penjualan tidak sesuai, atau butir TS." />
           {role === 'mdm' && <SettingRow icon="shield" title="Perubahan data penting" checked={akun.notif?.audit !== false} canEdit onChange={v => ubahNotif('audit', v)}

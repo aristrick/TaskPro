@@ -4,7 +4,7 @@ import { useRef, useState } from 'react'
 import { ZONA, rupiah, type RekapFl } from '../../lib/telegram'
 
 // Mini App Telegram: 3 tab (Rekap, Belum check-in, Pengaturan). Rekap hari ini langsung tampil.
-type Akun = { nama: string; id: string; role: string; notif: Record<string, boolean> }
+type Akun = { nama: string; id: string; role: string; notif: Record<string, boolean>; jam: string[] }
 type Data = { rekap?: { frontliner: RekapFl[] }; excel?: string; belum?: { total: number; belum: { user_id: string; nama: string; cabang: string }[] } }
 type TG = { initData: string; ready: () => void; expand: () => void; openLink: (u: string) => void }
 const TAB = [['rekap', 'Rekap'], ['belum', 'Belum check-in'], ['atur', 'Pengaturan']]
@@ -16,7 +16,7 @@ export default function MiniApp() {
   const [akun, setAkun] = useState<Akun | null>(null), [asing, setAsing] = useState(false)
   const [tab, setTab] = useState('rekap'), [hari, setHari] = useState('rekap')
   const [data, setData] = useState<Data>({}), [muat, setMuat] = useState(true), [galat, setGalat] = useState('')
-  const [id, setId] = useState(''), [kode, setKode] = useState('')
+  const [jamBaru, setJamBaru] = useState(''), [id, setId] = useState(''), [kode, setKode] = useState('')
   const urut = useRef(0)
 
   async function minta(body: Record<string, unknown>) {
@@ -46,12 +46,13 @@ export default function MiniApp() {
   }
   async function saklar(jenis: string, aktif: boolean) { const j = await minta({ menu: 'notif', jenis, aktif }); if (j) setAkun(j) }
 
+  async function alarm(jam: string[]) { const j = await minta({ menu: 'alarm', jam }); if (j) { setAkun(j); setJamBaru('') } }
   const fl = data.rekap?.frontliner
   return <main className="tma">
     <Script src="https://telegram.org/js/telegram-web-app.js" onReady={() => void mulai()} onError={() => { setGalat('Tidak bisa memuat Telegram. Coba buka ulang.'); setMuat(false) }} />
     <header><h1>TaskPro</h1>{akun && <p>{akun.nama}</p>}</header>
     {asing && <section className="card"><h2>Hubungkan akun</h2><p className="muted">Masukkan ID TaskPro Anda untuk mendapat kode.</p>
-      <input aria-label="ID TaskPro" placeholder="0300-TMTB01" value={id} onChange={e => setId(e.target.value)} />
+      <input aria-label="ID TaskPro" placeholder="cabang.mdgt" value={id} onChange={e => setId(e.target.value)} />
       <button type="button" disabled={!id.trim() || muat} onClick={async () => { const j = await minta({ menu: 'daftar', id: id.trim() }); if (j) setKode(j.kode) }}>Minta kode</button>
       {kode && <p>Masukkan kode <b className="tma-kode">{kode}</b> di TaskPro: Aturan & Sistem, Telegram. Berlaku 10 menit.</p>}</section>}
     {akun && <nav className="tma-tab">{TAB.map(([k, l]) => <button key={k} type="button" aria-pressed={tab === k} onClick={() => pindah(k)}>{l}</button>)}</nav>}
@@ -78,8 +79,13 @@ export default function MiniApp() {
     </section>}
 
     {akun && tab === 'atur' && <section className="card"><h2>Notifikasi</h2>
-      {[['report', 'Belum input penjualan', 'Jam 20:00, 22:00, 23:00'], ['backtrack', 'Temuan Back Tracking', 'Saat ada temuan'], ...(akun.role === 'mdm' ? [['audit', 'Perubahan data penting', 'Khusus MDM']] : [])].map(([k, l, ket]) =>
+      {[['report', 'Belum input penjualan', 'Sesuai jam alarm'], ['backtrack', 'Temuan Back Tracking', 'Saat ada temuan'], ...(akun.role === 'mdm' ? [['audit', 'Perubahan data penting', 'Khusus MDM']] : [])].map(([k, l, ket]) =>
         <label key={k} className="tma-baris"><span>{l}<small>{ket}</small></span><input type="checkbox" disabled={muat} checked={k === 'report' ? akun.notif[k] === true : akun.notif[k] !== false} onChange={e => void saklar(k, e.target.checked)} /></label>)}
+    </section>}
+    {akun && tab === 'atur' && <section className="card"><h2>Alarm pengingat</h2>
+      {akun.jam.map(j => <div key={j} className="tma-baris"><b>⏰ {j}</b><button type="button" className="ghost" disabled={muat || akun.jam.length < 2} onClick={() => void alarm(akun.jam.filter(x => x !== j))}>Hapus</button></div>)}
+      <input type="time" aria-label="Jam baru" value={jamBaru} onChange={e => setJamBaru(e.target.value)} />
+      <button type="button" disabled={!jamBaru || muat || akun.jam.length > 5} onClick={() => void alarm([...akun.jam, jamBaru])}>Tambah alarm</button>
     </section>}
     {muat && <p className="muted" role="status">Memuat…</p>}
     {galat && <p className="err" role="alert">{galat}</p>}
