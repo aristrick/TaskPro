@@ -1,4 +1,5 @@
 Ada N kunjungan yang masih berjalan di outlet ini. Minta frontliner check-out dulu.
+Akun frontliner belum didukung.
 Alasan koreksi wajib diisi.
 Alasan penghapusan wajib diisi.
 Alasan penghapusan wajib diisi.
@@ -51,6 +52,7 @@ Hanya MDM.
 Hanya frontliner yang mengisi stok pembawaan.
 Hari harus Senin sampai Sabtu.
 Hari kerja harus antara N dan N.
+ID tidak ditemukan.
 Isi jadwal frontliner ini dulu sebelum mengunci.
 Isi status (Sesuai / TS / N/A) untuk semua indikator.
 Jadwal dikunci dan hari ini tidak ada jadwal kunjungan untuk Anda.
@@ -62,8 +64,11 @@ Jadwal dikunci. Outlet hanya bisa ditambahkan ke rayon jadwal hari ini.
 Jadwal dikunci. Rayon outlet hanya bisa diubah oleh admin.
 Jadwal sedang dikunci dan ini rayon terakhirnya. Matikan kunci dulu sebelum mengosongkan jadwal.
 Jawab dulu apakah toko ada dan apakah penjualannya sesuai.
+Jenis notifikasi tidak dikenal.
 Jumlah (pcs) harus lebih dari N.
 Kode MD tujuan harus akun frontliner yang terdaftar.
+Kode salah atau sudah kedaluwarsa.
+Kode salah atau sudah kedaluwarsa.
 Kunjungan ini sudah dikonfirmasi.
 Kunjungan ini tidak punya penjualan.
 Kunjungan masih berjalan. Penjualan baru tersimpan saat check-out.
@@ -97,6 +102,8 @@ Stok tidak boleh kurang dari yang sudah terjual (N pcs).
 TL/Kormot hanya menilai frontliner bawahannya.
 Tambahkan minimal N toko yang dikunjungi.
 Tanggal tidak boleh di masa depan.
+Tautan tidak berlaku atau sudah dipakai.
+Tautan tidak berlaku atau sudah dipakai.
 Tidak ada outlet yang cocok.
 Tipe OTJ tidak dikenal.
 Waktu check-out tidak boleh sebelum check-in.
@@ -130,4 +137,6 @@ permission denied for function penjualan_hapus
 permission denied for function project_set_member
 permission denied for function rekap_harian
 permission denied for function rekap_saya
+permission denied for function telegram_bot_daftar
+permission denied for table telegram_kode
 update or delete on table "projects" violates foreign key constraint "visits_project_id_fkey" on table "visits"

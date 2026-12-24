@@ -37,7 +37,7 @@ Satu akun hanya bisa punya satu chat Telegram, dan satu chat hanya untuk satu ak
 ## Pemasangan (sekali saja)
 
 1. **Buat bot:** di Telegram buka `@BotFather` > `/newbot`. Simpan token dan nama pengguna bot (tanpa `@`).
-2. **Database:** Supabase > SQL Editor, jalankan `30_migration.sql`.
+2. **Database:** Supabase > SQL Editor, jalankan `37_migration.sql` (setelah 36).
 3. **Environment Variables di Vercel** (lihat `.env.example`):
    - `TELEGRAM_BOT_TOKEN`: token dari BotFather.
    - `TELEGRAM_WEBHOOK_SECRET`: teks acak panjang buatan Anda (huruf dan angka saja).

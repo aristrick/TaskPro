@@ -72,7 +72,7 @@ export default function TelegramCard({ role }: { role: string }) {
     <section className="card" aria-label="Telegram">
       <div className="sech-in"><h3>Telegram</h3>{akun && <span className="on-badge">Terhubung</span>}</div>
       {akun === undefined && <div className="skel" style={{ height: 60 }} />}
-      {migrasi && <p className="muted" style={{ margin: 0 }}>Fitur ini butuh database yang diperbarui. Jalankan <b>30_migration.sql</b> sekali di Supabase &gt; SQL Editor, lalu muat ulang halaman.</p>}
+      {migrasi && <p className="muted" style={{ margin: 0 }}>Fitur ini butuh database yang diperbarui. Jalankan <b>37_migration.sql</b> sekali di Supabase &gt; SQL Editor, lalu muat ulang halaman.</p>}
 
       {akun === null && !migrasi && <>
         <p className="muted" style={{ margin: '0 0 12px' }}>Terima notifikasi dan cek informasi TaskPro lewat bot Telegram.</p>
