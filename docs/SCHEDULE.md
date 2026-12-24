@@ -6,7 +6,7 @@ Butuh **`19_migration.sql`**. Tanpa itu halaman menampilkan pesan "Fitur Schedul
 
 ## Halaman admin
 
-1. Cari frontliner (nama atau User ID). Kartu info menampilkan ID/nama, project aktif, dan check-in terakhir.
+1. Pilih frontliner dari dropdown; di dalamnya ada kotak cari (nama atau User ID). Kartu info menampilkan ID/nama, project aktif, dan check-in terakhir.
 2. Empat bagian "Minggu ke 1" sampai "Minggu ke 4", masing-masing enam kartu hari. Kartu hari yang sama dengan hari ini (di zona waktu cabang) diberi tanda **Hari ini**.
 3. Tombol **+** pada hari kosong membuka dialog pilih rayon: tombol cepat R01 sampai R24, ringkasan jumlah outlet rayon itu, dan peringatan jika rayon yang sama sudah dijadwalkan di hari lain (tidak dilarang). Tombol pensil mengganti rayon, tombol **Hapus** mengosongkan hari. Semua perubahan memberi tombol **Urungkan**.
 4. Kartu yang sudah berisi menampilkan rayon, jumlah outlet aktif, dan daftar outlet dengan **Outlet ID di sebelah nama** (bisa dicari dan digulir).

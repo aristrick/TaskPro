@@ -8,7 +8,8 @@ import { letakDaftar } from '../../lib/letak'
 // Daftar selebar kolomnya, bisa dicari bila pilihannya lebih dari 8, dan menempel di bawah layar pada HP.
 type Item = { value: string; label: string }
 type Props = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'value' | 'onChange' | 'children'> & {
-  value: string | number; onChange: (e: { target: { value: string } }) => void; children: ReactNode }
+  value: string | number; onChange: (e: { target: { value: string } }) => void; children: ReactNode
+  selaluCari?: boolean; cariPlaceholder?: string; kosong?: string; tampil?: ReactNode }   // tampil = isi tombol bila berbeda dari label pilihan
 
 const teks = (n: ReactNode): string => Children.toArray(n).map(x => typeof x === 'string' || typeof x === 'number' ? String(x) : '').join('')
 function bacaOpsi(n: ReactNode): Item[] {
@@ -23,14 +24,14 @@ function bacaOpsi(n: ReactNode): Item[] {
 const pecah = (label: string) => { const [a, ...b] = label.split(' · '); return b.length ? { judul: b.join(' · '), sub: a } : { judul: label, sub: '' } }
 const tahan = (e: SyntheticEvent) => e.stopPropagation()   // klik di daftar tidak boleh sampai ke dialog atau baris tabel di belakangnya
 
-export default function Pilih({ value, onChange, children, className = '', onClick, onKeyDown, ...rest }: Props) {
+export default function Pilih({ value, onChange, children, className = '', onClick, onKeyDown, selaluCari = false, cariPlaceholder = 'Cari…', kosong = 'Tidak ada hasil', tampil, ...rest }: Props) {
   const opsi = bacaOpsi(children), nilai = String(value)
   const terpilih = opsi.find(o => o.value === nilai) ?? opsi[0]
   const [buka, setBuka] = useState(false), [q, setQ] = useState(''), [aktif, setAktif] = useState(0)
   const [gaya, setGaya] = useState<CSSProperties>({ visibility: 'hidden' })
   const tombol = useRef<HTMLButtonElement>(null), pop = useRef<HTMLDivElement>(null), cari = useRef<HTMLInputElement>(null), daftar = useRef<HTMLUListElement>(null)
   const id = useId()
-  const bisaCari = opsi.length > 8
+  const bisaCari = selaluCari || opsi.length > 8
   const k = q.trim().toLowerCase()
   const hasil = k ? opsi.filter(o => o.label.toLowerCase().includes(k)) : opsi
 
@@ -86,11 +87,11 @@ export default function Pilih({ value, onChange, children, className = '', onCli
       className={`pl-btn ${buka ? 'buka' : ''} ${className}`}
       onClick={e => { onClick?.(e); if (buka) tutup(); else bukaDaftar() }}
       onKeyDown={e => { onKeyDown?.(e); if (!buka && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); bukaDaftar() } }}>
-      <span>{terpilih?.label}</span><Icon name="chevron" size={16} />
+      <span>{tampil ?? terpilih?.label}</span><Icon name="chevron" size={16} />
     </button>
     {buka && createPortal(<div className="pl-pop" ref={pop} style={gaya} onClick={tahan} onMouseDown={tahan} onKeyDown={tekan}>
       {bisaCari && <div className="pl-cari"><Icon name="search" size={16} />
-        <input ref={cari} placeholder="Cari…" aria-label="Cari pilihan" aria-controls={`${id}-daftar`} aria-activedescendant={hasil[aktif] ? `${id}-${aktif}` : undefined} autoComplete="off"
+        <input ref={cari} placeholder={cariPlaceholder} aria-label="Cari pilihan" aria-controls={`${id}-daftar`} aria-activedescendant={hasil[aktif] ? `${id}-${aktif}` : undefined} autoComplete="off"
           value={q} onChange={e => { setQ(e.target.value); setAktif(0) }} /></div>}
       <ul id={`${id}-daftar`} ref={daftar} role="listbox" tabIndex={-1} aria-label={rest['aria-label'] || 'Pilihan'} aria-activedescendant={hasil[aktif] ? `${id}-${aktif}` : undefined}>
         {hasil.map((o, i) => { const p = pecah(o.label), dipilih = o.value === nilai
@@ -98,7 +99,7 @@ export default function Pilih({ value, onChange, children, className = '', onCli
             onClick={() => pilih(o)} onMouseMove={() => i !== aktif && setAktif(i)}>
             <span><b>{p.judul}</b>{p.sub && <small>{p.sub}</small>}</span>{dipilih && <Icon name="check" size={16} />}</li> })}
       </ul>
-      {hasil.length === 0 && <p className="pl-kosong" role="status">Tidak ada hasil</p>}
+      {hasil.length === 0 && <p className="pl-kosong" role="status">{kosong}</p>}
     </div>, document.body)}
   </>
 }

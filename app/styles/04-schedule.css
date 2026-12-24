@@ -1,10 +1,7 @@
 /* ===== Schedule Taskforce (jadwal rayon per frontliner) ===== */
-.sc-pick{display:flex;align-items:center;gap:8px;width:min(100%,460px)} .sc-pick .cbx{flex:1;max-width:none}
+.sc-pick{display:flex;align-items:center;gap:8px;width:min(100%,460px)} .sc-pick>button.pl-btn{flex:1;min-width:0;min-height:48px;text-align:left;font-weight:600}
 .sc-nav{flex:none;width:44px;min-height:48px!important;padding:0!important;border-radius:var(--rad-12)!important;display:inline-flex;align-items:center;justify-content:center;background:var(--c-putih)!important}
 .sc-nav:hover:not(:disabled){background:var(--navy-100)!important}
-.cbx input.addrow.cari{border-style:solid;border-color:var(--line);color:var(--text);font-weight:500;cursor:text;min-height:48px;padding-left:44px;border-radius:var(--rad-12);
-  background:var(--c-putih) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%235B6579' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6'/%3E%3Cpath d='m20 20-4-4'/%3E%3C/svg%3E") no-repeat 14px center}
-.cbx input.addrow.cari::placeholder{color:var(--muted);font-weight:400}
 
 /* Kepala frontliner */
 .sc-prof{background:var(--surface);border:1px solid var(--line);border-radius:var(--rad-16);box-shadow:var(--shadow);margin-bottom:16px;overflow:hidden}

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Shell from '../../components/Shell'
 import PageHead from '../../components/PageHead'
 import Empty from '../../components/Empty'
-import Combobox, { type Opsi } from '../../components/Combobox'
+import Pilih from '../../components/ui/Pilih'
 import WeekBoard from '../../components/schedule/WeekBoard'
 import Ringkasan from '../../components/schedule/Ringkasan'
 import Icon from '../../components/Icon'
@@ -190,14 +190,16 @@ function Schedule() {
     setCabang(l => l.map(x => (x.id === cab.id ? { ...x, schedule_start: v.tgl.trim() } : x))); setTab(null); segarkan()
   }
 
-  const opsi: Opsi[] = fls.map(f => ({ value: f.id, label: f.nama, sub: `${f.user_id}${cabang.length > 1 ? ` · ${cabang.find(c => c.id === f.cabang_id)?.kode || ''}` : ''}${f.schedule_locked ? ' · terkunci' : ''}` }))
   const efektif = tab ?? det?.posisi?.minggu ?? 1
   const hari = det && efektif > 0 ? hariSel ?? hariAwal(det.rows, efektif, det.posisi) : 1
   const idx = fls.findIndex(x => x.id === sel)
   const ganti = (d: number) => { const n = fls[idx + d]; if (n) { setSel(n.id); setTab(null); setHariSel(null) } }
   const pilihFl = <div className="sc-pick">
     <button type="button" className="ghost sc-nav" aria-label="Frontliner sebelumnya" disabled={idx <= 0} onClick={() => ganti(-1)}><Icon name="back" size={18} /></button>
-    <Combobox kelas="cari" label="Cari frontliner" placeholder="Cari frontliner (nama atau ID)…" kosong="Frontliner tidak ditemukan" opsi={opsi} onPilih={id => { setSel(id); setTab(null); setHariSel(null) }} />
+    <Pilih aria-label="Pilih frontliner" value={sel} onChange={e => { setSel(e.target.value); setTab(null); setHariSel(null) }} tampil={fl?.nama || 'Pilih frontliner'}
+      selaluCari cariPlaceholder="Cari nama atau ID…" kosong="Frontliner tidak ditemukan">
+      {fls.map(f => <option key={f.id} value={f.id}>{`${f.user_id}${cabang.length > 1 ? `, ${cabang.find(c => c.id === f.cabang_id)?.kode || ''}` : ''}${f.schedule_locked ? ', terkunci' : ''} · ${f.nama}`}</option>)}
+    </Pilih>
     <button type="button" className="ghost sc-nav" aria-label="Frontliner berikutnya" disabled={idx < 0 || idx >= fls.length - 1} onClick={() => ganti(1)}><Icon name="chevron" size={18} /></button></div>
 
   return (<>
