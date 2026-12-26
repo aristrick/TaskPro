@@ -1,0 +1,16 @@
+.mt{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:20px;overflow:auto;background:linear-gradient(160deg,#1f62c4,#0b2f73)}
+.mt-kartu{position:relative;width:min(100%,440px);padding:32px 24px;text-align:center;background:#fff;color:#4a5573;border-radius:24px;box-shadow:0 30px 70px rgba(3,18,50,.35);animation:mt-masuk .6s ease both}
+.mt-logo{--logo-task:#123f8f;display:flex;justify-content:center} .mt-logo svg{width:130px;height:auto}
+.mt-seni{width:100%;max-width:240px;margin:12px auto;display:block;stroke:#1f62c4} .mt-poros{fill:#123f8f} .mt-balik{stroke:#6ea3f2}
+.mt-putar,.mt-balik{animation:mt-putar 8s linear infinite} .mt-balik{animation-duration:5s;animation-direction:reverse}
+.mt h1{margin:0 0 8px;color:#123f8f;font-size:24px} .mt p{margin:0 0 20px;line-height:1.6}
+.mt-jalan{height:8px;overflow:hidden;border-radius:8px;background:#e4eaf8} .mt-jalan i{display:block;width:40%;height:100%;border-radius:8px;background:linear-gradient(90deg,#1f62c4,#6ea3f2);animation:mt-jalan 1.8s ease-in-out infinite}
+.mt button{width:100%;min-height:48px;margin:20px 0 10px;border:0;border-radius:12px;background:#164aa1;color:#fff;font-weight:700;cursor:pointer}
+.mt small{color:#6b7690}
+.mt-bola{position:absolute;border-radius:50%;background:radial-gradient(circle at 32% 28%,#a8ccff,#2a6ccf 45%,#1650a8);animation:mt-apung 6s ease-in-out infinite}
+.mt-bola.a{width:180px;height:180px;left:-50px;bottom:-40px} .mt-bola.b{width:90px;height:90px;right:8%;top:10%;animation-delay:-2s} .mt-bola.c{width:44px;height:44px;left:14%;top:18%;animation-delay:-4s}
+@keyframes mt-putar{to{transform:rotate(360deg)}}
+@keyframes mt-jalan{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
+@keyframes mt-apung{50%{transform:translateY(-18px)}}
+@keyframes mt-masuk{from{opacity:0;transform:translateY(20px)}}
+@media (prefers-reduced-motion:reduce){.mt *{animation:none!important}}
