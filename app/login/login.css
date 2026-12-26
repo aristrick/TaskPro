@@ -85,7 +85,7 @@ html[data-tema] .lg-bola i{background:radial-gradient(circle at 34% 28%,rgba(255
   .login-bg::before,.login-bg::after{display:none}
   .lg-kartu{width:100%;max-width:560px;aspect-ratio:auto;height:100dvh;min-height:720px;border-radius:0;box-shadow:none;overflow:hidden}
   .login-bg{overflow:auto}
-  .lg-sapa,.isi-akses .lg-sapa{left:28px;right:28px;width:auto;top:calc(18px + env(safe-area-inset-top,0px))}
+  .lg-sapa,.isi-akses .lg-sapa{left:28px;right:28px;width:auto;top:calc(48px + env(safe-area-inset-top,0px))}
   .isi-akses .lg-sapa{top:auto;bottom:calc(20px + env(safe-area-inset-bottom,0px))}
   .lg-logo{height:auto}.lg-logo .logo-svg{width:112px}
   .lg-sapa h2{font-size:clamp(28px,9cqw,40px);margin:12px 0 6px}
