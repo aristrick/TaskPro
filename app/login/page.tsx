@@ -20,14 +20,14 @@ const IKON = {
 const Ikon = ({ n }: { n: keyof typeof IKON }) => <svg className="lg-ikon" viewBox="0 0 24 24" aria-hidden="true"><path d={IKON[n]} /></svg>
 
 function Kolom({ ikon, label, aksi, ...p }: { ikon: keyof typeof IKON; label: string; aksi?: React.ReactNode } & React.InputHTMLAttributes<HTMLInputElement>) {
-  // Kolom dikunci (readOnly) sampai disentuh, diklik, atau diketik, supaya keyboard HP tidak muncul sendiri.
+  // Tidak ada fokus otomatis, jadi keyboard HP hanya muncul saat kolom disentuh. Jangan pakai readOnly sebagai kunci:
+  // di HP, kolom yang readOnly saat difokus tidak memunculkan keyboard (mis. mengetuk User ID setelah logout).
   const kotak = useRef<HTMLDivElement>(null)
-  const buka = () => { const i = kotak.current?.querySelector('input'); if (i) i.readOnly = false }
   useEffect(() => { const i = kotak.current?.querySelector('input'); if (i && document.activeElement === i) i.blur() }, [])
   return (
-    <div className="lg-kolom" ref={kotak} onPointerDown={buka} onKeyDownCapture={e => { if (e.key !== 'Tab' && e.key !== 'Shift') buka() }}>
+    <div className="lg-kolom" ref={kotak}>
       <Ikon n={ikon} />
-      <label><span>{label}</span><input {...p} readOnly placeholder=" " /></label>
+      <label><span>{label}</span><input {...p} placeholder=" " /></label>
       {aksi}
     </div>)
 }
@@ -102,9 +102,9 @@ export default function Login() {
         <section className="lg-sapa" key={`s-${isi}`}>
           <div className="lg-logo lg-muncul" style={u(0)}><Logo animated /></div>
           <h2 className="lg-muncul" style={u(1)}>{isi === 'masuk' ? 'Selamat datang' : 'Tenang saja'}</h2>
-          <p className="lg-moto lg-muncul" style={u(2)}>{isi === 'masuk' ? 'Kunjungan tim hari ini, di satu tempat' : 'Akunmu tetap aman'}</p>
+          <p className="lg-moto lg-muncul" style={u(2)}>{isi === 'masuk' ? 'Ringkasan jadwal, lokasi, dan status kunjungan tim' : 'Akunmu tetap aman'}</p>
           <p className="lg-ket lg-muncul" style={u(3)}>{isi === 'masuk'
-            ? 'Jadwal, outlet, dan penjualan tersimpan rapi. Masuk dan lanjutkan tugas berikutnya.'
+            ? 'Seluruh data operasional, kunjungan, dan penjualan Anda tersimpan dengan aman. Silakan masuk untuk melanjutkan aktivitas.'
             : 'Setelah password diatur ulang, kamu bisa melanjutkan tugas seperti biasa.'}</p>
         </section>
 

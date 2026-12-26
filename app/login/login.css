@@ -12,12 +12,12 @@ html[data-tema] .login-bg{background:var(--tema-login)}
   border-radius:var(--rad-24);overflow:hidden;background:var(--lg-kertas);color:var(--lg-tinta);box-shadow:0 34px 80px rgba(2,14,44,.5);animation:lg-kartu .5s ease-out both}
 .lg-gelombang{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 
-.lg-sapa{position:absolute;z-index:3;top:4.2cqw;left:8cqw;width:36cqw;color:var(--c-putih)}
-.lg-logo{--logo-task:var(--c-putih);height:5cqw}
+.lg-sapa{position:absolute;z-index:3;top:5.8cqw;left:8cqw;width:36cqw;color:var(--c-putih)}
+.lg-logo{--logo-task:var(--c-putih);height:auto}
 .lg-logo .logo-svg{width:13cqw;height:auto;display:block}
 .lg-logo .lg-pro,.lg-logo .lg-gear,.lg-logo .lg-check{fill:var(--c-biru-87)}
-.lg-sapa h2{margin:3.6cqw 0 1cqw;color:var(--c-putih);font-size:3.75cqw;white-space:nowrap;line-height:1.05;font-weight:800;text-transform:uppercase;letter-spacing:-.01em}
-.lg-moto{margin:0 0 1.8cqw;font-size:1.38cqw;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:#DCE9FF}
+.lg-sapa h2{margin:1.8cqw 0 1cqw;color:var(--c-putih);font-size:3.75cqw;white-space:nowrap;line-height:1.05;font-weight:800;text-transform:uppercase;letter-spacing:-.01em}
+.lg-moto{margin:0 0 1.8cqw;font-size:1.38cqw;font-weight:700;text-transform:uppercase;max-width:31cqw;line-height:1.5;letter-spacing:.07em;color:#DCE9FF}
 .lg-ket{margin:0;max-width:29cqw;font-size:1.3cqw;line-height:1.6;color:var(--c-biru-88)}
 
 .lg-form{position:absolute;z-index:3;top:0;bottom:0;left:59cqw;width:32cqw;display:flex;flex-direction:column;justify-content:center}
@@ -87,8 +87,8 @@ html[data-tema] .lg-bola i{background:radial-gradient(circle at 34% 28%,rgba(255
   .login-bg{overflow:auto}
   .lg-sapa,.isi-akses .lg-sapa{left:28px;right:28px;width:auto;top:calc(18px + env(safe-area-inset-top,0px))}
   .isi-akses .lg-sapa{top:auto;bottom:calc(20px + env(safe-area-inset-bottom,0px))}
-  .lg-logo{height:30px}.lg-logo .logo-svg{width:112px}
-  .lg-sapa h2{font-size:clamp(28px,9cqw,40px);margin:20px 0 6px}
+  .lg-logo{height:auto}.lg-logo .logo-svg{width:112px}
+  .lg-sapa h2{font-size:clamp(28px,9cqw,40px);margin:12px 0 6px}
   .lg-moto{font-size:var(--fs-12);margin:0;max-width:300px;line-height:1.5}
   .lg-ket{display:none}
   .lg-form,.isi-akses .lg-form{left:28px;right:28px;width:auto;top:37%;bottom:0;justify-content:flex-start}
