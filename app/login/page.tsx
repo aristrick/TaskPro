@@ -11,6 +11,7 @@ import { BATAS_MENIT, KUNCI_AKTIF, KUNCI_INFO } from '../../lib/inaktif'
 import { Bola, Gelombang, type Sisi } from '../../components/login/Panggung'
 import { bukaSaatSiap, tutupSapuan } from '../../components/gerak/Sapuan'
 import './login.css'
+import Hakcipta from '../../components/Hakcipta'
 
 const KUNCI_INGAT = 'taskpro-ingat-user'
 const IKON = {
@@ -95,6 +96,7 @@ export default function Login() {
   return (
     <div className="login-bg">
       <HiasanLogin id={tema} />
+      <Hakcipta kelas="layar terang" />
       <div className={`lg-kartu di-${sisi} isi-${isi} ${pergi ? 'pergi' : ''}`} onPointerDown={klik}>
         <Gelombang sisi={sisi} hp={hp} />
         <Bola kelas="besar" /><Bola kelas="sedang" /><Bola kelas="kecil" />

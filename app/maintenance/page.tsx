@@ -2,6 +2,7 @@
 import { useEffect } from 'react'
 import { Logo } from '../../components/Logo'
 import './maintenance.css'
+import Hakcipta from '../../components/Hakcipta'
 
 // Roda gigi: lingkaran bergerigi dari garis putus-putus, tanpa gambar.
 const Gigi = ({ x, y, r, kelas }: { x: number; y: number; r: number; kelas: string }) => (
@@ -28,5 +29,6 @@ export default function Maintenance() {
         <button type="button" onClick={() => location.assign('/')}>Coba lagi</button>
         <small>Halaman ini memeriksa otomatis setiap 1 menit.</small>
       </section>
+      <Hakcipta kelas="layar terang" />
     </main>)
 }

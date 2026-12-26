@@ -1,4 +1,5 @@
 'use client'
+import Hakcipta from './Hakcipta'
 import { useEffect, useState } from 'react'
 import { PageLoader } from './Loaders'
 import { useRouter, usePathname } from 'next/navigation'
@@ -147,7 +148,7 @@ export default function Shell({ roles, children }: { roles: string[]; children: 
       </>}
       <main><div className="page" key={path}>
         {gpsOff && <p className="notice">Lokasi belum aktif. Aplikasi tetap bisa dipakai, tetapi mengaktifkan lokasi membuat akun Anda lebih aman.</p>}
-        {children}</div></main>
+        {children}</div><Hakcipta /></main>
       <div className="mtab" role="navigation" aria-label="Menu utama" ref={geserBawah}>
         <span className="geser" aria-hidden="true" />
         {utama.map(([h, t, , ic]) => <Link key={h} href={h} className={on(h) ? 'on' : ''} aria-current={on(h) ? 'page' : undefined}><span className="pill"><Icon name={ic} size={22} /></span>{t}</Link>)}

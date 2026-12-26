@@ -120,3 +120,8 @@ button.danger,button.ghost.danger{color:var(--danger);background:var(--danger-bg
 .titik-trx{display:inline-block;width:8px;height:8px;margin-left:8px;border-radius:50%;background:#f5b301;box-shadow:0 0 0 3px rgba(245,179,1,.22);vertical-align:middle}
 .ot-legenda{display:flex;justify-content:flex-end;align-items:center;gap:4px;margin:0 4px 8px;font-size:var(--fs-13);color:var(--muted)} .ot-legenda .titik-trx{margin:0 4px}
 .ot-nama b:has(+ .titik-trx){display:inline}
+/* Tanda hak cipta */
+.hakcipta{margin-top:24px;padding:8px 0;text-align:center;font-size:var(--fs-12);color:var(--muted)}
+.hakcipta.layar{position:absolute;left:0;right:0;bottom:env(safe-area-inset-bottom,0px);z-index:4;margin:0;pointer-events:none}
+.hakcipta.terang{color:#dce9ff}
+@media (max-width:860px){.login-bg .hakcipta{color:var(--muted)}}

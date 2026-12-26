@@ -242,3 +242,7 @@ h1,h2,h3{text-wrap:balance}
   .undo-x::after,.toast-act::after,.jadwal-hint button::after,.sc-chip button::after{content:"";position:absolute;inset:-7px}
 }
 
+/* Hak cipta menempel di dasar layar bila isi pendek, dan berada setelah isi bila panjang */
+.shell>main{display:flex;flex-direction:column}
+.shell>main>.page{flex:1 0 auto;width:100%}
+.shell>main>.hakcipta{flex:none;margin-top:32px}
