@@ -99,11 +99,15 @@ export function qrBytes(isi: string): number[] {
 // Byte ESC/POS: reset, rata tengah/kiri, tebal, teks ASCII, lalu dorong kertas dan potong (printer tanpa pemotong mengabaikannya).
 export function escpos(B: Baris[]): Uint8Array {
   const o: number[] = [0x1b, 0x40]
+  // Lebar blok struk = baris terpanjang (garis pemisah = lebar kertas yang dipilih). Baris rata kiri diberi spasi sampai selebar blok
+  // lalu ikut dikirim rata tengah: seluruh struk berada di tengah kertas yang lebih lebar, dan kolom tetap sejajar.
+  const w = Math.max(0, ...B.filter(x => !x.qr).map(x => asciiBersih(x.t).length))
   for (const x of B) {
-    o.push(0x1b, 0x61, x.c ? 1 : 0, 0x1b, 0x45, x.b ? 1 : 0)
+    o.push(0x1b, 0x61, 1, 0x1b, 0x45, x.b ? 1 : 0)
     if (x.qr) { o.push(...qrBytes(x.t)); o.push(0x0a); continue }
     if (x.big) o.push(0x1d, 0x21, 0x01)                                   // tinggi dua kali, lebar tetap (jumlah kolom tidak berubah)
-    for (const ch of asciiBersih(x.t)) o.push(ch.charCodeAt(0))
+    const teks = asciiBersih(x.t)
+    for (const ch of x.c || !teks ? teks : teks.padEnd(w)) o.push(ch.charCodeAt(0))
     o.push(0x0a); if (x.big) o.push(0x1d, 0x21, 0x00)
   }
   o.push(0x1b, 0x61, 0, 0x1b, 0x45, 0, 0x1b, 0x64, 4, 0x1d, 0x56, 0x42, 0x00)

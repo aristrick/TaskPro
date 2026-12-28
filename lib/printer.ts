@@ -6,14 +6,14 @@ import { balikUrutan, barisStruk, escpos, rawbtUrl, type Baris, type Struk } fro
 //  rawbt  = Android + aplikasi RawBT (mendukung printer Bluetooth klasik, USB, jaringan).
 //  system = dialog cetak bawaan browser (butuh printer yang terdaftar di sistem, mis. AirPrint di iPhone).
 export type Metode = 'bt' | 'rawbt' | 'system'
-export type Pref = { metode: Metode; lebar: 32 | 48; tanya: boolean; judul: string; footer: string; btNama: string; balik: boolean }
+export type Pref = { metode: Metode; lebar: 32 | 48; tanya: boolean; judul: string; footer: string; btNama: string; terbalik: boolean }
 
 const KUNCI = 'taskpro-printer', TERAKHIR = 'taskpro-struk-terakhir'
 export const dukungBluetooth = () => typeof navigator !== 'undefined' && 'bluetooth' in navigator
 export const adaAndroid = () => typeof navigator !== 'undefined' && /android/i.test(navigator.userAgent)
 export const adaIOS = () => typeof navigator !== 'undefined' && /iphone|ipad|ipod/i.test(navigator.userAgent)
 export const metodeAwal = (): Metode => (dukungBluetooth() ? 'bt' : adaAndroid() ? 'rawbt' : 'system')
-export const prefBawaan = (): Pref => ({ metode: metodeAwal(), lebar: 32, tanya: true, judul: 'FAKTUR PENJUALAN', footer: '', btNama: '', balik: true })
+export const prefBawaan = (): Pref => ({ metode: metodeAwal(), lebar: 32, tanya: true, judul: 'FAKTUR PENJUALAN', footer: '', btNama: '', terbalik: false })
 
 export function muatPref(): Pref {
   try {
@@ -88,7 +88,7 @@ function cetakSistem(B: Baris[], lebar: number, judul?: string) {
 }
 
 export async function cetak(s: Struk, p: Pref) {
-  const B = barisStruk(s, p.lebar), R = p.balik ? balikUrutan(B) : B   // R dipakai printer thermal (bt/RawBT); dialog sistem selalu urutan normal
+  const B = barisStruk(s, p.lebar), R = p.terbalik ? balikUrutan(B) : B   // R dipakai printer thermal (bt/RawBT); dialog sistem selalu urutan normal
   if (p.metode === 'bt') { if (!dev) await pasangBt(); return cetakBt(escpos(R)) }
   if (p.metode === 'rawbt') {
     if (!adaAndroid()) throw new Error('RawBT hanya untuk Android. Pilih metode lain di Profile > Printer & struk.')
