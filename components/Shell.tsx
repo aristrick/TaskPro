@@ -17,11 +17,11 @@ import { KUNCI_INFO, perluInaktif } from '../lib/inaktif'
 
 const ALL = ['mds', 'mdm', 'rmdm', 'tl', 'kormot'], ADM = ['mds', 'mdm', 'rmdm']
 type Item = [string, string, string[], string]
-// Menu dikelompokkan: Operasional (kerja harian), Data (master), Pengaturan.
+// Menu dikelompokkan: Operasional (kerja harian), Tracking, Data (master), Pengaturan. Urutan di sini = urutan tampil di sidebar dan Menu HP.
 const GRUP: { judul: string; item: Item[] }[] = [
-  { judul: 'Operasional', item: [['/', 'Home', ALL, 'home'], ['/schedule', 'Schedule', ADM, 'calendar'], ['/project', 'Project', ADM, 'folder'], ['/stok', 'Stok', ALL, 'basket'], ['/report', 'Report', ALL, 'chart'], ['/pantau', 'Pantau', ALL, 'alert']] },
-  { judul: 'Tracking Go', item: [['/tracking/backtrack', 'Back Tracking', ALL, 'locate'], ['/tracking/otj', 'OTJ', ALL, 'list'], ['/tracking/riwayat', 'Riwayat', ALL, 'receipt']] },
-  { judul: 'Data', item: [['/frontliner', 'Frontliner', ADM, 'users'], ['/outlet', 'Outlet', ALL, 'store'], ['/produk', 'Produk', ADM, 'box']] },
+  { judul: 'Operasional', item: [['/', 'Home', ALL, 'home'], ['/frontliner', 'Frontliner', ADM, 'users'], ['/project', 'Project', ADM, 'folder'], ['/schedule', 'Schedule', ADM, 'calendar'], ['/report', 'Report', ALL, 'chart']] },
+  { judul: 'Tracking', item: [['/tracking/backtrack', 'Back Tracking', ALL, 'locate'], ['/tracking/otj', 'OTJ', ALL, 'list'], ['/tracking/riwayat', 'Riwayat', ALL, 'receipt']] },
+  { judul: 'Data', item: [['/stok', 'Stok', ALL, 'basket'], ['/produk', 'Produk', ADM, 'box'], ['/outlet', 'Outlet', ALL, 'store'], ['/pantau', 'Pantau', ALL, 'alert']] },
   { judul: 'Pengaturan', item: [['/cabang', 'Cabang', ['mdm', 'rmdm'], 'building'], ['/mds', 'MDS & RMDM', ['mdm', 'rmdm'], 'shield'], ['/penjualan', 'Edit Penjualan', ['mdm'], 'edit'], ['/pengaturan', 'Aturan & Sistem', ALL, 'settings']] },
 ]
 
