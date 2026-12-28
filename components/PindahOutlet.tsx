@@ -64,10 +64,15 @@ export default function PindahOutlet({ kmds, onDone }: { kmds: string[]; onDone:
   return (
     <div className="card">
       <span className="label" style={{ marginBottom: 8 }}>Pindahkan outlet antar frontliner</span>
-      <div className="row" role="group" aria-label="Cara memindahkan" style={{ margin: '0 0 8px' }}>
-        <button type="button" className={`fchip ${perOutlet ? '' : 'on'}`} aria-pressed={!perOutlet} onClick={() => setPerOutlet(false)}>Sekaligus (per rayon)</button>
-        <button type="button" className={`fchip ${perOutlet ? 'on' : ''}`} aria-pressed={perOutlet} onClick={() => setPerOutlet(true)}>Pilih per outlet</button>
+      <p style={{ margin: '0 0 8px' }}><b>1. Pilih cara memindahkan</b></p>
+      <div role="group" aria-label="Cara memindahkan" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 10, marginBottom: 16 }}>
+        {([[true, 'Pilih outlet tertentu', 'Centang 1 atau beberapa outlet'], [false, 'Pindahkan sekaligus', 'Semua outlet, atau satu rayon penuh']] as [boolean, string, string][]).map(([v, judul, ket]) =>
+          <button key={judul} type="button" className="ghost" aria-pressed={perOutlet === v} onClick={() => setPerOutlet(v)}
+            style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2, textAlign: 'left', height: 'auto', padding: '12px 16px', borderRadius: 14,
+              border: perOutlet === v ? '2px solid #164aa0' : '2px solid rgba(128,128,128,.35)', background: perOutlet === v ? 'rgba(22,74,160,.1)' : 'transparent' }}>
+            <b>{perOutlet === v ? '◉' : '○'} {judul}</b><small>{ket}</small></button>)}
       </div>
+      <p style={{ margin: '0 0 8px' }}><b>2. Pilih frontliner asal dan tujuan</b></p>
       <div className="row" style={{ margin: 0 }}>
         <label className="fld"><span className="label">Dari Kode MD</span>
           <Pilih value={dari} onChange={e => setDari(e.target.value)}><option value="">Pilih…</option>{kmds.map(k => <option key={k} value={k}>{k}</option>)}</Pilih></label>
@@ -76,6 +81,7 @@ export default function PindahOutlet({ kmds, onDone }: { kmds: string[]; onDone:
         <label className="fld"><span className="label">Rayon (opsional)</span>
           <Pilih value={rayon} onChange={e => setRayon(e.target.value)}><option value="">Semua rayon</option>{Array.from({ length: 24 }, (_, i) => <option key={i} value={i + 1}>R{String(i + 1).padStart(2, '0')}</option>)}</Pilih></label>
       </div>
+      {perOutlet && <p style={{ margin: '8px 0' }}><b>3. Centang outlet yang mau dipindahkan</b></p>}
       {perOutlet && !dari && <p className="muted">Pilih Dari Kode MD untuk melihat daftar outlet.</p>}
       {perOutlet && dari && <div style={{ margin: '4px 0 12px' }}>
         <input type="search" aria-label="Cari outlet yang akan dipindahkan" placeholder="Cari nama, kode, atau alamat outlet" value={cari} onChange={e => setCari(e.target.value)} style={{ width: '100%' }} />
@@ -89,6 +95,8 @@ export default function PindahOutlet({ kmds, onDone }: { kmds: string[]; onDone:
               <span><b>{o.name}</b><small className="muted" style={{ display: 'block' }}>{o.code} · {o.rayon ? 'R' + String(o.rayon).padStart(2, '0') : 'Tanpa rayon'}{o.address ? ' · ' + o.address : ''}</small></span></label>)}
           </div></>}
       </div>}
+      <p style={{ margin: '8px 0' }}><b>{perOutlet ? '4' : '3'}. Pindahkan</b>{' '}
+        <span className="muted">{!dari ? 'Pilih Dari Kode MD dulu.' : !ke ? 'Pilih Ke Kode MD dulu.' : dari === ke ? 'Asal dan tujuan tidak boleh sama.' : perOutlet && !pilih.length ? 'Centang minimal 1 outlet.' : jumlah ? 'Siap dipindahkan.' : ''}</span></p>
       {err && <p className="err" role="alert" style={{ margin: '4px 0 8px' }}>{err}</p>}
       <div className="row" style={{ margin: 0 }}>
         <button disabled={busy || !jumlah} aria-busy={busy} onClick={pindah}><Icon name="store" size={18} /> {!jumlah ? 'Pindahkan' : `Pindahkan ${jumlah} outlet`}</button>
