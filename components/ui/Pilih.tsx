@@ -43,19 +43,30 @@ export default function Pilih({ value, onChange, children, className = '', onCli
 
   const letakkan = useCallback(() => {
     const r = tombol.current?.getBoundingClientRect(); if (!r) return
-    if (window.innerWidth <= 600) { setGaya({}); return }   // HP: posisi diatur CSS (lembar di bawah layar)
+    if (window.innerWidth <= 600) {
+      // HP: kotak tetap menempel di bawah layar (diatur CSS). Untuk daftar yang bisa dicari, tingginya dibuat tetap supaya kotak tidak
+      // menyusut saat hasil tinggal sedikit: kotak cari dan hasil ada di bagian atas kotak, di atas papan ketik.
+      if (!bisaCari) { setGaya({}); return }
+      const vv = window.visualViewport, layar = window.innerHeight
+      const tertutup = vv ? Math.max(0, layar - vv.offsetTop - vv.height) : 0   // bagian layar yang tertutup papan ketik
+      const tinggi = Math.min(layar - 20 - (vv?.offsetTop ?? 0), Math.max(Math.min(520, layar * 0.7), tertutup + 250))
+      setGaya({ height: tinggi, maxHeight: tinggi, ['--tertutup' as string]: `${tertutup}px` })
+      return
+    }
     const l = letakDaftar(r.top, window.innerHeight - r.bottom, 360)
     const lebar = Math.min(Math.max(r.width, 240), window.innerWidth - 16)
     setGaya({ width: lebar, maxHeight: l.tinggi, left: Math.max(8, Math.min(r.left, window.innerWidth - lebar - 8)),
       ...(l.naik ? { bottom: window.innerHeight - r.top + 6 } : { top: r.bottom + 6 }) })
-  }, [])
+  }, [bisaCari])
 
   useLayoutEffect(() => { if (buka) letakkan() }, [buka, letakkan])
   useEffect(() => {
     if (!buka) return
     const luar = (e: MouseEvent) => { const t = e.target as Node; if (!pop.current?.contains(t) && !tombol.current?.contains(t)) setBuka(false) }
     document.addEventListener('mousedown', luar); window.addEventListener('resize', letakkan); window.addEventListener('scroll', letakkan, true)
-    return () => { document.removeEventListener('mousedown', luar); window.removeEventListener('resize', letakkan); window.removeEventListener('scroll', letakkan, true) }
+    const vv = window.visualViewport   // papan ketik di HP mengecilkan visualViewport, bukan window
+    vv?.addEventListener('resize', letakkan); vv?.addEventListener('scroll', letakkan)
+    return () => { document.removeEventListener('mousedown', luar); window.removeEventListener('resize', letakkan); window.removeEventListener('scroll', letakkan, true); vv?.removeEventListener('resize', letakkan); vv?.removeEventListener('scroll', letakkan) }
   }, [buka, letakkan])
   // Fokus ke kotak cari; di layar sentuh ke daftar saja agar papan ketik tidak langsung menutupi pilihan
   const siap = buka && gaya.visibility !== 'hidden'
