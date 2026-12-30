@@ -1,9 +1,9 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
 import Icon from '../Icon'
+import { kodeRayon } from '../../lib/jadwal'
 import { buzz } from '../../lib/hp'
 import { barisSalin, salin } from '../../lib/salin'
-import RayonTag from '../schedule/RayonTag'
 import type { Outlet } from '../../lib/types'
 
 // Konfirmasi check-in. Selain nama outlet, tampil alamat, kecamatan, dan kelurahan dengan tombol Salin,
@@ -47,7 +47,8 @@ function Isi({ outlet, onBatal, onLanjut }: { outlet: Outlet; onBatal: () => voi
         <div className="dicon"><Icon name="pin" size={26} /></div>
         <h3 id="ci-judul">Check-in di outlet ini?</h3>
         <p className="ci-sub">Mulai kunjungan di <b>{outlet.name}</b>.</p>
-        {(outlet.rayons?.length ?? 0) > 1 && <p className="ci-ganda"><span className="ganda-lbl">Outlet ganda</span> ada di rayon {outlet.rayons!.map(r => <RayonTag key={r} r={r} />)}</p>}
+        {(outlet.rayons?.length ?? 0) > 1 && <div className="ci-ganda"><span className="ganda-lbl">Outlet ganda</span>
+          <span className="ci-rayon">{outlet.rayons!.map(r => <span key={r} className="ci-bulat" role="img" aria-label={`Rayon ${kodeRayon(r)}`}>{kodeRayon(r).slice(1)}</span>)}</span></div>}
         <ul className="salin-list" aria-label="Data outlet untuk disalin">
           {baris.map(b => {
             const ok = tersalin === b.kunci

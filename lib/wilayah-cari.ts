@@ -37,3 +37,52 @@ export function cariKecamatan(w: { village: string; city: string | null; provinc
   const kec = [...new Set(hit.map(h => h.kec))]
   return kec.length === 1 ? { district: kec[0], city: hit[0].kota } : null
 }
+
+// ---- Daftar pilihan manual di form outlet (Provinsi -> Kota -> Kecamatan -> Kelurahan) ----
+type Pohon = Map<string, Map<string, Record<string, string[]>>>
+let pohonCache: Pohon | null = null
+function pohon(): Pohon {
+  if (pohonCache) return pohonCache
+  pohonCache = new Map()
+  for (const [prov, kota, kecs] of data as [string, string, Record<string, string[]>][]) {
+    const p = kanon(prov) || prov
+    if (!pohonCache.has(p)) pohonCache.set(p, new Map())
+    pohonCache.get(p)!.set(kota.trim(), kecs)
+  }
+  return pohonCache
+}
+const urut = (a: string[]) => [...new Set(a.map(x => x.trim()))].sort((x, y) => x.localeCompare(y, 'id'))
+
+// Isi satu tingkat: hanya prov = daftar kota; + kota = daftar kecamatan; + kec = daftar kelurahan.
+export function daftarWilayah(prov: string, kota?: string | null, kec?: string | null): string[] {
+  const p = pohon().get(kanon(prov) || prov)
+  if (!p) return []
+  if (!kota) return urut([...p.keys()])
+  const k = p.get(kota)
+  if (!k) return []
+  if (!kec) return urut(Object.keys(k))
+  return urut(Object.entries(k).find(([n]) => n.trim() === kec)?.[1] || [])
+}
+
+const padat = (s: string) => s.toLowerCase().replace(/^(kecamatan|kelurahan|desa)\s+/, '').replace(/[^a-z0-9]/g, '')   // "Pulo Gadung" = "Pulogadung"
+type Wil = { province_name: string | null; city_name: string | null; district: string | null; village: string | null }
+
+// Samakan hasil peta dengan nama resmi di daftar, supaya dropdown terisi benar. Hanya diubah bila cocoknya pasti satu (tidak menebak).
+export function rapikanWilayah<T extends Wil>(w: T): T {
+  const p = w.province_name ? pohon().get(kanon(w.province_name) || w.province_name) : undefined
+  if (!p) return w
+  const semua = [...p].flatMap(([kota, kecs]) => Object.entries(kecs).map(([kec, desa]) => ({ kota, kec: kec.trim(), desa })))
+  const d = padat(w.district || ''), v = padat(w.village || '')
+  const nk = w.city_name ? nmKota(w.city_name) : ''
+  const kotaCocok = [...p.keys()].filter(k => nk && nmKota(k) === nk)
+  const punyaDesa = (x: { desa: string[] }) => !!v && x.desa.some(n => padat(n) === v)
+  let hit = semua.filter(x => padat(x.kec) === d && punyaDesa(x))
+  if (!hit.length) hit = semua.filter(punyaDesa)
+  if (!hit.length) hit = semua.filter(x => padat(x.kec) === d)
+  if (hit.length > 1 && kotaCocok.length) hit = hit.filter(x => kotaCocok.includes(x.kota))
+  if (hit.length === 1) {
+    const x = hit[0]
+    return { ...w, city_name: x.kota, district: x.kec, village: x.desa.find(n => padat(n) === v)?.trim() || w.village }
+  }
+  return kotaCocok.length === 1 ? { ...w, city_name: kotaCocok[0] } : w
+}

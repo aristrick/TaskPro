@@ -28,7 +28,7 @@ const BAB: Bab[] = [
     <>Siklus berputar dari Minggu ke 1 sampai Minggu ke 4 lalu kembali ke Minggu ke 1. Awal siklus (Senin Minggu ke 1) diatur per cabang oleh MDM dan RMDM.</>,
     <>Untuk mengatur rayon, klik kartu hari atau tombol <b>Atur rayon</b>, pilih satu atau beberapa rayon, lalu simpan. Rayon yang sama boleh dijadwalkan lagi di hari lain.</>,
     <><b>Isi urut R01–R24</b> hanya mengisi hari yang masih kosong; hari yang sudah terisi tidak diubah.</>,
-    <><b>Outlet ganda</b>: outlet yang sama (Outlet ID sama) dapat dimasukkan ke rayon lain untuk dikunjungi kembali, misalnya karena ada pesanan. Outlet tetap satu sehingga riwayat penjualannya tidak terpecah, dan ditandai <b>Ganda</b> beserta semua rayonnya.</>,
+    <><b>Outlet ganda</b>: outlet yang sama (Outlet ID sama) dapat dimasukkan ke rayon lain untuk dikunjungi kembali, misalnya karena ada pesanan. Outlet tetap satu sehingga riwayat penjualannya tidak terpecah, dan ditandai dengan lingkaran nomor rayon asal serta rayon tambahannya.</>,
     <>Kolom <b>Jarak</b> menampilkan jarak antara lokasi perangkat yang sedang dipakai dan lokasi outlet. Fitur ini memerlukan izin lokasi pada peramban, dan outlet tanpa koordinat tidak memiliki jarak.</>,
     <><b>Kunci jadwal</b> hanya dapat diubah oleh MDM dan RMDM. Bila aktif, frontliner tidak dapat memilih rayon sendiri; layar HP mengikuti jadwal hari itu dan check-in di luar rayon terjadwal ditolak. Hari tanpa jadwal berarti tidak ada kunjungan. Bila nonaktif, jadwal hanya berfungsi sebagai petunjuk.</>,
   ] },

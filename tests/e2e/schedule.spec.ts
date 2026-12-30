@@ -161,9 +161,10 @@ test.describe('Outlet ganda antar rayon', () => {
       const m = buatMock(); m.ganda.push({ outlet_id: 3, rayon: 1, created_by: 'admin' }); await pasang(page, m)   // Kios Mawar (R02) juga masuk R01
       await page.goto('/m')
       const kios = page.locator('.item', { hasText: 'Kios Mawar' })
-      await expect(kios).toBeVisible(); await expect(kios.getByText('Ganda')).toBeVisible()
-      await expect(kios.getByText('R01', { exact: true })).toBeVisible(); await expect(kios.getByText('R02', { exact: true })).toBeVisible()
-      await expect(page.locator('.item', { hasText: 'Toko Berkah Jaya' }).getByText('Ganda')).toHaveCount(0)
+      await expect(kios).toBeVisible(); await expect(kios.getByRole('img', { name: 'Rayon asal R02' })).toBeVisible()
+      await expect(kios.getByRole('img', { name: 'Juga di rayon R01' })).toBeVisible()
+      await expect(page.locator('.item', { hasText: 'Toko Berkah Jaya' }).getByRole('img', { name: /^Rayon asal/ })).toHaveCount(0)
+      await page.getByRole('button', { name: 'Tambah outlet' }).click()
       await page.getByRole('button', { name: 'Outlet dari rayon lain' }).click()
       const sheet = page.getByRole('dialog', { name: 'Outlet dari rayon lain' })
       await expect(sheet).toBeVisible()
@@ -180,7 +181,7 @@ test.describe('Outlet ganda antar rayon', () => {
     })
     test('migrasi 24 belum dijalankan: daftar outlet tetap tampil seperti biasa', async ({ page }) => {
       const m = buatMock(); m.tanpaGanda = true; await pasang(page, m)
-      await page.goto('/m'); await expect(page.getByText('Warung Sumber Rejeki')).toBeVisible(); await expect(page.getByText('Ganda')).toHaveCount(0)
+      await page.goto('/m'); await expect(page.getByText('Warung Sumber Rejeki')).toBeVisible(); await expect(page.getByRole('img', { name: /^Rayon asal/ })).toHaveCount(0)
     })
   })
 })

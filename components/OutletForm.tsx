@@ -1,13 +1,14 @@
 'use client'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { alamatDari } from '../lib/geo'
 import Icon from './Icon'
 import { Spinner } from './Loaders'
-import { PROVINSI } from '../lib/wilayah'
+import WilayahPilih from './WilayahPilih'
+import { susunAlamat, bedaDariTitik, type Wil } from '../lib/alamat'
 import { useDialog } from './Dialog'
 import { hapusOutlet } from '../lib/outlet'
-import { KATEGORI, ACCOUNTS, PREFIX } from '../lib/const'
+import { KATEGORI, ACCOUNTS, PREFIX, JENIS, HP_MENYUSUL } from '../lib/const'
 import Pilih from './ui/Pilih'
 
 // Tambah/Edit outlet di HP. Nilai awal diisi otomatis (lokasi, alamat, kota/kecamatan/kelurahan, rayon aktif).
@@ -23,14 +24,24 @@ export default function OutletForm({ me, rayon, rayonKunci, pos, outlet, onClose
   const [gpsBusy, setGpsBusy] = useState(false); const [addrBusy, setAddrBusy] = useState(false)
   const close = () => { setOut(true); setTimeout(onClose, 220) }
   const set = (k: string, v: any) => setF((x: any) => ({ ...x, [k]: v }))
+  // Kotak alamat meninggi mengikuti isinya supaya seluruh alamat terbaca.
+  const alamatRef = useRef<HTMLTextAreaElement>(null)
+  useEffect(() => {
+    const el = alamatRef.current; if (!el) return
+    const ukur = () => { el.style.height = 'auto'; el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px` }
+    ukur(); window.addEventListener('resize', ukur)
+    return () => window.removeEventListener('resize', ukur)
+  }, [f.address])
+  const menyusul = String(f.phone) === HP_MENYUSUL
+  const [titik, setTitik] = useState<Wil | null>(null)   // wilayah menurut peta untuk titik koordinat, pembanding pilihan manual
   async function isiAlamat(lat: number, lng: number) {
-    setAddrBusy(true); const g = await alamatDari(lat, lng); setAddrBusy(false)
+    setAddrBusy(true); const g = await alamatDari(lat, lng); setAddrBusy(false); setTitik(g)
     if (g) setF((x: any) => ({ ...x, address: g.address || x.address, province_name: g.province_name || '', city_name: g.city_name || '', district: g.district || '', village: g.village || '' }))
     else setErr('Alamat otomatis gagal. Isi manual.')
   }
   // Outlet baru: isi semua dari titik. Edit outlet lama: hanya melengkapi kolom wilayah yang masih kosong (data yang sudah ada tidak ditimpa).
   async function lengkapiKosong(lat: number, lng: number) {
-    setAddrBusy(true); const g = await alamatDari(lat, lng); setAddrBusy(false)
+    setAddrBusy(true); const g = await alamatDari(lat, lng); setAddrBusy(false); setTitik(g)
     if (g) setF((x: any) => ({ ...x, province_name: x.province_name || g.province_name || '', city_name: x.city_name || g.city_name || '', district: x.district || g.district || '', village: x.village || g.village || '' }))
   }
   useEffect(() => {
@@ -87,13 +98,18 @@ export default function OutletForm({ me, rayon, rayonKunci, pos, outlet, onClose
 
       <section className="fsec">
         <div className="fsec-t">Data outlet</div>
-        <div className="row" style={{ flexWrap: 'nowrap', alignItems: 'flex-end', marginBottom: 0 }}>
-          {baru && fld('Jenis', <Pilih value={f.prefix} onChange={e => set('prefix', e.target.value)}>{PREFIX.map(p => <option key={p}>{p}</option>)}</Pilih>)}
-          <div className="grow">{fld('Nama outlet', <input data-f="name" value={f.name} onChange={e => set('name', e.target.value)} placeholder={baru ? 'mis. Ibu Yuni' : ''} />, 'name', true)}</div>
+        <div className={baru ? 'fdua' : ''}>
+          {baru && fld('Jenis', <Pilih aria-label="Jenis" value={f.prefix} onChange={e => setF((x: any) => ({ ...x, prefix: e.target.value, account: JENIS[e.target.value].account }))}>{PREFIX.map(p => <option key={p} value={p}>{JENIS[p].nama}</option>)}</Pilih>)}
+          {fld('Nama outlet', <input data-f="name" value={f.name} onChange={e => set('name', e.target.value)} placeholder={baru ? 'mis. Ibu Yuni' : ''} />, 'name', true)}
         </div>
-        {fld('Account', <Pilih value={f.account || ''} onChange={e => set('account', e.target.value)}>{ACCOUNTS.map(x => <option key={x}>{x}</option>)}</Pilih>)}
-        {fld('Nama pemilik', <input data-f="owner" value={f.owner} onChange={e => set('owner', e.target.value)} />, 'owner', true)}
-        {fld('No. HP', <input data-f="phone" inputMode="tel" value={f.phone} onChange={e => set('phone', e.target.value)} />, 'phone', true)}
+        {baru && String(f.name).trim() && <p className="fhint fsimpan">Disimpan sebagai <b>{f.prefix} {String(f.name).trim()}</b></p>}
+        <div className="fdua">
+          {fld('Nama pemilik', <input data-f="owner" value={f.owner} onChange={e => set('owner', e.target.value)} />, 'owner', true)}
+          {fld('No. HP', <input data-f="phone" inputMode="tel" value={f.phone} readOnly={menyusul} onChange={e => set('phone', e.target.value)} />, 'phone', true)}
+        </div>
+        <button type="button" className={`menyusul ${menyusul ? 'on' : ''}`} aria-pressed={menyusul} onClick={() => set('phone', menyusul ? '' : HP_MENYUSUL)}>
+          <span className="kotak" aria-hidden="true">{menyusul && <Icon name="check" size={14} />}</span> No. HP diisi di kunjungan berikutnya</button>
+        {fld('Account', <Pilih aria-label="Account" value={f.account || ''} onChange={e => set('account', e.target.value)}>{ACCOUNTS.map(x => <option key={x}>{x}</option>)}</Pilih>)}
       </section>
 
       <section className="fsec">
@@ -110,13 +126,9 @@ export default function OutletForm({ me, rayon, rayonKunci, pos, outlet, onClose
           <div className="grow">{fld('Latitude', <input data-f="lat" inputMode="decimal" value={f.lat} onChange={e => set('lat', e.target.value)} />, 'lat', true)}</div>
           <div className="grow">{fld('Longitude', <input inputMode="decimal" value={f.long} onChange={e => set('long', e.target.value)} />, 'lat', true)}</div>
         </div>
-        {fld('Alamat', <input data-f="address" value={f.address} onChange={e => set('address', e.target.value)} />, 'address', true)}
-        {fld('Provinsi', <><input list="daftar-provinsi" value={f.province_name} onChange={e => set('province_name', e.target.value)} /><datalist id="daftar-provinsi">{PROVINSI.map(p => <option key={p} value={p} />)}</datalist></>)}
-        <div className="row" style={{ flexWrap: 'nowrap', marginBottom: 0 }}>
-          <div className="grow">{fld('Kota', <input value={f.city_name} onChange={e => set('city_name', e.target.value)} />)}</div>
-          <div className="grow">{fld('Kecamatan', <input value={f.district} onChange={e => set('district', e.target.value)} />)}</div>
-        </div>
-        {fld('Kelurahan', <input value={f.village} onChange={e => set('village', e.target.value)} />)}
+        {fld('Alamat', <textarea ref={alamatRef} className="falamat" data-f="address" rows={1} value={f.address} onChange={e => set('address', e.target.value.replace(/\n/g, ' '))} />, 'address', true)}
+        <WilayahPilih nilai={f} onUbah={w => setF((x: any) => ({ ...x, ...w, address: susunAlamat(x.address, x, { ...x, ...w }) }))} />
+        {bedaDariTitik(f, titik) && <p className="wil-beda" role="alert"><Icon name="alert" size={16} /> Wilayah yang dipilih berbeda dengan titik lokasi ({[titik?.city_name, titik?.province_name].filter(Boolean).join(', ')}). Periksa lagi Latitude dan Longitude.</p>}
       </section>
 
       <section className="fsec">

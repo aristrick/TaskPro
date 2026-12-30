@@ -90,14 +90,21 @@
 }
 
 /* HP frontliner: tombol tambah, outlet ganda di daftar, dan sheet pencarian */
-.lain-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:calc(100% - 40px);margin:0 20px 8px;min-height:48px;border:1.5px dashed #7B96C1;border-radius:var(--rad-16);background:var(--c-putih);color:var(--teal-700);font-weight:700;font-size:var(--fs-15);box-shadow:none}
-.lain-btn:hover:not(:disabled){background:var(--teal-100);border-color:var(--teal-700)}
-/* Outlet ganda: kartu berlatar biru muda (keluarga navy tema) dengan garis tipis di sekeliling. Sengaja bukan hijau (= sudah dikunjungi), merah, atau kuning. */
-.item.ganda,.phone .item.ganda{background:var(--ganda-bg);box-shadow:inset 0 0 0 1px var(--ganda-line)}
-.item.ganda:active,.phone .item.ganda:active{background:var(--ganda-bg-2)}
-.ganda-tags{margin-top:6px}
-.ganda-lbl{display:inline-block;padding:1px 8px;border-radius:var(--rad-8);background:var(--ganda-fg);color:var(--c-putih);font-size:var(--fs-11);font-weight:800;letter-spacing:.06em;text-transform:uppercase}
-.ci-ganda{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 10px;font-size:var(--fs-14)}
+/* Outlet ganda di daftar Input: nama, rayon asal (biru), panah, lalu rayon tambahan (oranye). */
+.onama{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.ralur{display:inline-flex;align-items:center;gap:4px;max-width:100%}
+.rasal{flex:none;width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--navy);color:var(--c-putih);font-size:var(--fs-12);font-weight:800;font-variant-numeric:tabular-nums}
+.rpanah{color:var(--muted);font-weight:700}
+/* Di kartu daftar lingkarannya sedikit lebih kecil (24px, tumpang tindih tetap 25%) agar muat di kanan nama tanpa menggeser tombol. */
+.ralur .rbulat{gap:4px}
+.ralur .rbulat-tumpuk{padding-left:6px}
+.ralur .rbulat-i,.ralur button.rbulat-lagi{width:24px;height:24px;font-size:var(--fs-11)}
+.ralur .rbulat-i{margin-left:-6px}
+/* Popup check-in: label di bawah nama outlet, lalu lingkaran rayon, semuanya rata tengah. */
+.ci-ganda{display:flex;flex-direction:column;align-items:center;gap:8px;margin:8px 0 12px}
+.ganda-lbl{display:inline-block;padding:2px 10px;border-radius:var(--rad-8);background:#ffdfb8;color:#7a3600;font-size:var(--fs-11);font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.ci-rayon{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.ci-bulat{width:34px;height:34px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:#ffdfb8;color:#7a3600;font-size:var(--fs-13);font-weight:800;font-variant-numeric:tabular-nums}
 
 /* Sheet "Outlet dari rayon lain" (HP): judul + X dan kontrol tetap di atas, hanya daftar yang menggulir */
 .bsheet.fix{display:flex;flex-direction:column;overflow:hidden;height:min(88vh,720px);padding-bottom:0}
@@ -138,22 +145,82 @@
 .olain-kosong{margin:28px 0;text-align:center}
 .olain-info{margin:12px 4px 2px;font-size:var(--fs-12);font-weight:600;color:var(--muted)}
 .olain-list{list-style:none;margin:0;padding:0}
-.olain-list li{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);min-height:72px}
-.olain-list li.ok{background:var(--teal-100);margin:0 -8px;padding-left:8px;padding-right:8px;border-radius:var(--rad-12);border-bottom-color:transparent}
+.olain-list li{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line);min-height:72px}
+/* Baris hasil cari melipat halus setelah ditambahkan, dan terbuka lagi saat diurungkan. */
+.olain-list li.lipat{display:grid;grid-template-rows:1fr;padding:0;min-height:0;gap:0;transition:grid-template-rows .42s var(--ease),border-color .42s}
+.olain-list li.lipat.hilang{grid-template-rows:0fr;border-bottom-color:transparent}
+.lipat-isi{min-height:0;overflow:hidden}
+.olain-baris{display:flex;align-items:center;gap:10px;padding:12px 0;min-height:72px;transition:opacity .32s,transform .42s var(--ease)}
+.lipat.hilang .olain-baris{opacity:0;transform:scale(.94)}
 .olain-t{flex:1;min-width:0}
-.olain-t b{display:block;font-size:var(--fs-15);line-height:1.3;color:var(--navy);overflow-wrap:anywhere}
-.olain-t .addr{margin-top:2px;font-size:var(--fs-13);line-height:1.4;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.olain-m{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:6px}
-.olain-m .oid{font-size:var(--fs-12);font-weight:600;color:var(--c-abu-35);font-variant-numeric:tabular-nums}
-.olain-ok{display:inline-flex;align-items:center;gap:3px;font-size:var(--fs-12);font-weight:700;color:var(--teal-700)}
-.olain-act{flex:none;min-width:92px;min-height:44px;padding:0 14px;gap:6px;background:var(--c-putih);color:var(--teal-700);border:1.5px solid var(--teal-700);box-shadow:none;font-size:var(--fs-14)}
+.olain-t b{font-size:var(--fs-15);line-height:1.3;color:var(--navy);overflow-wrap:anywhere}
+.olain-nm{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.olain-nm b{min-width:0}
+.olain-kode{margin-top:3px;font-size:var(--fs-12);font-weight:700;line-height:1.4;color:var(--c-abu-35);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+/* Nomor rayon: lingkaran bertumpuk. Urutan DOM membuat lingkaran berikutnya menutup sisi KANAN lingkaran di depannya (25% dari 28px = 7px). */
+.rbulat{display:inline-flex;align-items:center;gap:6px;max-width:100%}
+.rbulat-tumpuk{display:flex;flex-wrap:wrap;row-gap:2px;padding-left:7px;min-width:0}
+.rbulat-i,button.rbulat-lagi{flex:none;width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:var(--fs-12);font-weight:800;line-height:1;color:var(--navy);font-variant-numeric:tabular-nums}
+.rbulat-i{margin-left:-7px;background:#ffdfb8;color:#7a3600;border:2px solid var(--c-putih)}
+button.rbulat-lagi{position:relative;min-height:0;padding:0;border:1px dashed #c2660a;color:#7a3600;background:var(--c-putih);box-shadow:none}
+button.rbulat-lagi::after{content:"";position:absolute;inset:-8px}
+button.rbulat-lagi:hover:not(:disabled){background:#fff0dd}
+.olain-t .addr{white-space:normal;margin-top:2px;font-size:var(--fs-13);line-height:1.4;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.olain-asal{flex:none;width:44px;height:44px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--navy);color:var(--c-putih);line-height:1.05;font-variant-numeric:tabular-nums}
+.olain-asal b{font-size:var(--fs-15);font-weight:800}
+/* Tombol + Tambah: kapsul mengecil jadi lingkaran berputar, lalu centang. Lebar pembungkus tetap agar teks tidak bergeser. */
+.olain-aksi{flex:none;width:92px;display:flex;justify-content:center}
+.olain-act.tambah{position:relative;width:92px;min-width:0;border-radius:var(--rad-999);transition:width .28s var(--ease),padding .28s var(--ease),background-color .2s,border-color .2s}
+.olain-act.tambah.proses,.olain-act.tambah.selesai{width:44px;height:44px;padding:0;border-radius:50%}
+.olain-act.tambah.proses,.olain-act.tambah.proses:hover:not(:disabled){background:var(--c-putih);border-color:var(--teal-100)}
+.olain-act.tambah.proses::after{content:"";position:absolute;inset:-1.5px;border-radius:50%;border:2.5px solid transparent;border-top-color:var(--teal-700);animation:olain-putar .7s linear .2s infinite}
+.olain-act.tambah.selesai,.olain-act.tambah.selesai:hover:not(:disabled){background:var(--teal-700);border-color:var(--teal-700);color:var(--c-putih);cursor:default}
+.olain-act.tambah.selesai svg{animation:pop .3s var(--ease)}
+@keyframes olain-putar{to{transform:rotate(360deg)}}
+.olain-undo .undo-toast{bottom:calc(16px + env(safe-area-inset-bottom,0px));width:max-content}
+.olain-undo.naik .undo-toast{bottom:calc(82px + env(safe-area-inset-bottom,0px))}
+.olain-act{flex:none;min-width:80px;min-height:44px;padding:0 12px;gap:6px;background:var(--c-putih);color:var(--teal-700);border:1.5px solid var(--teal-700);box-shadow:none;font-size:var(--fs-14)}
 .olain-act:hover:not(:disabled){background:var(--teal-100)}
 .olain-act.undo{border-color:var(--line);color:var(--navy);background:transparent}
-.olain-ke{color:var(--muted);font-size:var(--fs-13)}
 .olain-admin{flex:none;font-size:var(--fs-12);color:var(--muted)}
 .olain-more{display:flex;align-items:center;justify-content:center;gap:8px;min-height:64px;padding:8px 0;font-size:var(--fs-13);color:var(--muted)}
 .olain-retry{margin-left:8px;min-height:36px;padding:0 14px;font-size:var(--fs-13)}
 .olain-done{flex:none;padding:10px 0 calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--c-putih)}
 .olain-done button{width:100%;min-height:48px}
 
+/* Tombol + (HP): pilihan "Outlet baru" dan "Outlet dari rayon lain" muncul di atasnya */
+.fab svg{transition:transform .2s ease}
+.fab.buka{z-index:41}
+.fab.buka svg{transform:rotate(45deg)}
+.fab-latar{position:fixed;inset:0;z-index:40;background:rgba(18,39,77,.45)}
+.fab-menu{position:fixed;z-index:41;right:max(16px,calc(50% - 240px + 16px));bottom:calc(172px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:flex-end;gap:10px;animation:pop .25s var(--spring)}
+.fab-menu button{display:flex;align-items:center;gap:10px;min-height:52px;padding:0 20px;border:0;border-radius:999px;background:var(--c-putih);color:var(--teal-700);font-weight:700;font-size:var(--fs-15);box-shadow:0 8px 24px rgba(18,39,77,.24)}
+.fab-menu button:hover:not(:disabled){background:var(--teal-100)}
 
+/* Form outlet (HP): data outlet, alamat penuh, dan pilihan wilayah bernomor */
+.fsimpan{margin:-6px 0 12px}
+.fdua,.wil-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 8px}
+.fdua .fld,.wil-grid .fld{min-width:0}
+.fdua{align-items:end}
+.menyusul{display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;min-height:44px;margin:-4px 0 12px;padding:0 4px;background:none;border:0;box-shadow:none;color:var(--text);font-weight:600;font-size:var(--fs-13);text-align:left}
+.menyusul:hover:not(:disabled){background:none}
+.menyusul .kotak{display:grid;place-items:center;flex:none;width:22px;height:22px;border:1.5px solid var(--c-biru-74);border-radius:6px;background:var(--surface)}
+.menyusul.on .kotak{background:var(--navy);border-color:var(--navy);color:var(--c-putih)}
+.fld textarea.falamat{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--c-abu-88);border-radius:var(--rad-16);background:var(--surface);resize:none;overflow:hidden;line-height:1.4;font:inherit;font-size:var(--fs-16);color:var(--text)}
+.fld.bad textarea.falamat{border-color:var(--danger)}
+.fld textarea.falamat:focus{border-color:var(--focus);box-shadow:0 0 0 4px rgba(61,111,224,.15);outline:0}
+.wil-lbl{display:flex;align-items:center;gap:6px;min-height:20px}
+.wil-no{display:grid;place-items:center;flex:none;width:20px;height:20px;border-radius:50%;background:var(--navy-100);color:var(--navy);font-style:normal;font-size:var(--fs-11);font-weight:700}
+.wil-no.isi{background:var(--navy);color:var(--c-putih)}
+.wil-grid .fld button.pl-btn{height:100%;padding-block:8px}
+.wil-grid .fld button.pl-btn>span{white-space:normal;text-align:left;line-height:1.3}
+.wil-beda{display:flex;gap:8px;align-items:flex-start;margin:0;padding:10px 12px;border-radius:var(--rad-12);background:var(--warn-bg);color:var(--warn);font-size:var(--fs-13);font-weight:600}
+.wil-beda svg{flex:none;margin-top:1px}
+/* Popup di tampilan HP: scrollbar disembunyikan agar tidak menggeser popup dari halaman di belakangnya (terlihat di browser laptop) */
+.phone .modal:not(.wide){scrollbar-width:none}
+.phone .modal:not(.wide)::-webkit-scrollbar{display:none}
+/* Form outlet: semua kotak isian seragam (tinggi, sudut, warna), mengikuti gaya kolom ketik di app/ombak.css */
+.modal .fsec:not(.rayon) .fld input,.modal .fsec:not(.rayon) .fld button.pl-btn,.modal .fsec:not(.rayon) .fld textarea.falamat{min-height:48px;border:1.5px solid transparent;border-radius:var(--rad-12);background:var(--c-abu-93)}
+.modal .fsec:not(.rayon) .fdua .fld input,.modal .fsec:not(.rayon) .fdua .fld button.pl-btn{height:48px}
+.modal .fsec:not(.rayon) .fld input:focus,.modal .fsec:not(.rayon) .fld textarea.falamat:focus,.modal .fsec:not(.rayon) .fld button.pl-btn.buka{border-color:var(--biru-b);background:var(--c-abu-96)}
+.modal .fsec:not(.rayon) .fld.bad input,.modal .fsec:not(.rayon) .fld.bad textarea.falamat,.modal .fsec:not(.rayon) .fld.bad button.pl-btn{border-color:var(--danger)}

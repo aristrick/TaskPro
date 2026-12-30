@@ -170,3 +170,19 @@ tbody tr{animation:pudar .4s ease backwards .16s}
 .sapuan-titik i:nth-child(2){animation-delay:.2s}.sapuan-titik i:nth-child(3){animation-delay:.4s}
 @keyframes titik{from{opacity:.35;translate:0 0}to{opacity:1;translate:0 -8px}}
 .sapuan .lg-bola{animation:ol-apung 1.8s ease-in-out infinite alternate}.sapuan .lg-bola.dua{animation-delay:-.9s}
+
+/* Nama halaman di bar paling atas (HP), dengan lengkung ombak pendek di bawahnya. */
+.ph-judul{flex:1;min-width:0;min-height:44px;display:flex;flex-direction:column;justify-content:center}
+.ph-judul h1{margin:0;color:var(--c-putih);font-size:var(--fs-20);font-weight:800;line-height:1.2;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph-progres{display:inline-flex;align-items:center;gap:4px;color:rgba(255,255,255,.85);font-size:var(--fs-13);font-weight:600;font-variant-numeric:tabular-nums}
+.phone .bigtitle.lengkung,.phone .ph-head+.bigtitle.lengkung{min-height:52px;padding:0}
+/* Jarak dari tepi atas layar agar judul dan tombol menu tidak mepet. */
+.phone .ph-head.light.sambung{padding-top:calc(24px + env(safe-area-inset-top,0px))}
+/* Kotak cari tepat di bawah garis lengkung. */
+.cari-lengkung{flex:none;height:52px;margin:4px 16px 12px;padding:0 6px 0 18px;border:1px solid var(--line);box-shadow:0 4px 14px rgba(18,39,77,.08)}
+.cari-lengkung:focus-within{border-color:var(--navy);box-shadow:0 0 0 3px rgba(61,111,224,.25)}
+.cari-lengkung input{height:100%;font-size:var(--fs-16);outline:0}
+.cari-lengkung button{flex:none;width:40px;height:40px;min-height:40px;padding:0;border-radius:50%;background:var(--c-abu-96);color:var(--navy);box-shadow:none}
+.ph-angka{display:inline-flex;align-items:center;gap:3px}
+.phone .bigtitle.lengkung .ob{display:none}
+.phone .bigtitle.lengkung{margin-bottom:8px}

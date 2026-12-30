@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { caller, fail, handler } from '../../../lib/server'
 import { petakan } from '../../../lib/petakan'
-import { cariKecamatan } from '../../../lib/wilayah-cari'
+import { cariKecamatan, rapikanWilayah } from '../../../lib/wilayah-cari'
 
 // Alamat dari koordinat. Dua hal menjaga layanan peta gratis tetap aman dipakai:
 // 1) jawaban mentah layanan peta disimpan di tabel geocode_cache (koordinat dibulatkan 4 desimal, sekitar 11 m), jadi titik yang sama tidak ditanyakan dua kali.
@@ -31,5 +31,5 @@ export const GET = handler(async req => {
     raw = { address: j?.address, display_name: j?.display_name }
     if (raw.address) await c.db.from('geocode_cache').upsert({ lat4: la, lng4: ln, hasil: { raw } }, { onConflict: 'lat4,lng4' })   // jawaban kosong/galat tidak disimpan
   }
-  return NextResponse.json(petakan(raw, cariKecamatan))
+  return NextResponse.json(rapikanWilayah(petakan(raw, cariKecamatan)))
 })

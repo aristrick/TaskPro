@@ -299,8 +299,10 @@ export default function Frontliner() {
             {tab === 'rekap' && sel && <div className="ph-head light"><Ombak kunci="detail" /><div className="hrow">
               <button className="back" aria-label="Kembali ke daftar tanggal" onClick={backRekap}><Icon name="back" /></button>
               <h3 className="htitle">Detail Harian</h3></div></div>}
-            {tab === 'rekap' && !sel && <div className="bigtitle"><Ombak kunci="rekap" /><h1>Rekap</h1></div>}
-            {tab === 'profile' && <div className="bigtitle"><Ombak kunci="profile" /><h1>Profile</h1></div>}
+            {tab === 'rekap' && !sel && <><div className="ph-head light sambung"><div className="hrow"><div className="ph-judul"><h1>Rekap</h1></div></div></div>
+              <div className="bigtitle lengkung" aria-hidden="true"><Ombak kunci="rekap" /></div></>}
+            {tab === 'profile' && <><div className="ph-head light sambung"><div className="hrow"><div className="ph-judul"><h1>Profile</h1></div></div></div>
+              <div className="bigtitle lengkung" aria-hidden="true"><Ombak kunci="profile" /></div></>}
           </>}
       {tab === 'rekap' && <RekapTab rk={rk} sel={sel} sub={sub} tz={tz} onPick={x => { setSub('fwd'); setSel(x) }} />}
       {tab === 'profile' && <ProfileTab nama={me.nama} userId={me.user_id} stokSum={stokSum} rayonHariIni={jd.jadwal?.rayon?.length ? ringkasRayon(jd.jadwal.rayon) : null} kunjunganHariIni={o.visited.size} penjualanHariIni={hariIni} onStok={() => setStokOpen(true)} onLogout={keluarAkun} onPasang={pasangApp} cetak={cetakOn} onPrinter={() => setPrefOpen(true)}
