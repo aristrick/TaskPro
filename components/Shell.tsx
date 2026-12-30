@@ -19,7 +19,7 @@ const ALL = ['mds', 'mdm', 'rmdm', 'tl', 'kormot'], ADM = ['mds', 'mdm', 'rmdm']
 type Item = [string, string, string[], string]
 // Menu dikelompokkan: Operasional (kerja harian), Tracking, Data (master), Pengaturan. Urutan di sini = urutan tampil di sidebar dan Menu HP.
 const GRUP: { judul: string; item: Item[] }[] = [
-  { judul: 'Operasional', item: [['/', 'Home', ALL, 'home'], ['/frontliner', 'Frontliner', ADM, 'users'], ['/project', 'Project', ADM, 'folder'], ['/schedule', 'Schedule', ADM, 'calendar'], ['/report', 'Report', ALL, 'chart']] },
+  { judul: 'Operasional', item: [['/', 'Home', ALL, 'home'], ['/frontliner', 'Frontliner', ADM, 'users'], ['/project', 'Project', ADM, 'folder'], ['/schedule', 'Schedule', ADM, 'calendar'], ['/program', 'Program', ['mdm', 'rmdm', 'mds', 'tl', 'kormot'], 'receipt'], ['/report', 'Report', ALL, 'chart']] },
   { judul: 'Tracking', item: [['/tracking/backtrack', 'Back Tracking', ALL, 'locate'], ['/tracking/otj', 'OTJ', ALL, 'list'], ['/tracking/riwayat', 'Riwayat', ALL, 'receipt']] },
   { judul: 'Data', item: [['/stok', 'Stok', ALL, 'basket'], ['/produk', 'Produk', ADM, 'box'], ['/outlet', 'Outlet', ALL, 'store'], ['/pantau', 'Pantau', ALL, 'alert']] },
   { judul: 'Pengaturan', item: [['/cabang', 'Cabang', ['mdm', 'rmdm'], 'building'], ['/mds', 'MDS & RMDM', ['mdm', 'rmdm'], 'shield'], ['/penjualan', 'Edit Penjualan', ['mdm'], 'edit'], ['/pengaturan', 'Aturan & Sistem', ALL, 'settings']] },
