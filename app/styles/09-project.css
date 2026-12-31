@@ -70,3 +70,9 @@
 /* Stok pembawaan: peringatan "belum ada stok" diberi jarak dari kolom pencarian dan daftar produk */
 .searchbox + .notice{margin:14px 0 6px}
 
+/* produk yang sudah dipilih tetap terlihat di layar pilih produk */
+.pm-terpilih{list-style:none;margin:0 0 12px;padding:4px 6px;max-height:232px;overflow-y:auto;flex:none;border:1px solid var(--line);border-radius:var(--r)}
+.pm-terpilih li+li{border-top:1px solid var(--line)}
+.pm-item.pm-on{background:var(--navy-100)}
+.pm-item.pm-on .pm-add{background:var(--navy);color:var(--surface)}
+.pm-pilihbar b small{font-weight:600;color:var(--muted);margin-left:8px}

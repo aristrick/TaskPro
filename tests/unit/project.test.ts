@@ -149,14 +149,14 @@ test('popup project baru, layar pilih produk: katalog aktif, tombol Selesai', ()
   assert.match(html, /aria-label=\"Tambah produk BONTEH MATCHA\"/); assert.doesNotMatch(html, /aria-label=\"Fokus BONTEH MATCHA\"/); assert.match(html, /Selesai<\/button>/)
 })
 
-test('popup project: produk dibawa tampil berurutan sesuai daftar (bukan abjad) dan tidak ada lagi di katalog', () => {
+test('popup project: produk dibawa tampil berurutan sesuai daftar (bukan abjad) dan tetap ditandai di katalog', () => {
   const awal = form({ nama: 'P', sdm: [], produk: ['b', 'a'], fokus: [] })
   const html = popup({ tabAwal: 'produk', proj: { id: 'p1', name: 'P' }, awal })
   const daftar = html.slice(html.indexOf('aria-label="Daftar produk project"'))
   assert.ok(daftar.indexOf('SAYANG LIQUID') < daftar.indexOf('BONTEH MATCHA'))                              // urutan didaftarkan: b lebih dulu dari a
   assert.match(daftar, /aria-label=\"Naikkan BONTEH MATCHA\"/); assert.match(daftar, /aria-label=\"Lepas SAYANG LIQUID dari project\"/)
   const pilih = popup({ tabAwal: 'produk', pilihAwal: true, proj: { id: 'p1', name: 'P' }, awal })
-  assert.doesNotMatch(pilih, /aria-label=\"Tambah produk BONTEH MATCHA\"/); assert.match(pilih, /Semua produk katalog sudah masuk project/)   // daftar katalog tidak memanjang
+  assert.match(pilih, /aria-label=\"Lepas produk BONTEH MATCHA\"/); assert.match(pilih, /2 dipilih/)   // yang sudah dipilih tetap terlihat & ditandai
 })
 
 test('popup project yang ada: anggota dengan cost ratio, rincian biaya per project (x frontliner, x hari kerja), total, tombol hapus', () => {

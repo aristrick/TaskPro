@@ -112,7 +112,7 @@ test('Project: mengeluarkan SDM dan melepas produk meminta konfirmasi (fokus pro
   const pop = page.getByRole('dialog', { name: 'TASKFORCE BONTEH SUNTER' })
   await pop.getByRole('button', { name: 'Keluarkan Adin Shandi dari project' }).click()
   await expect(pop.getByRole('list', { name: 'Daftar SDM tersedia' }).getByText('Adin Shandi')).toBeVisible()          // kembali tersedia untuk dipilih lagi
-  await pop.getByRole('button', { name: 'Lepas BONTEH MATCHA dari project' }).click(); await expect(pop.getByRole('switch', { name: 'Fokus BONTEH MATCHA' })).toHaveCount(0); await expect(pop.getByRole('button', { name: 'Tambah produk BONTEH MATCHA' })).toBeVisible()
+  await pop.getByRole('button', { name: 'Lepas BONTEH MATCHA dari project' }).click(); await page.getByRole('alertdialog', { name: 'Lepas produk?' }).getByRole('button', { name: 'Lepas' }).click(); await expect(pop.getByRole('switch', { name: 'Fokus BONTEH MATCHA' })).toHaveCount(0); await expect(pop.getByRole('button', { name: 'Tambah produk BONTEH MATCHA' })).toBeVisible()
   await pop.getByRole('button', { name: 'Simpan' }).click()
   const k = page.getByRole('alertdialog', { name: 'Simpan perubahan project?' }); await expect(k).toContainText('1 SDM dikeluarkan'); await expect(k).toContainText('1 produk dilepas')
   await k.getByRole('button', { name: 'Simpan' }).click()

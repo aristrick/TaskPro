@@ -84,7 +84,11 @@ export default function ProjectDialog({ proj, kode, fls, cabangId, katalog, awal
   // Produk yang dibawa frontliner = daftar "Produk project" (kanan). Urutannya (atas ke bawah) adalah urutan yang dilihat frontliner di
   // stok pembawaan dan penjualan. Katalog (kiri) hanya menampilkan produk yang BELUM masuk project, jadi daftar tidak memanjang.
   const tambahProduk = (id: string) => setProduk(p => p.includes(id) ? p : [...p, id])
-  const lepasProduk = (id: string) => { setProduk(p => p.filter(x => x !== id)); setFokus(f => f.filter(x => x !== id)) }
+  const lepasProduk = async (id: string) => {
+    const nm = katalog.find(k => k.id === id)?.product || 'Produk ini'
+    if (!(await dlg.confirm({ title: 'Lepas produk?', okText: 'Lepas', tone: 'danger', icon: 'alert', message: `${nm} akan dilepas dari project ini.` }))) return
+    setProduk(p => p.filter(x => x !== id)); setFokus(f => f.filter(x => x !== id))
+  }
   const togFokus = (id: string, on: boolean) => setFokus(f => on ? (f.includes(id) ? f : [...f, id]) : f.filter(x => x !== id))
   const geser = (id: string, arah: -1 | 1) => setProduk(p => { const i = p.indexOf(id), j = i + arah; if (i < 0 || j < 0 || j >= p.length) return p; const n = [...p]; [n[i], n[j]] = [n[j], n[i]]; return n })
   const salinDari = (pid: string) => { const ids = produkLain[pid] || []; setProduk(p => [...p, ...ids.filter(x => !p.includes(x) && katalog.some(k => k.id === x && k.active !== false))]) }
@@ -98,11 +102,16 @@ export default function ProjectDialog({ proj, kode, fls, cabangId, katalog, awal
     return katalog.filter(x => x.active !== false && !produk.includes(x.id)).filter(x => !k || `${x.product} ${x.brand || ''} ${x.category_product || ''}`.toLowerCase().includes(k))
       .sort((a, b) => a.product.localeCompare(b.product))
   }, [katalog, cari, produk])
+  const daftar = useMemo(() => {
+    const k = cari.trim().toLowerCase()
+    return katalog.filter(x => (x.active !== false || produk.includes(x.id)) && (!k || `${x.product} ${x.brand || ''} ${x.category_product || ''}`.toLowerCase().includes(k)))
+      .sort((a, b) => a.product.localeCompare(b.product))
+  }, [katalog, cari, produk])
   const kelompok = useMemo(() => {
     const m = new Map<string, Prod[]>()
-    for (const x of tersedia) { const kat = (x.category_product || '').trim() || TANPA; m.set(kat, [...(m.get(kat) || []), x]) }
+    for (const x of daftar) { const kat = (x.category_product || '').trim() || TANPA; m.set(kat, [...(m.get(kat) || []), x]) }
     return [...m.entries()].sort(([a], [b]) => a === TANPA ? 1 : b === TANPA ? -1 : a.localeCompare(b))
-  }, [tersedia])
+  }, [daftar])
   const lipat = (kat: string) => setTutupKat(s => s.includes(kat) ? s.filter(x => x !== kat) : [...s, kat])
   const tambahKelompok = (ids: string[]) => setProduk(p => [...p, ...ids.filter(id => !p.includes(id))])
   const tambahSemuaProduk = () => setProduk(p => [...p, ...tersedia.map(x => x.id).filter(id => !p.includes(id))])
@@ -261,12 +270,16 @@ export default function ProjectDialog({ proj, kode, fls, cabangId, katalog, awal
               </div>
             </> : <>
               <div className="pm-pilihbar">
-                <b>Pilih produk</b>
+                <b>Pilih produk <small aria-live="polite">{terpilih.length} dipilih</small></b>
                 <span className="pm-prodaksi">
                   {tersedia.length > 1 && <button type="button" className="pm-link" onClick={tambahSemuaProduk}>{cari.trim() ? `Tambah ${tersedia.length} hasil` : 'Tambah semua'}</button>}
                   <button type="button" className="pm-selesai" onClick={() => { setPilih(false); setCari('') }}><Icon name="check" size={16} /> Selesai</button>
                 </span>
               </div>
+              {terpilih.length > 0 && <ul className="pm-terpilih" aria-label="Produk yang sudah dipilih">{terpilih.map(x => <li key={x.id} className="pm-item">
+                <span className="lrow-tx"><b>{x.product}</b><small>{x.brand || ' '}</small></span>
+                <button type="button" className="pm-add" aria-label={`Lepas ${x.product} dari project`} onClick={() => lepasProduk(x.id)}>Lepas</button>
+              </li>)}</ul>}
               <div className="pm-panel" role="group" aria-label="Katalog produk">
                 <label className="pm-cari2"><Icon name="search" size={16} />
                   <input type="search" aria-label="Cari produk" placeholder="Cari produk, brand, atau kategori" value={cari} onChange={e => setCari(e.target.value)} autoComplete="off" /></label>
@@ -276,16 +289,16 @@ export default function ProjectDialog({ proj, kode, fls, cabangId, katalog, awal
                     return <li key={kat} className="pm-grup">
                       <div className="pm-grup-h">
                         <button type="button" className="pm-grup-t" aria-expanded={!tutup} onClick={() => lipat(kat)}><Icon name="chevron" size={14} /><b>{kat}</b></button>
-                        {isi.length > 1 && <button type="button" className="pm-link" aria-label={`Tambah semua produk ${kat}`} onClick={() => tambahKelompok(isi.map(x => x.id))}>Tambah semua</button>}
+                        {isi.length > 1 && isi.some(x => !produk.includes(x.id)) && <button type="button" className="pm-link" aria-label={`Tambah semua produk ${kat}`} onClick={() => tambahKelompok(isi.map(x => x.id))}>Tambah semua</button>}
                       </div>
-                      {!tutup && <ul className="pm-grup-isi">{isi.map(x => <li key={x.id} className="pm-item">
+                      {!tutup && <ul className="pm-grup-isi">{isi.map(x => { const on = produk.includes(x.id); return <li key={x.id} className={`pm-item${on ? ' pm-on' : ''}`}>
                         <span className="lrow-tx"><b>{x.product}</b><small>{x.brand || ' '}</small></span>
-                        <button type="button" className="pm-add" aria-label={`Tambah produk ${x.product}`} onClick={() => tambahProduk(x.id)}><Icon name="plus" size={14} /> Tambah</button>
-                      </li>)}</ul>}
+                        <button type="button" className="pm-add" aria-pressed={on} aria-label={on ? `Lepas produk ${x.product}` : `Tambah produk ${x.product}`} onClick={() => on ? lepasProduk(x.id) : tambahProduk(x.id)}><Icon name={on ? 'check' : 'plus'} size={14} /> {on ? 'Ditambahkan' : 'Tambah'}</button>
+                      </li> })}</ul>}
                     </li>
                   })}
-                  {tersedia.length === 0 && <li className="pm-kosong"><Icon name="box" size={22} />
-                    {cari.trim() ? <span>Tidak ada hasil untuk “{cari.trim()}”.</span> : katalog.length > 0 ? <span>Semua produk katalog sudah masuk project.</span> : <span>Katalog kosong.</span>}</li>}
+                  {daftar.length === 0 && <li className="pm-kosong"><Icon name="box" size={22} />
+                    {cari.trim() ? <span>Tidak ada hasil untuk “{cari.trim()}”.</span> : <span>Katalog kosong.</span>}</li>}
                 </ul>
               </div>
             </>}
