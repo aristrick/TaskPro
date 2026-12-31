@@ -25,6 +25,7 @@ import Pilih from '../../components/ui/Pilih'
 import OutletSatuLokasi from '../../components/OutletSatuLokasi'
 import TitikTransaksi from '../../components/TitikTransaksi'
 import OutletDekat from '../../components/OutletDekat'
+import OutletWilayahSalah from '../../components/OutletWilayahSalah'
 
 const PAGE = 50
 function Outlet() {
@@ -38,6 +39,7 @@ function Outlet() {
   const [info, setInfo] = useState<Record<number, InfoClone>>({})   // ringkasan cloning per outlet
   useEffect(() => { loadMe().then(({ me }) => { setMdm(me?.role === 'mdm'); setKelolaClone(['mdm', 'rmdm', 'mds'].includes(me?.role || '')) }) }, [])
   const refreshKmds = () => supabase.rpc('kode_md_list').then(({ data }) => setKmds((data as string[]) || []))
+  const [wilSalah, setWilSalah] = useState(false)
   const [dekat, setDekat] = useState(false); const [sama, setSama] = useState(false); const [namaFl, setNamaFl] = useState<Record<string, string>>({})
   useEffect(() => { supabase.from('profiles').select('user_id,nama').eq('role', 'frontliner').then(({ data }) => setNamaFl(Object.fromEntries((data || []).map(p => [p.user_id, p.nama])))) }, [])
   const [kmd, setKmd] = useState(''); const [kmds, setKmds] = useState<string[]>([])
@@ -246,10 +248,11 @@ function Outlet() {
       </div>
       <div className="ot-alat">
         <div className="ot-mode" role="group" aria-label="Cara menampilkan outlet">
-          <button type="button" aria-pressed={!dekat && !dekatCab && !sama} onClick={() => { setDekat(false); setDekatCab(false); setSama(false) }}><Icon name="list" size={16} /> Semua</button>
-          <button type="button" aria-pressed={dekat} onClick={() => { setDekat(!dekat); setDekatCab(false); setSama(false); if (!dekat) ambilLokasi() }}><Icon name="pin" size={16} /> Outlet terdekat</button>
-          <button type="button" aria-pressed={dekatCab} onClick={() => { setDekatCab(!dekatCab); setDekat(false); setSama(false) }}><Icon name="building" size={16} /> Dekat cabang</button>
-          <button type="button" aria-pressed={sama} onClick={() => { setSama(!sama); setDekat(false); setDekatCab(false) }}><Icon name="copy" size={16} /> Satu lokasi</button>
+          <button type="button" aria-pressed={!dekat && !dekatCab && !sama && !wilSalah} onClick={() => { setDekat(false); setDekatCab(false); setSama(false); setWilSalah(false) }}><Icon name="list" size={16} /> Semua</button>
+          <button type="button" aria-pressed={dekat} onClick={() => { setDekat(!dekat); setDekatCab(false); setSama(false); setWilSalah(false); if (!dekat) ambilLokasi() }}><Icon name="pin" size={16} /> Outlet terdekat</button>
+          <button type="button" aria-pressed={dekatCab} onClick={() => { setDekatCab(!dekatCab); setDekat(false); setSama(false); setWilSalah(false) }}><Icon name="building" size={16} /> Dekat cabang</button>
+          <button type="button" aria-pressed={sama} onClick={() => { setSama(!sama); setDekat(false); setDekatCab(false); setWilSalah(false) }}><Icon name="copy" size={16} /> Satu lokasi</button>
+          <button type="button" aria-pressed={wilSalah} onClick={() => { setWilSalah(!wilSalah); setDekat(false); setDekatCab(false); setSama(false) }}><Icon name="alert" size={16} /> Wilayah tidak sesuai</button>
         </div>
         <button type="button" className={`fchip ot-jarak ${pos ? 'on' : ''}`} onClick={ambilLokasi} disabled={lokMsg.endsWith('…')} aria-busy={lokMsg.endsWith('…')} aria-label="Hitung jarak dari lokasi saya">{!lokMsg.endsWith('…') && <Icon name="locate" size={16} />} {lokMsg.endsWith('…') ? 'Memperbarui…' : pos ? 'Jarak aktif · perbarui' : 'Hitung jarak'}</button>
       </div>
@@ -282,7 +285,9 @@ function Outlet() {
       ambil={async ([a, b, c, d]) => { const ids = await idsKlon(); return fetchAll((x, y) => filt(supabase.from('outlets').select('*').gte('lat', a).lte('lat', b).gte('long', c).lte('long', d).order('code').range(x, y), ids)) as any }} />}
     {sama && <OutletSatuLokasi kepala={kepala} baris={baris} kunci={JSON.stringify([cid, rayon, kmd, q, total, rows])}
       ambil={async () => { const ids = await idsKlon(); return fetchAll((x, y) => filt(supabase.from('outlets').select('*').not('lat', 'is', null).not('long', 'is', null).order('code').range(x, y), ids)) as any }} />}
-    {!dekat && !sama && !dekatCab && <><div className="ot-meta"><span><b>{fmtN(total)}</b> outlet</span><span className="muted">Halaman {page + 1} dari {Math.max(1, Math.ceil(total / PAGE))}</span></div>
+    {wilSalah && <OutletWilayahSalah kepala={kepala} baris={baris} kunci={JSON.stringify([cid, rayon, kmd, q, tanpa, sisirSaja, total, rows])}
+      ambil={async () => { const ids = await idsKlon(); return fetchAll((x, y) => filt(supabase.from('outlets').select('*').order('code').range(x, y), ids)) as any }} />}
+    {!dekat && !sama && !dekatCab && !wilSalah && <><div className="ot-meta"><span><b>{fmtN(total)}</b> outlet</span><span className="muted">Halaman {page + 1} dari {Math.max(1, Math.ceil(total / PAGE))}</span></div>
     <div className="scroll"><table className="ot-tbl rc rc-2">
       {kepala}
       <tbody>{loading ? <tr><td colSpan={8}><SkelRows n={5} /></td></tr> : rows.map(baris)}</tbody>

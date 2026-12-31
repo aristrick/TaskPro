@@ -86,3 +86,58 @@ export function rapikanWilayah<T extends Wil>(w: T): T {
   }
   return kotaCocok.length === 1 ? { ...w, city_name: kotaCocok[0] } : w
 }
+
+// ---- Periksa Kecamatan/Kelurahan yang tersimpan terhadap daftar resmi ----
+export type Periksa = { jenis: 'induk' | 'kec' | 'kel'; saran?: { district: string; village?: string } } | null
+
+const samaTulis = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim()   // beda huruf besar/kecil dan spasi ganda bukan kesalahan
+
+// Jumlah huruf yang harus diubah/ditambah/dibuang (huruf bersebelahan tertukar dihitung satu).
+function jarakKata(a: string, b: string) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => Array.from({ length: b.length + 1 }, (_, j) => (i && j ? 0 : i + j)))
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1))
+    if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1)
+  }
+  return d[a.length][b.length]
+}
+
+// Saran perbaikan hanya bila ada satu nama yang paling mirip; selain itu tidak menebak.
+function mirip(nama: string, daftar: string[]): string | undefined {
+  const n = padat(nama)
+  if (!n) return
+  const batas = n.length <= 4 ? 1 : 2
+  const nilai = daftar.map(x => ({ x, j: jarakKata(n, padat(x)) })).filter(h => h.j <= batas).sort((a, b) => a.j - b.j)
+  return nilai.length && (nilai.length === 1 || nilai[0].j < nilai[1].j) ? nilai[0].x : undefined
+}
+
+// null = sesuai, atau Kecamatan dan Kelurahan sama-sama kosong (tidak ada yang diperiksa).
+export function periksaWilayah(w: Wil): Periksa {
+  const d = samaTulis(w.district || ''), v = samaTulis(w.village || '')
+  if (!d && !v) return null
+  const p = w.province_name ? pohon().get(kanon(w.province_name) || w.province_name) : undefined
+  if (!p || !w.city_name) return { jenis: 'induk' }
+  const c = samaTulis(w.city_name)
+  let kota = [...p.keys()].filter(k => samaTulis(k) === c)
+  if (!kota.length) {   // "Jakarta Timur" = "Kota Administrasi Jakarta Timur"
+    kota = [...p.keys()].filter(k => nmKota(k) === nmKota(c))
+    if (/^kab/.test(c)) kota = kota.filter(k => /^kab/i.test(k))
+    else if (kota.length > 1) kota = kota.filter(k => /^kota/i.test(k))
+  }
+  if (kota.length !== 1) return { jenis: 'induk' }
+  const kecs = Object.entries(p.get(kota[0])!).map(([nama, desa]) => ({ nama: nama.trim(), desa: desa.map(x => x.trim()) }))
+  const kec = kecs.find(k => samaTulis(k.nama) === d)
+  if (kec) {
+    if (!v || kec.desa.some(x => samaTulis(x) === v)) return null
+    const s = mirip(v, kec.desa)
+    return { jenis: 'kel', saran: s ? { district: kec.nama, village: s } : undefined }
+  }
+  // Kecamatan salah: cari dari namanya; bila tidak ketemu, dari Kelurahan yang hanya ada di satu kecamatan.
+  let nama = mirip(d, kecs.map(k => k.nama))
+  if (!nama && v) {
+    const punya = kecs.filter(k => k.desa.some(x => samaTulis(x) === v))
+    if (punya.length === 1) nama = punya[0].nama
+  }
+  const desa = kecs.find(k => k.nama === nama)?.desa
+  return { jenis: 'kec', saran: nama ? { district: nama, village: desa?.find(x => samaTulis(x) === v) || (v ? mirip(v, desa!) : undefined) } : undefined }
+}
