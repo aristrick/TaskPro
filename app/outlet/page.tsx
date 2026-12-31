@@ -80,11 +80,12 @@ function Outlet() {
     if (t) s = s.or(`name.ilike.%${t}%,code.ilike.%${t}%,kode_md.ilike.%${t}%`)
     return s
   }
+  const [versi, setVersi] = useState(0)   // naik setiap data dimuat ulang (mis. sesudah simpan), agar daftar di luar halaman ini ikut diperbarui
   async function load() {
     setLoading(true)
     const ids = await idsKlon()
     const { data, count } = await filt(supabase.from('outlets').select('*', { count: 'exact' }).order('code').range(page * PAGE, page * PAGE + PAGE - 1), ids)
-    setRows(data || []); setTotal(count || 0); setLoading(false)
+    setRows(data || []); setTotal(count || 0); setLoading(false); setVersi(v => v + 1)
     infoCloning().then(setInfo)
   }
   // single=false: DMP per frontliner (outlet cloning muncul di tiap frontliner yang mengcover). single=true: DMP single counting (satu baris per outlet).
@@ -260,7 +261,7 @@ function Outlet() {
     <p className="ot-legenda"><i className="titik-trx" aria-hidden="true" /> Pernah transaksi <i className="titik-trx titik-sisir" aria-hidden="true" /> Outlet Sisir</p>
     {lokMsg && <p className={lokMsg.endsWith('…') ? 'muted' : 'err'} role="status">{lokMsg}</p>}
     {dekatCab && !titikCab && <p className="card">{!cid ? 'Pilih satu cabang di saringan cabang dulu.' : <>Cabang ini belum punya titik koordinat. Isi di halaman <Link href="/cabang">Cabang</Link> lewat Edit cabang.</>}</p>}
-    {dekatCab && titikCab && <OutletDekat key={cid} radiusAwal={100} pos={titikCab} nama={namaFl} kepala={kepala} baris={baris} kunci={JSON.stringify([cid, rayon, kmd, q, total, rows])}
+    {dekatCab && titikCab && <OutletDekat key={cid} radiusAwal={100} pos={titikCab} nama={namaFl} kepala={kepala} baris={baris} kunci={JSON.stringify([cid, rayon, kmd, q, total, versi])}
       ambil={async ([a, b, c, d]) => { const ids = await idsKlon(); return fetchAll((x, y) => filt(supabase.from('outlets').select('*').gte('lat', a).lte('lat', b).gte('long', c).lte('long', d).order('code').range(x, y), ids)) as any }} />}
     {ed && <SidePanel judul={`Edit ${ed.code}`} onClose={() => { setEd(null); setErr('') }} kaki={<>
       {err && <p className="err" role="alert">{err}</p>}
@@ -281,11 +282,11 @@ function Outlet() {
         {f('rayon', 'Rayon (1–24)')}{f('kode_md', 'KODE MD')}{f('category', 'Category')}{f('account', 'Account')}{f('profile_outlet', 'Profile outlet')}
         <label className="fld"><span className="label">Status</span><Pilih value={ed.status} onChange={e => setEd({ ...ed, status: e.target.value })}><option>AKTIF</option><option>INAKTIF</option></Pilih></label></div>
     </SidePanel>}
-    {dekat && pos && <OutletDekat pos={pos} nama={namaFl} kepala={kepala} baris={baris} kunci={JSON.stringify([cid, rayon, kmd, q, total, rows])}
+    {dekat && pos && <OutletDekat pos={pos} nama={namaFl} kepala={kepala} baris={baris} kunci={JSON.stringify([cid, rayon, kmd, q, total, versi])}
       ambil={async ([a, b, c, d]) => { const ids = await idsKlon(); return fetchAll((x, y) => filt(supabase.from('outlets').select('*').gte('lat', a).lte('lat', b).gte('long', c).lte('long', d).order('code').range(x, y), ids)) as any }} />}
-    {sama && <OutletSatuLokasi kepala={kepala} baris={baris} kunci={JSON.stringify([cid, rayon, kmd, q, total, rows])}
+    {sama && <OutletSatuLokasi kepala={kepala} baris={baris} kunci={JSON.stringify([cid, rayon, kmd, q, total, versi])}
       ambil={async () => { const ids = await idsKlon(); return fetchAll((x, y) => filt(supabase.from('outlets').select('*').not('lat', 'is', null).not('long', 'is', null).order('code').range(x, y), ids)) as any }} />}
-    {wilSalah && <OutletWilayahSalah kepala={kepala} baris={baris} kunci={JSON.stringify([cid, rayon, kmd, q, tanpa, sisirSaja, total, rows])}
+    {wilSalah && <OutletWilayahSalah kepala={kepala} baris={baris} kunci={JSON.stringify([cid, rayon, kmd, q, tanpa, sisirSaja, total, versi])}
       ambil={async () => { const ids = await idsKlon(); return fetchAll((x, y) => filt(supabase.from('outlets').select('*').order('code').range(x, y), ids)) as any }} />}
     {!dekat && !sama && !dekatCab && !wilSalah && <><div className="ot-meta"><span><b>{fmtN(total)}</b> outlet</span><span className="muted">Halaman {page + 1} dari {Math.max(1, Math.ceil(total / PAGE))}</span></div>
     <div className="scroll"><table className="ot-tbl rc rc-2">
