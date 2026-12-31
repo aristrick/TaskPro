@@ -47,6 +47,8 @@ th{background:var(--c-abu-96)}
 [data-arah="turun"] .page{--dari:-18px}
 .page>:not(.pagehead):not(.modal):not(.stickybar):not(.sidepanel-wrap){animation:muncul .46s var(--halus) backwards .12s}
 .page>:nth-child(3){animation-delay:.18s!important}.page>:nth-child(4){animation-delay:.24s!important}.page>:nth-child(n+5){animation-delay:.3s!important}
+/* panel & modal tidak ikut jeda masuk halaman (dulu: tampil, berkedip, baru beranimasi) */
+.page>.sidepanel-wrap,.page>.modal{animation-delay:0s!important}
 .page .kpi2,.phone .item,.phone .group,.rk-hero,.mmenu-grid>a{animation:muncul .42s var(--halus) backwards}
 .page .kpi2:nth-child(2),.phone .item:nth-of-type(2),.mmenu-grid>a:nth-child(2){animation-delay:.05s}
 .page .kpi2:nth-child(3),.phone .item:nth-of-type(3),.mmenu-grid>a:nth-child(3){animation-delay:.1s}

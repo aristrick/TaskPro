@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { SkelRows } from '../../components/Loaders'
 import PindahOutlet from '../../components/PindahOutlet'
 import HapusMassalOutlet from '../../components/HapusMassalOutlet'
@@ -10,6 +10,8 @@ import PageHead from '../../components/PageHead'
 import { supabase } from '../../lib/supabase'
 import { alamatDari } from '../../lib/geo'
 import Icon from '../../components/Icon'
+import WilayahPilih from '../../components/WilayahPilih'
+import { susunAlamat, bedaDariTitik, type Wil } from '../../lib/alamat'
 import { useDialog } from '../../components/Dialog'
 import { hapusOutlet } from '../../lib/outlet'
 import { fetchAll, dt, day } from '../../lib/rekap'
@@ -155,8 +157,41 @@ function Outlet() {
     if (ed.lat === '' || ed.lat == null || ed.long === '' || ed.long == null || isNaN(la) || isNaN(lo)) return setErr('Isi Latitude dan Longitude dulu.')
     setErr(''); setAlamatBusy(true); const g = await alamatDari(la, lo); setAlamatBusy(false)
     if (!g) return setErr('Alamat otomatis gagal. Isi manual.')
+    setTitik(g)
     setEd((x: any) => x && x.id === id ? { ...x, address: g.address || x.address, province_name: g.province_name || '', city_name: g.city_name || '', district: g.district || '', village: g.village || '' } : x)
   }
+
+  // Wilayah menurut peta, pembanding pilihan manual (sama seperti form frontliner).
+  const [titik, setTitik] = useState<Wil | null>(null)
+  const titikDari = async () => {
+    const la = Number(ed.lat), lo = Number(ed.long)
+    return ed.lat == null || ed.lat === '' || ed.long == null || ed.long === '' || isNaN(la) || isNaN(lo) ? null : alamatDari(la, lo)
+  }
+  // Saat panel dibuka: hanya kolom wilayah yang kosong yang dilengkapi dari titik.
+  useEffect(() => {
+    setTitik(null)
+    if (!ed || (ed.province_name && ed.city_name && ed.district && ed.village)) return
+    const id = ed.id; let batal = false
+    titikDari().then(g => { if (batal || !g) return; setTitik(g)
+      setEd((x: any) => x && x.id === id ? { ...x, province_name: x.province_name || g.province_name || '', city_name: x.city_name || g.city_name || '', district: x.district || g.district || '', village: x.village || g.village || '' } : x) })
+    return () => { batal = true }
+  }, [ed?.id])   // eslint-disable-line react-hooks/exhaustive-deps
+  // Titik diubah: pembanding lama tidak berlaku lagi.
+  useEffect(() => { setTitik(null) }, [ed?.lat, ed?.long])
+  function ubahWilayah(w: Partial<Wil>) {
+    setEd((x: any) => x && ({ ...x, ...w, address: susunAlamat(x.address || '', x, { ...x, ...w }) }))
+    if (!titik) titikDari().then(g => g && setTitik(g))
+  }
+
+  // Shortcut keyboard panel edit (web). Esc (Batal) sudah ditangani SidePanel.
+  const aksi = useRef<(e: KeyboardEvent) => void>(() => {})
+  aksi.current = e => {
+    if (!ed || e.repeat || document.querySelector('.dialog')) return
+    if ((e.ctrlKey || e.metaKey) && e.code === 'KeyS') { e.preventDefault(); save() }
+    else if (e.altKey && e.code === 'KeyL') { e.preventDefault(); if (!alamatBusy) isiAlamat() }
+    else if (e.altKey && e.code === 'Delete') { e.preventDefault(); hapus(ed) }
+  }
+  useEffect(() => { const k = (e: KeyboardEvent) => aksi.current(e); document.addEventListener('keydown', k); return () => document.removeEventListener('keydown', k) }, [])
 
   async function save() {
     const la = ed.lat === '' || ed.lat == null ? null : Number(ed.lat), lo = ed.long === '' || ed.long == null ? null : Number(ed.long)
@@ -224,14 +259,24 @@ function Outlet() {
     {dekatCab && !titikCab && <p className="card">{!cid ? 'Pilih satu cabang di saringan cabang dulu.' : <>Cabang ini belum punya titik koordinat. Isi di halaman <Link href="/cabang">Cabang</Link> lewat Edit cabang.</>}</p>}
     {dekatCab && titikCab && <OutletDekat key={cid} radiusAwal={100} pos={titikCab} nama={namaFl} kepala={kepala} baris={baris} kunci={JSON.stringify([cid, rayon, kmd, q, total, rows])}
       ambil={async ([a, b, c, d]) => { const ids = await idsKlon(); return fetchAll((x, y) => filt(supabase.from('outlets').select('*').gte('lat', a).lte('lat', b).gte('long', c).lte('long', d).order('code').range(x, y), ids)) as any }} />}
-    {ed && <SidePanel judul={`Edit ${ed.code}`} onClose={() => { setEd(null); setErr('') }}>
+    {ed && <SidePanel judul={`Edit ${ed.code}`} onClose={() => { setEd(null); setErr('') }} kaki={<>
+      {err && <p className="err" role="alert">{err}</p>}
+      <div className="sp-aksi">
+        <button onClick={save} aria-keyshortcuts="Control+S"><span>Simpan</span><kbd>Ctrl S</kbd></button>
+        <button className="ghost" onClick={() => { setEd(null); setErr('') }} aria-keyshortcuts="Escape"><span>Batal</span><kbd>Esc</kbd></button>
+        <button className="ghost danger sp-hapus" onClick={() => hapus(ed)} aria-keyshortcuts="Alt+Delete"><span><Icon name="trash" size={16} /> Hapus</span><kbd>Alt Del</kbd></button>
+      </div></>}>
       {(ed.lat == null || ed.lat === '') && <p><span className="nolat-badge"><Icon name="alert" size={14} /> Belum ada lokasi</span></p>}
-      <div className="formstack">{f('name', 'Nama')}{f('address', 'Alamat')}{f('lat', 'Latitude')}{f('long', 'Longitude')}
-        <button type="button" className="ghost" onClick={isiAlamat} disabled={alamatBusy} aria-busy={alamatBusy}><Icon name="locate" size={16} /> {alamatBusy ? 'Mencari alamat…' : 'Isi alamat sesuai titik'}</button>{f('rayon', 'Rayon (1–24)')}{f('kode_md', 'KODE MD')}
-        {f('province_name', 'Provinsi')}{f('city_name', 'Kota')}{f('district', 'Kecamatan')}{f('village', 'Kelurahan')}{f('category', 'Category')}{f('account', 'Account')}{f('profile_outlet', 'Profile outlet')}
+      <div className="formstack">{f('name', 'Nama')}
+        <fieldset className="sp-titik"><legend>Titik lokasi</legend>
+          <div className="sp-dua">{f('lat', 'Latitude')}{f('long', 'Longitude')}</div>
+          <button type="button" className="ghost" onClick={isiAlamat} disabled={alamatBusy} aria-busy={alamatBusy} aria-keyshortcuts="Alt+L"><Icon name="locate" size={16} /> {alamatBusy ? 'Mencari alamat…' : 'Isi alamat dari titik'} <kbd>Alt L</kbd></button>
+        </fieldset>
+        {f('address', 'Alamat')}
+        <WilayahPilih nilai={{ province_name: ed.province_name || '', city_name: ed.city_name || '', district: ed.district || '', village: ed.village || '' }} onUbah={ubahWilayah} />
+        {bedaDariTitik(ed, titik) && <p className="wil-beda" role="alert"><Icon name="alert" size={16} /> Wilayah yang dipilih berbeda dengan titik lokasi ({[titik?.city_name, titik?.province_name].filter(Boolean).join(', ')}). Periksa lagi Latitude dan Longitude.</p>}
+        {f('rayon', 'Rayon (1–24)')}{f('kode_md', 'KODE MD')}{f('category', 'Category')}{f('account', 'Account')}{f('profile_outlet', 'Profile outlet')}
         <label className="fld"><span className="label">Status</span><Pilih value={ed.status} onChange={e => setEd({ ...ed, status: e.target.value })}><option>AKTIF</option><option>INAKTIF</option></Pilih></label></div>
-      {err && <p className="err">{err}</p>}
-      <div className="row"><button onClick={save}>Simpan</button><button className="ghost" onClick={() => { setEd(null); setErr('') }}>Batal</button><div className="grow" /><button className="ghost danger" onClick={() => hapus(ed)}><Icon name="trash" size={16} /> Hapus outlet</button></div>
     </SidePanel>}
     {dekat && pos && <OutletDekat pos={pos} nama={namaFl} kepala={kepala} baris={baris} kunci={JSON.stringify([cid, rayon, kmd, q, total, rows])}
       ambil={async ([a, b, c, d]) => { const ids = await idsKlon(); return fetchAll((x, y) => filt(supabase.from('outlets').select('*').gte('lat', a).lte('lat', b).gte('long', c).lte('long', d).order('code').range(x, y), ids)) as any }} />}

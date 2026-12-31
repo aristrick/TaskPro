@@ -246,3 +246,16 @@ h1,h2,h3{text-wrap:balance}
 .shell>main{display:flex;flex-direction:column}
 .shell>main>.page{flex:1 0 auto;width:100%}
 .shell>main>.hakcipta{flex:none;margin-top:32px}
+
+/* Panel edit: aksi tetap di bawah, titik lokasi dikelompokkan */
+.sidepanel-kaki{flex:none;padding:12px 24px calc(14px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 20px rgba(18,39,77,.1)}
+.sidepanel-kaki .err{margin:0 0 8px}
+.sp-aksi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sidepanel .sp-aksi>button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:100%;height:auto;min-height:56px;margin:0;padding:8px 6px;border-radius:var(--rad-12)}
+.sp-aksi>button>span{display:inline-flex;align-items:center;gap:6px}
+.sidepanel .sp-aksi kbd{margin:0}
+.sp-titik{margin:6px 0;padding:8px 12px 12px;border:1px solid rgba(127,140,170,.35);border-radius:var(--rad-12);min-width:0}
+.sp-titik legend{padding:0 6px;font-weight:700} .sp-titik>button{width:100%}
+.sp-dua{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 8px} .sp-dua input{width:100%}
+.sidepanel kbd{margin-left:6px;padding:1px 6px;border:1px solid currentColor;border-radius:6px;font:inherit;font-size:11px;opacity:.65;white-space:nowrap}
+@media (hover:none),(max-width:620px){.sidepanel kbd{display:none}}

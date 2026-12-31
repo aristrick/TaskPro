@@ -53,7 +53,9 @@ export default function OutletList({ tz, me, rayon, setRayon, rows, loading, vis
   // di bagian tersendiri, lalu outlet asli rayon hari itu. Pengurutan terdekat tetap berlaku di dalam masing-masing bagian.
   const rayonAktif = terkunciAwal ? rayonJadwalAwal : [rayon]
   const dariLain = (r: Baris) => !sisir && r.rayon != null && !rayonAktif.includes(r.rayon)
-  const tambah = list.filter(dariLain), asli = list.filter(r => !dariLain(r))
+  // Outlet ganda (lebih dari satu rayon, termasuk yang ditambahkan dari rayon lain) selalu di bagian paling atas.
+  const diAtas = (r: Baris) => !sisir && ((r.rayons?.length ?? 0) > 1 || dariLain(r))
+  const tambah = list.filter(diAtas), asli = list.filter(r => !diAtas(r))
   const baru = sisir ? list.filter(r => r.baru).sort((a, b) => (b.created_at || '').localeCompare(a.created_at || '')) : []
   const urut = sisir ? [...baru, ...list.filter(r => !r.baru)] : [...tambah, ...asli]
   const done = jadwal?.sisir ? visited.size : rows.filter(r => visited.has(r.id)).length
@@ -123,8 +125,8 @@ export default function OutletList({ tz, me, rayon, setRayon, rows, loading, vis
         return <Fragment key={r.id}>
           {baru.length > 0 && i === 0 && <div className="sec-lbl lain" role="heading" aria-level={2}>Outlet baru hari ini <span>{baru.length}</span></div>}
           {sisir && i === baru.length && <div className="sec-lbl asli" role="heading" aria-level={2}>Outlet lama hari ini <span>{urut.length - baru.length}</span></div>}
-          {tambah.length > 0 && i === 0 && <div className="sec-lbl lain" role="heading" aria-level={2}>Ditambahkan dari rayon lain <span>{tambah.length}</span></div>}
-          {tambah.length > 0 && i === tambah.length && <div className="sec-lbl asli" role="heading" aria-level={2}>Outlet rayon {namaRayon} <span>{asli.length}</span></div>}
+          {tambah.length > 0 && i === 0 && <div className="sec-lbl lain" role="heading" aria-level={2}>Outlet ganda <span>{tambah.length}</span></div>}
+          {tambah.length > 0 && asli.length > 0 && i === tambah.length && <div className="sec-lbl asli" role="heading" aria-level={2}>Outlet rayon {namaRayon} <span>{asli.length}</span></div>}
           <div className={`item ${r.lat == null ? 'nolat-row' : ''} ${savedId === r.id ? 'flash' : ''}`} style={{ ['--i' as string]: Math.min(i, 10) }} onClick={() => !busy && (editMode ? setForm(r) : onMasuk(r))}>
           <div className={`dist ${r.lat == null ? 'nolat' : dekat ? 'near' : ''}`} title={r.lat == null ? 'Lokasi outlet belum ada' : undefined}>{busyId === r.id ? <span className="spinner" /> : r.lat == null ? <Icon name="alert" size={24} /> : r.d == null ? '?' : fmt(r.d)}</div>
           <div className="grow"><span className="onama"><b className="oname">{r.name}</b>
