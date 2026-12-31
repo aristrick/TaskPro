@@ -8,3 +8,9 @@
 .siskun-semua .seg,.siskun-list .seg{flex:0 0 156px;margin:0}
 .siskun-semua .seg{background:var(--c-abu-93)}
 @media (max-width:480px){.siskun-list li{gap:8px;padding:6px 4px}.siskun-semua .seg,.siskun-list .seg{flex-basis:128px}}
+
+/* HP, sheet Outlet lama (Sisir): lingkaran jarak dan pilihan kecamatan */
+.olama-jarak{flex:none;width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:3px solid var(--navy-100);color:var(--muted);font-size:var(--fs-12);font-weight:700;font-variant-numeric:tabular-nums}
+.olama-kec{max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.olain-grid.olama-grid{grid-template-columns:repeat(2,1fr)}
+.olama-grid button b{text-align:center;line-height:1.25}

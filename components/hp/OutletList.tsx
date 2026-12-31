@@ -11,7 +11,7 @@ import OutletLainSheet from './OutletLainSheet'
 import OutletLamaSheet from './OutletLamaSheet'
 import RayonBulat from '../RayonBulat'
 import PullRefresh from './PullRefresh'
-import { kodeRayon, labelHari, rapiKecamatan, ringkasRayon, type JadwalHariIni } from '../../lib/jadwal'
+import { kodeRayon, labelHari, ringkasRayon, type JadwalHariIni } from '../../lib/jadwal'
 import type { Me, Outlet, Posisi } from '../../lib/types'
 
 type Baris = Outlet & { d: number | null }
@@ -42,10 +42,7 @@ export default function OutletList({ tz, me, rayon, setRayon, rows, loading, vis
 
   const terkunciAwal = !!jadwal?.locked, rayonJadwalAwal = jadwal?.rayon || []
   const sisir = !!jadwal?.sisir
-  const [kec, setKec] = useState('')
-  const daftarKec = sisir ? [...new Set(rows.map(r => rapiKecamatan(r.district as string | null)).filter(Boolean))].sort() : []
   const list: Baris[] = rows
-    .filter(r => !sisir || !kec || rapiKecamatan(r.district as string | null) === kec)
     .map(r => ({ ...r, d: r.lat == null || !pos ? null : meters(pos.lat, pos.lng, r.lat, r.long as number) }))
     .filter(r => !q.trim() || (r.name + ' ' + r.address).toLowerCase().includes(q.trim().toLowerCase()))
     .sort((a, b) => (a.d ?? 1e12) - (b.d ?? 1e12))
@@ -83,7 +80,7 @@ export default function OutletList({ tz, me, rayon, setRayon, rows, loading, vis
       <a onClick={() => { closeMenu(); dlg.alert({ title: 'TaskPro', message: 'Aplikasi kunjungan dan penjualan Taskforce.' }) }}><Icon name="info" size={20} /> About</a></div></div>}
     {sheetRayon && <RayonSheet rayon={rayon} jadwal={rayonJadwal} perRayon={perRayon} onPilih={r => { setRayon(r); localStorage.setItem('rayon', String(r)); buzz(10) }} onClose={() => setSheetRayon(false)} />}
     {sheetLain && tujuanLain.length > 0 && <OutletLainSheet me={me} targets={tujuanLain} onClose={() => setSheetLain(false)} onChanged={() => onReload(true)} onToast={onToast} />}
-    {sheetLama && <OutletLamaSheet me={me} tz={tz} pos={pos} diDaftar={new Set(rows.map(r => r.id))} onClose={() => setSheetLama(false)} onChanged={() => onReload(true)} />}
+    {sheetLama && <OutletLamaSheet me={me} tz={tz} pos={pos} diDaftar={new Set(rows.map(r => r.id))} dikunjungi={visited} onClose={() => setSheetLama(false)} onChanged={() => onReload(true)} />}
     <PullRefresh aktif={!editMode && !form && !sheetRayon && !sheetLain && !sheetLama && !pilihTambah} onRefresh={() => { getPos(); onReload(true); buzz(10) }} />
     <div className={`ph-head light sambung ${editMode ? 'editing' : ''}`}>
       <div className="hrow">
@@ -94,9 +91,7 @@ export default function OutletList({ tz, me, rayon, setRayon, rows, loading, vis
         </div>
         {editMode
           ? <button className="donebtn" onClick={() => setEditMode(false)}><Icon name="check" size={18} /> Selesai</button>
-          : sisir
-            ? (daftarKec.length > 0 && <select className="rayonbtn" aria-label="Saring kecamatan" style={{ maxWidth: 170 }} value={kec} onChange={e => { setKec(e.target.value) }}>
-                <option value="">Semua kecamatan</option>{daftarKec.map(k => <option key={k}>{k}</option>)}</select>)
+          : sisir ? null
           : terkunci
             ? <div className="rayon-kunci" role="status" aria-label={`Rayon dikunci mengikuti jadwal: ${namaRayon}`} title="Rayon mengikuti jadwal yang ditetapkan admin"><Icon name="lock" size={16} />{namaRayon}</div>
             : <button className="rayonbtn" aria-label={`Rayon ${namaRayon}, ketuk untuk mengganti`} aria-haspopup="dialog" onClick={() => setSheetRayon(true)}>{namaRayon}<Icon name="chevron" size={16} className="rot90" /></button>}
