@@ -8,7 +8,7 @@ import WeekBoard from '../../components/schedule/WeekBoard'
 import Ringkasan from '../../components/schedule/Ringkasan'
 import Icon from '../../components/Icon'
 import ProfilCard from '../../components/schedule/ProfilCard'
-import SisirPanel from '../../components/schedule/SisirPanel'
+import JadwalKalender from '../../components/schedule/JadwalKalender'
 import RayonPicker from '../../components/schedule/RayonPicker'
 import TambahOutletDialog from '../../components/schedule/TambahOutletDialog'
 import { SkelRows } from '../../components/Loaders'
@@ -213,7 +213,7 @@ function Schedule() {
     {ready && gagal && <Empty icon="alert" title="Gagal memuat">{gagal}</Empty>}
     {ready && !belumMigrasi && !gagal && fls.length === 0 && <Empty icon="users" title="Belum ada frontliner">Buat akun frontliner di menu Frontliner, lalu atur jadwalnya di sini.</Empty>}
 
-    {fl && cab && sisir && <SisirPanel key={fl.id} frontlinerId={fl.id} tz={cab.tz} />}
+    {fl && cab && <JadwalKalender key={fl.id} frontliner={fl} tz={cab.tz} awalSiklus={cab.schedule_start} />}
     {fl && sisir && <p className="muted">Jadwal rayon di bawah tampil di HP sebagai pilihan <b>Rayon hari ini</b>. Kunci jadwal tidak berlaku selama Sisir.</p>}
     {fl && <>
       <ProfilCard nama={fl.nama} userId={fl.user_id} project={projects.find(p => p.id === fl.project_id)?.name} checkin={det?.last || undefined} terkunci={fl.schedule_locked}

@@ -30,3 +30,14 @@ select 'T8 outlet lama masuk daftar hari ini (harus 1): ' || count(*) from dafta
 select set_config('request.jwt.claim.sub','55555555-5555-5555-5555-555555555555',false) \gset
 select 'T9 frontliner lain tidak melihat daftar itu (harus 0): ' || count(*) from daftar_sisir;
 reset role;
+-- Jadwal per tanggal (migrasi 49)
+set role authenticated; select set_config('request.jwt.claim.sub','11111111-1111-1111-1111-111111111111',false) \gset
+select jadwal_tanggal_simpan('44444444-4444-4444-4444-444444444444', (now() at time zone 'Asia/Jakarta')::date, array[3], array['Cakung']) \gset
+select set_config('request.jwt.claim.sub','44444444-4444-4444-4444-444444444444',false) \gset
+select 'T10 rayon hari ini mengikuti ubahan: ' || jadwal_hari_ini()::text;
+\echo --- T11 frontliner mengubah jadwal sendiri (harus ditolak):
+select jadwal_tanggal_simpan('44444444-4444-4444-4444-444444444444', current_date + 1, array[1], null);
+select set_config('request.jwt.claim.sub','11111111-1111-1111-1111-111111111111',false) \gset
+\echo --- T12 mengubah tanggal lampau (harus ditolak):
+select jadwal_tanggal_simpan('44444444-4444-4444-4444-444444444444', current_date - 3, array[1], null);
+reset role;

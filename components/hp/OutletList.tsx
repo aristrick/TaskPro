@@ -11,6 +11,7 @@ import OutletLainSheet from './OutletLainSheet'
 import OutletLamaSheet from './OutletLamaSheet'
 import RayonBulat from '../RayonBulat'
 import PullRefresh from './PullRefresh'
+import { kecamatanOutlet } from '../../lib/kalender'
 import { kodeRayon, labelHari, ringkasRayon, type JadwalHariIni } from '../../lib/jadwal'
 import type { Me, Outlet, Posisi } from '../../lib/types'
 
@@ -42,7 +43,9 @@ export default function OutletList({ tz, me, rayon, setRayon, rows, loading, vis
 
   const terkunciAwal = !!jadwal?.locked, rayonJadwalAwal = jadwal?.rayon || []
   const sisir = !!jadwal?.sisir
+  const keluar = jadwal?.keluar || []   // kecamatan yang dikeluarkan admin dari jadwal hari ini (kalender Schedule)
   const list: Baris[] = rows
+    .filter(r => sisir || !(r.rayon != null && jadwal?.rayon.includes(r.rayon) && keluar.includes(kecamatanOutlet(r.district))))
     .map(r => ({ ...r, d: r.lat == null || !pos ? null : meters(pos.lat, pos.lng, r.lat, r.long as number) }))
     .filter(r => !q.trim() || (r.name + ' ' + r.address).toLowerCase().includes(q.trim().toLowerCase()))
     .sort((a, b) => (a.d ?? 1e12) - (b.d ?? 1e12))
@@ -80,7 +83,7 @@ export default function OutletList({ tz, me, rayon, setRayon, rows, loading, vis
       <a onClick={() => { closeMenu(); dlg.alert({ title: 'TaskPro', message: 'Aplikasi kunjungan dan penjualan Taskforce.' }) }}><Icon name="info" size={20} /> About</a></div></div>}
     {sheetRayon && <RayonSheet rayon={rayon} jadwal={rayonJadwal} perRayon={perRayon} onPilih={r => { setRayon(r); localStorage.setItem('rayon', String(r)); buzz(10) }} onClose={() => setSheetRayon(false)} />}
     {sheetLain && tujuanLain.length > 0 && <OutletLainSheet me={me} targets={tujuanLain} onClose={() => setSheetLain(false)} onChanged={() => onReload(true)} onToast={onToast} />}
-    {sheetLama && <OutletLamaSheet me={me} tz={tz} pos={pos} diDaftar={new Set(rows.map(r => r.id))} dikunjungi={visited} rayonHariIni={jadwal?.rayon || []} onClose={() => setSheetLama(false)} onChanged={() => onReload(true)} />}
+    {sheetLama && <OutletLamaSheet me={me} tz={tz} pos={pos} diDaftar={new Set(rows.map(r => r.id))} dikunjungi={visited} rayonHariIni={jadwal?.rayon || []} keluar={keluar} onClose={() => setSheetLama(false)} onChanged={() => onReload(true)} />}
     <PullRefresh aktif={!editMode && !form && !sheetRayon && !sheetLain && !sheetLama && !pilihTambah} onRefresh={() => { getPos(); onReload(true); buzz(10) }} />
     <div className={`ph-head light sambung ${editMode ? 'editing' : ''}`}>
       <div className="hrow">

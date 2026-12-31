@@ -112,8 +112,8 @@ export default function OutletForm({ me, rayon, rayonKunci, sisir, pos, outlet, 
         </div>
         {baru && String(f.name).trim() && <p className="fhint fsimpan">Disimpan sebagai <b>{f.prefix} {String(f.name).trim()}</b></p>}
         <div className="fdua">
-          {fld('Nama pemilik', <input data-f="owner" value={f.owner} onChange={e => set('owner', e.target.value)} />, 'owner', true)}
           {fld('No. HP', <input data-f="phone" inputMode="tel" value={f.phone} readOnly={menyusul} onChange={e => set('phone', e.target.value)} />, 'phone', true)}
+          {fld('Nama pemilik', <input data-f="owner" value={f.owner} onChange={e => set('owner', e.target.value)} />, 'owner', true)}
         </div>
         <button type="button" className={`menyusul ${menyusul ? 'on' : ''}`} aria-pressed={menyusul} onClick={() => set('phone', menyusul ? '' : HP_MENYUSUL)}>
           <span className="kotak" aria-hidden="true">{menyusul && <Icon name="check" size={14} />}</span> No. HP diisi di kunjungan berikutnya</button>

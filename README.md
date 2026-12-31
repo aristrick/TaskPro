@@ -116,3 +116,6 @@ Daftar HP berisi outlet baru hari ini (paling atas), outlet lama yang dipanggil 
 
 ## Migrasi 48 (setelah 47): pilihan "Rayon hari ini" saat Sisir
 Jalankan `48_migration.sql`. Di HP ada pilihan Rayon hari ini dan Sisir; outlet rayon hari ini tidak diulang di daftar Sisir maupun Outlet lama.
+
+## Migrasi 49 (setelah 48): kalender Schedule
+Jalankan `49_migration.sql`. Schedule menampilkan kalender bulanan; klik tanggal untuk melihat outlet atau mengubah rayon dan kecamatan khusus tanggal itu.

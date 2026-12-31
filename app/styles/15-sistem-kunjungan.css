@@ -15,3 +15,27 @@
 .olain-grid.olama-grid{grid-template-columns:repeat(2,1fr)}
 .olama-grid button b{text-align:center;line-height:1.25}
 .pilih-daftar{margin:10px 16px 4px}
+
+/* Kalender kunjungan (Schedule) */
+.kal-hd{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px} .kal-hd h3{margin:0}
+.kal-hd button{width:44px;padding:0;font-size:var(--fs-18,18px)}
+.kal-gulir{overflow-x:auto}
+.kal-grid{display:grid;grid-template-columns:repeat(7,minmax(96px,1fr));gap:6px;min-width:720px}
+.kal-nama{text-align:center;font-size:var(--fs-12);font-weight:700;color:var(--muted)}
+.kal-sel{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:3px;min-height:108px;padding:8px;text-align:left;background:var(--c-putih);color:var(--text);border:1px solid var(--line);border-radius:var(--rad-12);box-shadow:none;font-weight:500}
+.kal-sel:hover:not(:disabled){background:var(--c-abu-96)}
+.kal-sel.kini{border:2px solid var(--navy)} .kal-sel.lalu{background:var(--c-abu-96)}
+.kal-tgl{display:flex;justify-content:space-between;width:100%;font-weight:800;color:var(--navy)}
+.kal-tgl em{font-style:normal;font-size:var(--fs-11);color:var(--warn)}
+.kal-ry{display:flex;flex-wrap:wrap;gap:3px} .kal-ry i{font-style:normal;font-size:var(--fs-11);font-weight:700;padding:0 6px;border-radius:var(--rad-8);background:var(--navy-100);color:var(--navy)}
+.kal-kec{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-12);line-height:1.3}
+.kal-lagi,.kal-baru{font-size:var(--fs-11);color:var(--muted)} .kal-baru{font-weight:700;color:var(--navy)}
+.kal-tirai{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(18,39,77,.45)}
+.kal-pop{width:100%;max-width:440px;max-height:88dvh;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:20px;background:var(--c-putih);border-radius:var(--rad-16)}
+.kal-pop h3,.kal-pop p{margin:0}
+.kal-isi{display:flex;flex-direction:column;gap:10px}
+.kal-isi ul{list-style:none;margin:4px 0 0;padding:0} .kal-isi li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--line)} .kal-isi li small{color:var(--muted);text-align:right}
+.kal-pilih{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.kal-pilih button{min-height:40px;padding:0;background:var(--c-abu-96);color:var(--navy);box-shadow:none}
+.kal-pilih button.on,.kal-pilih button.on:hover:not(:disabled){background:var(--navy);color:var(--c-putih)}
+.kal-cek{display:flex;align-items:center;gap:10px;min-height:36px} .kal-cek input{width:20px;height:20px;min-height:20px;flex:none}
