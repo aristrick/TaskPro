@@ -8,6 +8,7 @@ import WeekBoard from '../../components/schedule/WeekBoard'
 import Ringkasan from '../../components/schedule/Ringkasan'
 import Icon from '../../components/Icon'
 import ProfilCard from '../../components/schedule/ProfilCard'
+import SisirPanel from '../../components/schedule/SisirPanel'
 import RayonPicker from '../../components/schedule/RayonPicker'
 import TambahOutletDialog from '../../components/schedule/TambahOutletDialog'
 import { SkelRows } from '../../components/Loaders'
@@ -20,7 +21,7 @@ import { dt, fetchAll } from '../../lib/rekap'
 import { friendly } from '../../lib/friendly'
 import { HARI, MINGGU, adalahSenin, gabungRayon, hariAwal, hariIniDi, hariTerisi, kodeRayon, labelHari, perRayon, ringkasRayon, seninDari, tambahHari, tanggalPanjang, type Baris, type OutletJadwal } from '../../lib/jadwal'
 
-type Cab = { id: string; kode: string; nama: string; tz: string; schedule_start: string | null }
+type Cab = { id: string; kode: string; nama: string; tz: string; schedule_start: string | null; sistem_kunjungan?: string }
 type Fl = { id: string; user_id: string; nama: string; cabang_id: string; project_id: string | null; schedule_locked: boolean }
 type Detail = { rows: Baris[]; outlets: OutletJadwal[]; last: string | null; posisi: { minggu: number; hari: number } | null; ganda24: boolean }   // ganda24: migrasi 24 (outlet ganda) sudah terpasang
 type OutletMentah = { id: number; ext_id: string | null; name: string; address: string; lat: number | null; long: number | null; rayon: number | null; outlet_rayon_tambahan?: { rayon: number }[] | null }
@@ -62,7 +63,8 @@ function Schedule() {
   const bisaKunci = role === 'mdm' || role === 'rmdm'
 
   async function loadDasar() {
-    const c = await supabase.from('cabang').select('id,kode,nama,tz,schedule_start').order('kode')
+    let c: { data: unknown[] | null; error: { code?: string; message: string } | null } = await supabase.from('cabang').select('id,kode,nama,tz,schedule_start,sistem_kunjungan').order('kode')
+    if (c.error && /sistem_kunjungan/.test(c.error.message)) c = await supabase.from('cabang').select('id,kode,nama,tz,schedule_start').order('kode')   // migrasi 46 belum dijalankan
     if (c.error) { if (/schedule_start|42703/.test(`${c.error.code} ${c.error.message}`)) setBelumMigrasi(true); else setGagal(friendly(c.error, 'Gagal memuat cabang')); return setReady(true) }
     const [f, p] = await Promise.all([
       supabase.from('profiles').select('id,user_id,nama,cabang_id,project_id,schedule_locked').eq('role', 'frontliner').order('user_id'),
@@ -190,6 +192,8 @@ function Schedule() {
     setCabang(l => l.map(x => (x.id === cab.id ? { ...x, schedule_start: v.tgl.trim() } : x))); setTab(null); segarkan()
   }
 
+  const sisir = cab?.sistem_kunjungan === 'SISIR'
+
   const efektif = tab ?? det?.posisi?.minggu ?? 1
   const hari = det && efektif > 0 ? hariSel ?? hariAwal(det.rows, efektif, det.posisi) : 1
   const idx = fls.findIndex(x => x.id === sel)
@@ -209,7 +213,8 @@ function Schedule() {
     {ready && gagal && <Empty icon="alert" title="Gagal memuat">{gagal}</Empty>}
     {ready && !belumMigrasi && !gagal && fls.length === 0 && <Empty icon="users" title="Belum ada frontliner">Buat akun frontliner di menu Frontliner, lalu atur jadwalnya di sini.</Empty>}
 
-    {fl && <>
+    {fl && cab && sisir && <SisirPanel key={fl.id} frontlinerId={fl.id} tz={cab.tz} />}
+    {fl && !sisir && <>
       <ProfilCard nama={fl.nama} userId={fl.user_id} project={projects.find(p => p.id === fl.project_id)?.name} checkin={det?.last || undefined} terkunci={fl.schedule_locked}
         bisaKunci={bisaKunci} onKunci={kunci} posisi={det?.posisi || null} awalSiklus={cab?.schedule_start || null} bisaAtur={bisaKunci} onAtur={aturSiklus} onIsi={isiUrut} bisaUbah={!!det} />
       <div className="sc-tabbar"><div className="sc-tabs" role="tablist" aria-label="Pilih minggu">

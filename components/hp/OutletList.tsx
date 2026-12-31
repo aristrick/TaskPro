@@ -8,16 +8,17 @@ import { useDialog } from '../Dialog'
 import { buzz, fmt, meters, ringkasAlamat } from '../../lib/hp'
 import RayonSheet from './RayonSheet'
 import OutletLainSheet from './OutletLainSheet'
+import OutletLamaSheet from './OutletLamaSheet'
 import RayonBulat from '../RayonBulat'
 import PullRefresh from './PullRefresh'
-import { kodeRayon, labelHari, ringkasRayon, type JadwalHariIni } from '../../lib/jadwal'
+import { kodeRayon, labelHari, rapiKecamatan, ringkasRayon, type JadwalHariIni } from '../../lib/jadwal'
 import type { Me, Outlet, Posisi } from '../../lib/types'
 
 type Baris = Outlet & { d: number | null }
 
 // Tab "Input": judul, pencarian dan rayon, progres kunjungan, lalu daftar outlet (terdekat dulu). Mode Edit Outlet dan menu ada di sini.
-export default function OutletList({ me, rayon, setRayon, rows, loading, visited, perRayon, pos, getPos, lokMuat, busy, busyId, err, onMasuk, onReload, onToast, bar, luring, jadwal }: {
-  me: Me; rayon: number; setRayon: (r: number) => void; rows: Outlet[]; loading: boolean; visited: Set<number>; perRayon: Record<number, number>; pos: Posisi | null; getPos: () => void; lokMuat?: boolean
+export default function OutletList({ tz, me, rayon, setRayon, rows, loading, visited, perRayon, pos, getPos, lokMuat, busy, busyId, err, onMasuk, onReload, onToast, bar, luring, jadwal }: {
+  tz: string; me: Me; rayon: number; setRayon: (r: number) => void; rows: Outlet[]; loading: boolean; visited: Set<number>; perRayon: Record<number, number>; pos: Posisi | null; getPos: () => void; lokMuat?: boolean
   busy: boolean; busyId: number | null; err: string; onMasuk: (r: Outlet) => void; onReload: (keep?: boolean) => void; onToast: (t: string) => void; bar?: ReactNode; luring?: boolean; jadwal?: JadwalHariIni | null }) {
   const dlg = useDialog()
   const [q, setQ] = useState('')
@@ -26,6 +27,7 @@ export default function OutletList({ me, rayon, setRayon, rows, loading, visited
   const [menu, setMenu] = useState(false)
   const [closingMenu, setClosingMenu] = useState(false)
   const [sheetRayon, setSheetRayon] = useState(false)
+  const [sheetLama, setSheetLama] = useState(false)   // sisir: panggil outlet lama
   const [sheetLain, setSheetLain] = useState(false)   // sheet "Outlet dari rayon lain"
   const [pilihTambah, setPilihTambah] = useState(false)   // pilihan di atas tombol + (outlet baru / dari rayon lain)
   const [savedId, setSavedId] = useState<number | null>(null)
@@ -39,23 +41,29 @@ export default function OutletList({ me, rayon, setRayon, rows, loading, visited
   useEffect(() => { document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#F2F4F9'); return () => document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#F2F4F9') }, [editMode])
 
   const terkunciAwal = !!jadwal?.locked, rayonJadwalAwal = jadwal?.rayon || []
+  const sisir = !!jadwal?.sisir
+  const [kec, setKec] = useState('')
+  const daftarKec = sisir ? [...new Set(rows.map(r => rapiKecamatan(r.district as string | null)).filter(Boolean))].sort() : []
   const list: Baris[] = rows
+    .filter(r => !sisir || !kec || rapiKecamatan(r.district as string | null) === kec)
     .map(r => ({ ...r, d: r.lat == null || !pos ? null : meters(pos.lat, pos.lng, r.lat, r.long as number) }))
     .filter(r => !q.trim() || (r.name + ' ' + r.address).toLowerCase().includes(q.trim().toLowerCase()))
     .sort((a, b) => (a.d ?? 1e12) - (b.d ?? 1e12))
   // Outlet yang ditambahkan dari rayon lain (rayon utamanya bukan rayon yang sedang dibuka) tampil di paling atas, terdekat dulu,
   // di bagian tersendiri, lalu outlet asli rayon hari itu. Pengurutan terdekat tetap berlaku di dalam masing-masing bagian.
   const rayonAktif = terkunciAwal ? rayonJadwalAwal : [rayon]
-  const dariLain = (r: Baris) => r.rayon != null && !rayonAktif.includes(r.rayon)
-  const tambah = list.filter(dariLain), asli = list.filter(r => !dariLain(r)), urut = [...tambah, ...asli]
+  const dariLain = (r: Baris) => !sisir && r.rayon != null && !rayonAktif.includes(r.rayon)
+  const tambah = list.filter(dariLain), asli = list.filter(r => !dariLain(r))
+  const baru = sisir ? list.filter(r => r.baru).sort((a, b) => (b.created_at || '').localeCompare(a.created_at || '')) : []
+  const urut = sisir ? [...baru, ...list.filter(r => !r.baru)] : [...tambah, ...asli]
   const done = rows.filter(r => visited.has(r.id)).length
   // Jadwal dikunci MDM/RMDM: rayon tidak bisa dipilih, daftar mengikuti rayon jadwal hari ini.
   const terkunci = !!jadwal?.locked, rayonJadwal = jadwal?.rayon || []
-  const namaRayon = terkunci ? (rayonJadwal.length ? ringkasRayon(rayonJadwal) : 'Tidak ada jadwal') : kodeRayon(rayon)
+  const namaRayon = sisir ? 'Sisir' : terkunci ? (rayonJadwal.length ? ringkasRayon(rayonJadwal) : 'Tidak ada jadwal') : kodeRayon(rayon)
   const selesai = rows.length > 0 && done === rows.length, sudahSelesai = useRef(false)
   useEffect(() => { if (selesai && !sudahSelesai.current) { sudahSelesai.current = true; buzz(40) } if (!selesai) sudahSelesai.current = false }, [selesai])   // getar singkat sekali saat semua outlet selesai
   const tujuanLain = terkunci ? rayonJadwal : [rayon]   // rayon yang boleh menerima outlet dari rayon lain (jadwal terkunci: hanya rayon hari ini)
-  const bisaLain = !editMode && !luring && tujuanLain.length > 0
+  const bisaLain = !editMode && !luring && (sisir || tujuanLain.length > 0)
   useEffect(() => {   // tombol Escape menutup pilihan tambah outlet
     if (!pilihTambah) return
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setPilihTambah(false) }
@@ -63,10 +71,10 @@ export default function OutletList({ me, rayon, setRayon, rows, loading, visited
   }, [pilihTambah])
   // Tombol +: bila outlet dari rayon lain tidak bisa dipakai (luring / tidak ada jadwal), langsung buka form outlet baru.
   const tekanTambah = () => { if (!bisaLain) return setForm('new'); buzz(10); setPilihTambah(v => !v) }
-  const saranJadwal = !terkunci && rayonJadwal.length > 0 && !rayonJadwal.includes(rayon) ? rayonJadwal[0] : null   // petunjuk saja: tidak mengubah pilihan sendiri
+  const saranJadwal = !sisir && !terkunci && rayonJadwal.length > 0 && !rayonJadwal.includes(rayon) ? rayonJadwal[0] : null   // petunjuk saja: tidak mengubah pilihan sendiri
 
   return (<>
-    {form && <OutletForm me={me} rayon={terkunci && rayonJadwal.length ? rayonJadwal[0] : rayon} rayonKunci={terkunci} pos={pos} outlet={form === 'new' ? null : form} onClose={() => setForm(null)} onSaved={() => { const id = form !== 'new' ? form?.id : null; setForm(null); onReload(true); onToast('Outlet tersimpan'); if (id) { setSavedId(id); setTimeout(() => setSavedId(null), 2000) } }}
+    {form && <OutletForm me={me} sisir={sisir} rayon={terkunci && rayonJadwal.length ? rayonJadwal[0] : rayon} rayonKunci={terkunci} pos={pos} outlet={form === 'new' ? null : form} onClose={() => setForm(null)} onSaved={() => { const id = form !== 'new' ? form?.id : null; setForm(null); onReload(true); onToast('Outlet tersimpan'); if (id) { setSavedId(id); setTimeout(() => setSavedId(null), 2000) } }}
       onDeleted={(r: string) => { setForm(null); setEditMode(false); onReload(); onToast(r === 'deleted' ? 'Outlet dihapus' : 'Outlet dinonaktifkan') }} />}
     {menu && <div className={`drawer ${closingMenu ? 'out' : ''}`} onClick={closeMenu}><div onClick={e => e.stopPropagation()}>
       <h3>Menu</h3>
@@ -75,16 +83,20 @@ export default function OutletList({ me, rayon, setRayon, rows, loading, visited
       <a onClick={() => { closeMenu(); dlg.alert({ title: 'TaskPro', message: 'Aplikasi kunjungan dan penjualan Taskforce.' }) }}><Icon name="info" size={20} /> About</a></div></div>}
     {sheetRayon && <RayonSheet rayon={rayon} jadwal={rayonJadwal} perRayon={perRayon} onPilih={r => { setRayon(r); localStorage.setItem('rayon', String(r)); buzz(10) }} onClose={() => setSheetRayon(false)} />}
     {sheetLain && tujuanLain.length > 0 && <OutletLainSheet me={me} targets={tujuanLain} onClose={() => setSheetLain(false)} onChanged={() => onReload(true)} onToast={onToast} />}
-    <PullRefresh aktif={!editMode && !form && !sheetRayon && !sheetLain && !pilihTambah} onRefresh={() => { getPos(); onReload(true); buzz(10) }} />
+    {sheetLama && <OutletLamaSheet me={me} tz={tz} pos={pos} diDaftar={new Set(rows.map(r => r.id))} onClose={() => setSheetLama(false)} onChanged={() => onReload(true)} />}
+    <PullRefresh aktif={!editMode && !form && !sheetRayon && !sheetLain && !sheetLama && !pilihTambah} onRefresh={() => { getPos(); onReload(true); buzz(10) }} />
     <div className={`ph-head light sambung ${editMode ? 'editing' : ''}`}>
       <div className="hrow">
         <button className="icon" aria-label="Menu" onClick={() => setMenu(true)}><Icon name="dots" /></button>
         <div className="ph-judul">
           <h1>{editMode ? 'Edit Outlet' : 'Input Selling'}</h1>
-          {!editMode && <span className="ph-progres"><span className={`ph-angka ${selesai ? 'done' : ''}`} role="progressbar" aria-label="Progres kunjungan" aria-valuemin={0} aria-valuemax={rows.length} aria-valuenow={done}>{selesai && <Icon name="check" size={13} />}{done}/{rows.length}</span> dikunjungi</span>}
+          {!editMode && <span className="ph-progres"><span className={`ph-angka ${selesai ? 'done' : ''}`} role="progressbar" aria-label="Progres kunjungan" aria-valuemin={0} aria-valuemax={rows.length} aria-valuenow={done}>{selesai && <Icon name="check" size={13} />}{sisir ? done : `${done}/${rows.length}`}</span> {sisir ? 'dikunjungi hari ini' : 'dikunjungi'}</span>}
         </div>
         {editMode
           ? <button className="donebtn" onClick={() => setEditMode(false)}><Icon name="check" size={18} /> Selesai</button>
+          : sisir
+            ? (daftarKec.length > 0 && <select className="rayonbtn" aria-label="Saring kecamatan" style={{ maxWidth: 170 }} value={kec} onChange={e => { setKec(e.target.value) }}>
+                <option value="">Semua kecamatan</option>{daftarKec.map(k => <option key={k}>{k}</option>)}</select>)
           : terkunci
             ? <div className="rayon-kunci" role="status" aria-label={`Rayon dikunci mengikuti jadwal: ${namaRayon}`} title="Rayon mengikuti jadwal yang ditetapkan admin"><Icon name="lock" size={16} />{namaRayon}</div>
             : <button className="rayonbtn" aria-label={`Rayon ${namaRayon}, ketuk untuk mengganti`} aria-haspopup="dialog" onClick={() => setSheetRayon(true)}>{namaRayon}<Icon name="chevron" size={16} className="rot90" /></button>}
@@ -104,11 +116,14 @@ export default function OutletList({ me, rayon, setRayon, rows, loading, visited
     {loading ? <SkelRows n={6} /> : list.length === 0 && luring ? <div className="empty"><b>Daftar outlet butuh sinyal</b><p className="muted">Check-in baru bisa dilakukan setelah sinyal kembali. Check-out yang tersimpan di HP akan terkirim otomatis.</p></div>
       : terkunci && rayonJadwal.length === 0 ? <div className="empty"><b>Tidak ada jadwal kunjungan hari ini</b><p className="muted">Jadwal Anda dikunci oleh admin dan hari ini tidak ada rayon yang dijadwalkan. Hubungi MDS atau MDM jika ini keliru.</p></div>
       : list.length === 0 && q.trim() ? <div className="empty"><b>Outlet tidak ditemukan</b><p className="muted">Tidak ada outlet di {namaRayon} yang cocok dengan “{q.trim()}”.</p></div>
+      : list.length === 0 && sisir ? <div className="empty"><b>Daftar hari ini masih kosong</b><p className="muted">Tekan tombol + untuk menambah outlet baru atau memanggil outlet lama.</p></div>
       : list.length === 0 ? <div className="empty"><b>Belum ada outlet di rayon {namaRayon}</b><p className="muted">{terkunci ? 'Hubungi MDS atau MDM untuk menambahkan outlet di rayon jadwal Anda.' : 'Pilih rayon lain, atau tambah outlet baru dengan tombol + di kanan bawah.'}</p></div>
       : urut.map((r, i) => {
         const dekat = r.lat != null && r.d != null && r.d <= 50
         const rs = r.rayons || [], ganda = rs.length > 1
         return <Fragment key={r.id}>
+          {baru.length > 0 && i === 0 && <div className="sec-lbl lain" role="heading" aria-level={2}>Outlet baru hari ini <span>{baru.length}</span></div>}
+          {sisir && i === baru.length && <div className="sec-lbl asli" role="heading" aria-level={2}>Outlet lama hari ini <span>{urut.length - baru.length}</span></div>}
           {tambah.length > 0 && i === 0 && <div className="sec-lbl lain" role="heading" aria-level={2}>Ditambahkan dari rayon lain <span>{tambah.length}</span></div>}
           {tambah.length > 0 && i === tambah.length && <div className="sec-lbl asli" role="heading" aria-level={2}>Outlet rayon {namaRayon} <span>{asli.length}</span></div>}
           <div className={`item ${r.lat == null ? 'nolat-row' : ''} ${savedId === r.id ? 'flash' : ''}`} style={{ ['--i' as string]: Math.min(i, 10) }} onClick={() => !busy && (editMode ? setForm(r) : onMasuk(r))}>
@@ -125,7 +140,7 @@ export default function OutletList({ me, rayon, setRayon, rows, loading, visited
     {pilihTambah && bisaLain && <>
       <div className="fab-latar" aria-hidden="true" onClick={() => setPilihTambah(false)} />
       <div className="fab-menu" role="group" aria-label="Pilihan tambah outlet">
-        <button type="button" onClick={() => { setPilihTambah(false); setSheetLain(true) }}><Icon name="search" size={20} /> Outlet dari rayon lain</button>
+        <button type="button" onClick={() => { setPilihTambah(false); if (sisir) setSheetLama(true); else setSheetLain(true) }}><Icon name="search" size={20} /> {sisir ? 'Outlet lama' : 'Outlet dari rayon lain'}</button>
         <button type="button" autoFocus onClick={() => { setPilihTambah(false); setForm('new') }}><Icon name="plus" size={20} /> Outlet baru</button>
       </div>
     </>}

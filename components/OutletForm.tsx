@@ -12,7 +12,7 @@ import { KATEGORI, ACCOUNTS, PREFIX, JENIS, HP_MENYUSUL } from '../lib/const'
 import Pilih from './ui/Pilih'
 
 // Tambah/Edit outlet di HP. Nilai awal diisi otomatis (lokasi, alamat, kota/kecamatan/kelurahan, rayon aktif).
-export default function OutletForm({ me, rayon, rayonKunci, pos, outlet, onClose, onSaved, onDeleted }: any) {
+export default function OutletForm({ me, rayon, rayonKunci, sisir, pos, outlet, onClose, onSaved, onDeleted }: any) {
   const dlg = useDialog()
   const baru = !outlet
   const wilayah = { province_name: '', city_name: '', district: '', village: '' }
@@ -63,7 +63,7 @@ export default function OutletForm({ me, rayon, rayonKunci, pos, outlet, onClose
     !/^[0-9+\- ]{8,16}$/.test(String(f.phone).trim()) && { k: 'phone', label: 'No. HP', msg: 'No. HP tidak valid (8–16 angka)' },
     !String(f.address).trim() && { k: 'address', label: 'Alamat', msg: 'Alamat wajib diisi' },
     !lokOk && { k: 'lat', label: 'Lokasi', msg: 'Lokasi (lat/long) wajib valid' },
-    !(+f.rayon >= 1 && +f.rayon <= 24) && { k: 'rayon', label: 'Rayon', msg: 'Rayon harus 1–24' },
+    !sisir && !(+f.rayon >= 1 && +f.rayon <= 24) && { k: 'rayon', label: 'Rayon', msg: 'Rayon harus 1–24' },
   ].filter(Boolean)) as { k: string; label: string; msg: string }[]
   const salah = (k: string) => tried && masalah.some(x => x.k === k)
   async function simpan() {
@@ -74,7 +74,7 @@ export default function OutletForm({ me, rayon, rayonKunci, pos, outlet, onClose
     }
     setBusy(true)
     const n = (v: any) => (String(v).trim() ? String(v).trim() : null)
-    const d: any = { address: f.address.trim(), lat: la, long: lo, category: f.category, account: f.account, owner: f.owner.trim(), phone: f.phone.trim(), rayon: +f.rayon,
+    const d: any = { address: f.address.trim(), lat: la, long: lo, category: f.category, account: f.account, owner: f.owner.trim(), phone: f.phone.trim(), ...(sisir ? {} : { rayon: +f.rayon }),
       province_name: n(f.province_name), city_name: n(f.city_name), district: n(f.district), village: n(f.village) }
     const { error } = baru
       ? await supabase.from('outlets').insert({ ...d, name: `${f.prefix} ${f.name.trim()}`, cabang_id: me.cabang_id, kode_md: me.user_id, status: 'AKTIF' })
@@ -90,11 +90,11 @@ export default function OutletForm({ me, rayon, rayonKunci, pos, outlet, onClose
     <div className={`modal ${out ? 'out' : ''}`}><div>
       <div className="row"><h3 style={{ margin: 0 }}>{baru ? 'Tambah Outlet' : 'Edit Outlet'}</h3><div className="grow" /><button className="ghost" onClick={close}><Icon name="close" size={16} /> Tutup</button></div>
       <p className="muted" style={{ margin: '0 0 12px', fontSize: 13 }}>{baru ? 'Outlet ID dan kode outlet dibuat otomatis saat disimpan.' : `Kode ${outlet.code} · Outlet ID ${outlet.ext_id || '-'}`} · <i className="req">*</i> wajib diisi</p>
-      <section className="fsec rayon">
+      {!sisir && <section className="fsec rayon">
         <div className="fsec-h"><span className="fico"><Icon name="list" size={18} /></span><div><b>Rayon kunjungan</b><small>{rayonKunci ? 'Jadwal dikunci: rayon outlet hanya bisa diubah admin' : 'Outlet ini masuk ke rayon yang dipilih'}</small></div></div>
         <Pilih data-f="rayon" className="bigsel" aria-label="Rayon" value={f.rayon} disabled={!!rayonKunci} onChange={e => set('rayon', e.target.value)}>
           {Array.from({ length: 24 }, (_, i) => <option key={i} value={i + 1}>R{String(i + 1).padStart(2, '0')}</option>)}</Pilih>
-      </section>
+      </section>}
 
       <section className="fsec">
         <div className="fsec-t">Data outlet</div>

@@ -65,6 +65,24 @@ export function useOutlets(me: Me | null, visitId: string | undefined, tz: strin
   const load = useCallback((keep?: boolean) => {
     if (!me || kunci === undefined) return
     if (keep !== true) setLoading(true)
+    if (kunci?.startsWith('sisir')) {   // sistem sisir: daftar harian = outlet baru hari ini + outlet lama yang dipanggil + yang sudah dikunjungi
+      ;(async () => {
+        const hariIni = kunci.slice(6), mulai = startOfDay(tz)
+        const [baru, dipanggil, kunjungan] = await Promise.all([
+          supabase.from('outlets').select('id').eq('created_by', me.id).gte('created_at', mulai),
+          supabase.from('daftar_sisir').select('outlet_id').eq('tanggal', hariIni),
+          supabase.from('visits').select('outlet_id').eq('frontliner_id', me.id).gte('checkin_at', mulai)])
+        const idBaru = new Set((baru.data || []).map((x: { id: number }) => x.id))
+        const ids = [...new Set([...idBaru, ...[...(dipanggil.data || []), ...(kunjungan.data || [])].map((x: { outlet_id: number }) => x.outlet_id)])]
+        let all: Outlet[] = []
+        for (let i = 0; i < ids.length; i += 150) {
+          const { data } = await supabase.from('outlets').select('*').eq('status', 'AKTIF').in('id', ids.slice(i, i + 150))
+          all = all.concat((data || []) as Outlet[])
+        }
+        setRows(all.map(o => ({ ...o, baru: idBaru.has(o.id) }))); setLoading(false)
+      })()
+      return
+    }
     const kunciRayon = kunci === null ? null : kunci.split(',').filter(Boolean).map(Number)
     if (kunciRayon && !kunciRayon.length) { setRows([]); setLoading(false); return }   // terkunci dan hari ini tanpa jadwal
     // dibaca berhalaman (1000 per permintaan) agar rayon besar tidak terpotong diam-diam
@@ -105,7 +123,7 @@ export function useOutlets(me: Me | null, visitId: string | undefined, tz: strin
       }
       setRows(all.map(({ outlet_rayon_tambahan: t, ...o }) => ({ ...o, rayons: gabungRayon(o.rayon, t as { rayon: number }[] | null) } as Outlet))); setLoading(false)
     })()
-  }, [me, rayon, kunci])
+  }, [me, rayon, kunci, tz])
   useEffect(() => { load() }, [load])
   useEffect(() => {
     if (me) supabase.from('visits').select('outlet_id').eq('frontliner_id', me.id).gte('checkin_at', startOfDay(tz))

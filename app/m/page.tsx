@@ -8,7 +8,7 @@ import { loadMe } from '../../lib/auth'
 import { logout, keluarLokal, useHeartbeat } from '../../lib/sesi'
 import { useDialog } from '../../components/Dialog'
 import { rekap, rapikanRekap, VSEL, startOfDay, fetchAll, day } from '../../lib/rekap'
-import { ringkasRayon } from '../../lib/jadwal'
+import { hariIniDi, ringkasRayon } from '../../lib/jadwal'
 import { friendly } from '../../lib/friendly'
 import StokForm from '../../components/StokForm'
 import RekapTab from '../../components/hp/RekapTab'
@@ -67,7 +67,7 @@ export default function Frontliner() {
 
   const { pos, setPos, gps, getPos, lokMuat } = useGps()
   const jd = useJadwal(me, !!snap)
-  const o = useOutlets(me, visit?.id, tz, jd.siap ? (jd.jadwal?.locked ? jd.jadwal.rayon.join(',') : null) : undefined)
+  const o = useOutlets(me, visit?.id, tz, jd.siap ? (jd.jadwal?.sisir ? `sisir:${hariIniDi(tz)}` : jd.jadwal?.locked ? jd.jadwal.rayon.join(',') : null) : undefined)
   const stokH = useStok(me, visit?.id, snap)
   const ctx = useKonteks(me, visit, snap)
   useDraft(visit?.id, qty, setQty)
@@ -292,7 +292,7 @@ export default function Frontliner() {
       {cetakOn && prefOpen && <PrinterSettings pref={pref} onChange={setPref} onClose={() => setPrefOpen(false)} onToast={say} />}
       {overlays}
       {tab === 'sell'
-        ? <OutletList me={me} rayon={o.rayon} setRayon={o.setRayon} rows={o.rows} loading={o.loading} visited={o.visited} perRayon={o.perRayon} pos={pos} getPos={getPos} lokMuat={lokMuat}
+        ? <OutletList tz={tz} me={me} rayon={o.rayon} setRayon={o.setRayon} rows={o.rows} loading={o.loading} visited={o.visited} perRayon={o.perRayon} pos={pos} getPos={getPos} lokMuat={lokMuat}
             busy={busy} busyId={busyId} err={err} onMasuk={masuk} onReload={o.load} onToast={say} luring={!!snap} jadwal={jd.jadwal}
             bar={<>{barOffline}<OutboxBar n={antrean.n} mengirim={antrean.mengirim} onKirim={antrean.kirim} /></>} />
         : <>
@@ -305,7 +305,7 @@ export default function Frontliner() {
               <div className="bigtitle lengkung" aria-hidden="true"><Ombak kunci="profile" /></div></>}
           </>}
       {tab === 'rekap' && <RekapTab rk={rk} sel={sel} sub={sub} tz={tz} onPick={x => { setSub('fwd'); setSel(x) }} />}
-      {tab === 'profile' && <ProfileTab nama={me.nama} userId={me.user_id} stokSum={stokSum} rayonHariIni={jd.jadwal?.rayon?.length ? ringkasRayon(jd.jadwal.rayon) : null} kunjunganHariIni={o.visited.size} penjualanHariIni={hariIni} onStok={() => setStokOpen(true)} onLogout={keluarAkun} onPasang={pasangApp} cetak={cetakOn} onPrinter={() => setPrefOpen(true)}
+      {tab === 'profile' && <ProfileTab nama={me.nama} userId={me.user_id} stokSum={stokSum} rayonHariIni={jd.jadwal?.sisir ? 'Sisir' : jd.jadwal?.rayon?.length ? ringkasRayon(jd.jadwal.rayon) : null} kunjunganHariIni={o.visited.size} penjualanHariIni={hariIni} onStok={() => setStokOpen(true)} onLogout={keluarAkun} onPasang={pasangApp} cetak={cetakOn} onPrinter={() => setPrefOpen(true)}
         onReprint={() => { const s = muatTerakhir(); if (s) setStruk({ ...s, cabang: s.cabang || cabangAlamat || undefined, cetakan: (s.cetakan || 1) + 1 }) }}   // cetak ulang: "Cetakan ke 2", dst.
         printerInfo={`${pref.metode === 'bt' ? 'Printer Bluetooth' : pref.metode === 'rawbt' ? 'RawBT' : 'Dialog cetak sistem'} · ${pref.lebar === 32 ? '58' : '80'} mm`}
         strukInfo={terakhir ? `${terakhir.outlet} · ${terakhir.waktu}` : null} />}

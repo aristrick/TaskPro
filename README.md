@@ -107,3 +107,9 @@ Logo dilacak dari berkas resmi `TaskPro_Logo.png` menjadi vektor (`lib/logo.ts`,
 - **Satu SDM satu project** dan hanya dari cabang yang sama; SDM yang sudah di project lain tidak muncul di daftar tambah.
 - **Biaya hanya terlihat oleh MDS, RMDM, dan MDM** (dijaga di database). Frontliner, TL, dan Kormot tidak bisa melihatnya. **Cost ratio** = biaya per SDM / omzet bulan periode, tampil di popup project.
 - Penjelasan lengkap: `docs/PROJECT.md`.
+
+## Migrasi 46 (jalankan `46_migration.sql` sekali, setelah 45): sistem Rayon atau Sisir
+MDM memilih per cabang di **Pengaturan > Aturan & Sistem** (bawaan: Rayon). Mode Sisir: frontliner tidak memilih rayon, semua outlet miliknya tampil terdekat dulu dengan saringan kecamatan, outlet baru tanpa rayon, kunci jadwal tidak berlaku, dan Schedule menampilkan kalender tagging serta kunjungan per tanggal. Tagging hanya tercatat untuk outlet yang dibuat setelah migrasi ini. Saat kembali ke Rayon, outlet tanpa rayon perlu diberi rayon agar tampil.
+
+## Migrasi 47 (jalankan `47_migration.sql` sekali, setelah 46): daftar harian Sisir
+Daftar HP berisi outlet baru hari ini (paling atas), outlet lama yang dipanggil lewat tombol +, dan yang sudah dikunjungi hari ini. Keesokan harinya daftar kosong lagi. Data outlet tidak berubah.
