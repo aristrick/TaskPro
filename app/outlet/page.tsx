@@ -40,6 +40,7 @@ function Outlet() {
   const [kmd, setKmd] = useState(''); const [kmds, setKmds] = useState<string[]>([])
   const [cid, setCid] = useState(''); const [q, setQ] = useState(''); const [rayon, setRayon] = useState(''); const [page, setPage] = useState(0)
   const [rows, setRows] = useState<any[]>([]); const [total, setTotal] = useState(0); const [loading, setLoading] = useState(true)
+  const [sisirSaja, setSisirSaja] = useState(false)   // hanya outlet hasil sistem Sisir (migrasi 50)
   const [ed, setEd] = useState<any>(null); const [err, setErr] = useState(''); const [tanpa, setTanpa] = useState(false)
   useEffect(() => { supabase.rpc('kode_md_list').then(({ data }) => setKmds((data as string[]) || [])) }, [])
   useEffect(() => { supabase.from('cabang').select('id,kode,nama').order('kode').then(({ data }) => setCabang(data || [])) }, [])
@@ -64,6 +65,7 @@ function Outlet() {
     if (rayon) s = s.eq('rayon', +rayon)
     if (kmd) s = ids.length ? s.or(`kode_md.eq.${kmd},id.in.(${ids.join(',')})`) : s.eq('kode_md', kmd)
     if (tanpa) s = s.or('lat.is.null,long.is.null')
+    if (sisirSaja) s = s.not('sisir_pada', 'is', null)
     const t = q.replace(/[,()%]/g, ' ').trim()
     if (t) s = s.or(`name.ilike.%${t}%,code.ilike.%${t}%,kode_md.ilike.%${t}%`)
     return s
@@ -94,7 +96,7 @@ function Outlet() {
       const data = rows.map(o => ({ 'Outlet ID': o.ext_id || '', 'Outlet Code': o.code, Cabang: kd[o.cabang_id] || '', 'Kode MD': o.kode_md || '', Rayon: o.rayon ? 'R' + String(o.rayon).padStart(2, '0') : '',
         Cycle: o.cycle || '', Name: o.name, Address: o.address, Province: o.province_name || '', City: o.city_name || '', District: o.district || '', Village: o.village || '',
         Latitude: o.lat ?? '', Longitude: o.long ?? '', Category: o.category || '', Account: o.account || '', 'Profile Outlet': o.profile_outlet || '', Owner: o.owner || '', Phone: o.phone || '',
-        Status: o.status, 'Created at': o.created_at ? dt(o.created_at) : '', ...o._klon, ...(pos ? { 'Jarak (m)': jarakM(o) == null ? '' : Math.round(jarakM(o)!) } : {}) }))
+        Status: o.status, 'Created at': o.created_at ? dt(o.created_at) : '', Penanda: o.sisir_pada ? 'SISIR' : '', 'Tanggal Sisir': o.sisir_pada ? dt(o.sisir_pada) : '', ...o._klon, ...(pos ? { 'Jarak (m)': jarakM(o) == null ? '' : Math.round(jarakM(o)!) } : {}) }))
       const { unduhXlsx } = await import('../../lib/excel')
       await unduhXlsx(`${single ? 'DMP_SINGLE_COUNTING' : 'OUTLET'}_${day(new Date())}.xlsx`, single ? 'DMP SINGLE' : 'OUTLET', data)
     } catch (e: any) { dlg.alert({ title: 'Gagal mengunduh', message: e.message || 'Terjadi kesalahan.', tone: 'danger', icon: 'close' }) }
@@ -138,7 +140,7 @@ function Outlet() {
     const { error } = await supabase.rpc('outlet_clone_lepas', { p_outlet: o.id, p_kode_md: kmdClone })
     if (error) return void dlg.alert({ title: 'Gagal', message: error.message, tone: 'danger', icon: 'close' }); load()
   }
-  useEffect(() => { const t = setTimeout(load, 300); return () => clearTimeout(t) }, [cid, rayon, q, page, kmd, tanpa])
+  useEffect(() => { const t = setTimeout(load, 300); return () => clearTimeout(t) }, [cid, rayon, q, page, kmd, tanpa, sisirSaja])
   const kode = (id: string) => cabang.find(c => c.id === id)?.kode
 
   async function save() {
@@ -162,7 +164,7 @@ function Outlet() {
   const kepala = <thead><tr><th>Kode</th><th>Outlet</th><th>Rayon · KODE MD</th><th>Koordinat</th><th>Status</th><th className="jr">Jarak</th><th>Dibuat</th><th /></tr></thead>
   const baris = (r: any) => <tr key={r.id} className={`klik ${r.lat == null || r.long == null ? 'nolat-tr' : ''}`} onClick={() => { setEd({ ...r }); setErr('') }}>
         <td className="nowrap ot-kode">{r.code}</td>
-        <td className="ot-nama"><b>{r.name}</b><TitikTransaksi id={r.id} />{r.address && <small title={r.address}>{r.address}</small>}</td>
+        <td className="ot-nama"><b>{r.name}</b>{r.sisir_pada && <span className="rtag" style={{ marginLeft: 6 }}>SISIR</span>}<TitikTransaksi id={r.id} />{r.address && <small title={r.address}>{r.address}</small>}</td>
         <td className="ot-ry"><b>{r.rayon ? 'R' + String(r.rayon).padStart(2, '0') : '-'}</b><small>{r.kode_md || '-'}</small></td>
         <td className="ot-koor">{r.lat == null || r.long == null ? <span className="nolat-badge"><Icon name="alert" size={14} /> Belum ada lokasi</span> : <><span>{Number(r.lat).toFixed(6)}</span><span>{Number(r.long).toFixed(6)}</span></>}</td>
         <td className="ot-st"><StatusChip tone={r.status === 'AKTIF' ? 'on' : 'off'}>{r.status === 'AKTIF' ? 'Aktif' : 'Nonaktif'}</StatusChip>
@@ -192,6 +194,7 @@ function Outlet() {
         <button type="button" className={`fchip ${dekat ? 'on' : ''}`} aria-pressed={dekat} onClick={() => { setDekat(!dekat); setSama(false); if (!dekat) ambilLokasi() }}><Icon name="pin" size={16} /> Outlet terdekat</button>
         <button type="button" className={`fchip ${sama ? 'on' : ''}`} aria-pressed={sama} onClick={() => { setSama(!sama); setDekat(false) }}><Icon name="building" size={16} /> Satu lokasi</button>
         <button type="button" className={`fchip ${pos ? 'on' : ''}`} onClick={ambilLokasi} disabled={lokMsg.endsWith('…')} aria-busy={lokMsg.endsWith('…')} aria-label="Hitung jarak dari lokasi saya">{!lokMsg.endsWith('…') && <Icon name="locate" size={16} />} {lokMsg.endsWith('…') ? 'Memperbarui…' : pos ? 'Jarak aktif · perbarui' : 'Hitung jarak'}</button>
+        <label className={`fchip chipcheck ${sisirSaja ? 'on' : ''}`}><input type="checkbox" checked={sisirSaja} onChange={e => { setSisirSaja(e.target.checked); setPage(0) }} /><Icon name="list" size={16} /> Hasil Sisir</label>
         <label className={`fchip chipcheck ${tanpa ? 'on' : ''}`}><input type="checkbox" checked={tanpa} onChange={e => { setTanpa(e.target.checked); setPage(0) }} /><Icon name="alert" size={16} /> Tanpa koordinat</label>
       </div>
     </div>

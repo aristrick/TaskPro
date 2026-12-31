@@ -41,3 +41,16 @@ select set_config('request.jwt.claim.sub','11111111-1111-1111-1111-111111111111'
 \echo --- T12 mengubah tanggal lampau (harus ditolak):
 select jadwal_tanggal_simpan('44444444-4444-4444-4444-444444444444', current_date - 3, array[1], null);
 reset role;
+-- Penanda outlet Sisir (migrasi 50)
+set role authenticated; select set_config('request.jwt.claim.sub','11111111-1111-1111-1111-111111111111',false) \gset
+select sistem_kunjungan_set(null, 'SISIR') \gset
+select set_config('request.jwt.claim.sub','44444444-4444-4444-4444-444444444444',false) \gset
+insert into outlets(cabang_id,name,address,lat,long,kode_md) values ('cccccccc-cccc-cccc-cccc-cccccccccccc','Wr Penanda','x',-6.2,106.9,'0300-TMTB01');
+reset role;
+select 'T13 outlet baru saat sisir bertanda (harus true): ' || (sisir_pada is not null) from outlets where name = 'Wr Penanda';
+update outlets set sisir_pada = null where name = 'Wr Penanda';
+select 'T14 penanda tidak bisa dihapus lewat edit (harus true): ' || (sisir_pada is not null) from outlets where name = 'Wr Penanda';
+select set_config('request.jwt.claim.sub','11111111-1111-1111-1111-111111111111',false) \gset
+insert into outlets(cabang_id,name,address,kode_md) values ('cccccccc-cccc-cccc-cccc-cccccccccccc','Wr Import','x','0300-TMTB01');
+select 'T15 outlet dari admin/import tidak bertanda (harus true): ' || (sisir_pada is null) from outlets where name = 'Wr Import';
+update cabang set sistem_kunjungan = 'RAYON';
