@@ -67,7 +67,11 @@ export default function Frontliner() {
 
   const { pos, setPos, gps, getPos, lokMuat } = useGps()
   const jd = useJadwal(me, !!snap)
-  const o = useOutlets(me, visit?.id, tz, jd.siap ? (jd.jadwal?.sisir ? `sisir:${hariIniDi(tz)}` : jd.jadwal?.locked ? jd.jadwal.rayon.join(',') : null) : undefined)
+  // Sistem Sisir: frontliner memilih daftar "Rayon hari ini" atau "Sisir" (diingat di HP ini)
+  const [daftar, setDaftar] = useState<'rayon' | 'sisir'>(() => { try { return localStorage.getItem('daftar-kunjungan') === 'rayon' ? 'rayon' : 'sisir' } catch { return 'sisir' } })
+  const pilihDaftar = (v: 'rayon' | 'sisir') => { setDaftar(v); try { localStorage.setItem('daftar-kunjungan', v) } catch {} }
+  const modeSisir = !!jd.jadwal?.sisir, lihatRayon = modeSisir && daftar === 'rayon'
+  const o = useOutlets(me, visit?.id, tz, jd.siap ? (lihatRayon ? jd.jadwal!.rayon.join(',') : modeSisir ? `sisir:${hariIniDi(tz)}:${jd.jadwal!.rayon.join(',')}` : jd.jadwal?.locked ? jd.jadwal.rayon.join(',') : null) : undefined)
   const stokH = useStok(me, visit?.id, snap)
   const ctx = useKonteks(me, visit, snap)
   useDraft(visit?.id, qty, setQty)
@@ -293,7 +297,11 @@ export default function Frontliner() {
       {overlays}
       {tab === 'sell'
         ? <OutletList tz={tz} me={me} rayon={o.rayon} setRayon={o.setRayon} rows={o.rows} loading={o.loading} visited={o.visited} perRayon={o.perRayon} pos={pos} getPos={getPos} lokMuat={lokMuat}
-            busy={busy} busyId={busyId} err={err} onMasuk={masuk} onReload={o.load} onToast={say} luring={!!snap} jadwal={jd.jadwal}
+            busy={busy} busyId={busyId} err={err} onMasuk={masuk} onReload={o.load} onToast={say} luring={!!snap}
+            jadwal={lihatRayon ? { ...jd.jadwal!, sisir: false, locked: true, minggu: null, hari: null } : jd.jadwal} tanpaTambah={lihatRayon}
+            pilihan={modeSisir ? <div className="seg pilih-daftar" role="group" aria-label="Pilih daftar outlet">
+              <button type="button" className={lihatRayon ? 'on' : ''} aria-pressed={lihatRayon} onClick={() => pilihDaftar('rayon')}>Rayon hari ini</button>
+              <button type="button" className={lihatRayon ? '' : 'on'} aria-pressed={!lihatRayon} onClick={() => pilihDaftar('sisir')}>Sisir</button></div> : null}
             bar={<>{barOffline}<OutboxBar n={antrean.n} mengirim={antrean.mengirim} onKirim={antrean.kirim} /></>} />
         : <>
             {tab === 'rekap' && sel && <div className="ph-head light"><Ombak kunci="detail" /><div className="hrow">

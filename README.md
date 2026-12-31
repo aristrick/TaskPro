@@ -113,3 +113,6 @@ MDM memilih per cabang di **Pengaturan > Aturan & Sistem** (bawaan: Rayon). Mode
 
 ## Migrasi 47 (jalankan `47_migration.sql` sekali, setelah 46): daftar harian Sisir
 Daftar HP berisi outlet baru hari ini (paling atas), outlet lama yang dipanggil lewat tombol +, dan yang sudah dikunjungi hari ini. Keesokan harinya daftar kosong lagi. Data outlet tidak berubah.
+
+## Migrasi 48 (setelah 47): pilihan "Rayon hari ini" saat Sisir
+Jalankan `48_migration.sql`. Di HP ada pilihan Rayon hari ini dan Sisir; outlet rayon hari ini tidak diulang di daftar Sisir maupun Outlet lama.

@@ -214,7 +214,8 @@ function Schedule() {
     {ready && !belumMigrasi && !gagal && fls.length === 0 && <Empty icon="users" title="Belum ada frontliner">Buat akun frontliner di menu Frontliner, lalu atur jadwalnya di sini.</Empty>}
 
     {fl && cab && sisir && <SisirPanel key={fl.id} frontlinerId={fl.id} tz={cab.tz} />}
-    {fl && !sisir && <>
+    {fl && sisir && <p className="muted">Jadwal rayon di bawah tampil di HP sebagai pilihan <b>Rayon hari ini</b>. Kunci jadwal tidak berlaku selama Sisir.</p>}
+    {fl && <>
       <ProfilCard nama={fl.nama} userId={fl.user_id} project={projects.find(p => p.id === fl.project_id)?.name} checkin={det?.last || undefined} terkunci={fl.schedule_locked}
         bisaKunci={bisaKunci} onKunci={kunci} posisi={det?.posisi || null} awalSiklus={cab?.schedule_start || null} bisaAtur={bisaKunci} onAtur={aturSiklus} onIsi={isiUrut} bisaUbah={!!det} />
       <div className="sc-tabbar"><div className="sc-tabs" role="tablist" aria-label="Pilih minggu">

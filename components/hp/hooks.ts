@@ -1,6 +1,7 @@
 'use client'
 // Hook untuk layar frontliner (/m). Dipisah dari halaman agar tiap bagian punya satu tanggung jawab dan bisa dibaca sendiri.
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { idOutletRayon } from '../../lib/sisir'
 import { supabase } from '../../lib/supabase'
 import { produkProject } from '../../lib/produk'
 import { startOfDay } from '../../lib/rekap'
@@ -62,12 +63,16 @@ export function useOutlets(me: Me | null, visitId: string | undefined, tz: strin
   const [loading, setLoading] = useState(true)
   const [visited, setVisited] = useState<Set<number>>(new Set())
   const [perRayon, setPerRayon] = useState<Record<number, number>>({})   // jumlah outlet yang sudah dikunjungi hari ini, per rayon
+  const urutan = useRef(0)
+  useEffect(() => { setRows([]) }, [kunci])
   const load = useCallback((keep?: boolean) => {
     if (!me || kunci === undefined) return
     if (keep !== true) setLoading(true)
+    const no = ++urutan.current   // ganti pilihan Rayon/Sisir: hasil bacaan lama yang terlambat diabaikan
     if (kunci?.startsWith('sisir')) {   // sistem sisir: daftar harian = outlet baru hari ini + outlet lama yang dipanggil + yang sudah dikunjungi
       ;(async () => {
-        const hariIni = kunci.slice(6), mulai = startOfDay(tz)
+        const [, hariIni, ry = ''] = kunci.split(':'), mulai = startOfDay(tz)
+        const diRayon = await idOutletRayon(me, ry.split(',').filter(Boolean).map(Number))
         const [baru, dipanggil, kunjungan] = await Promise.all([
           supabase.from('outlets').select('id').eq('created_by', me.id).gte('created_at', mulai),
           supabase.from('daftar_sisir').select('outlet_id').eq('tanggal', hariIni),
@@ -79,7 +84,8 @@ export function useOutlets(me: Me | null, visitId: string | undefined, tz: strin
           const { data } = await supabase.from('outlets').select('*').eq('status', 'AKTIF').in('id', ids.slice(i, i + 150))
           all = all.concat((data || []) as Outlet[])
         }
-        setRows(all.map(o => ({ ...o, baru: idBaru.has(o.id) }))); setLoading(false)
+        if (no !== urutan.current) return
+        setRows(all.filter(o => idBaru.has(o.id) || !diRayon.has(o.id)).map(o => ({ ...o, baru: idBaru.has(o.id) }))); setLoading(false)
       })()
       return
     }
@@ -101,7 +107,7 @@ export function useOutlets(me: Me | null, visitId: string | undefined, tz: strin
       }
       const awal = await baca(SEL_GANDA)
       let all = awal.all
-      if (awal.gagal) { setRows((await baca('*')).all); setLoading(false); return }
+      if (awal.gagal) { const polos = (await baca('*')).all; if (no === urutan.current) { setRows(polos); setLoading(false) } return }
       // outlet dari rayon lain yang dimasukkan ke rayon yang sedang dibuka
       const { data: ex } = await supabase.from('outlet_rayon_tambahan').select('outlet_id').in('rayon', daftar)
       const ada = new Set(all.map(o => o.id)), ids = [...new Set((ex || []).map((x: { outlet_id: number }) => x.outlet_id))].filter(id => !ada.has(id))
@@ -121,6 +127,7 @@ export function useOutlets(me: Me | null, visitId: string | undefined, tz: strin
           if (r != null && (kunciRayon ? kunciRayon.includes(r) : r === rayon)) all.push({ ...o, rayon: r, klon: true } as Outlet)
         }
       }
+      if (no !== urutan.current) return
       setRows(all.map(({ outlet_rayon_tambahan: t, ...o }) => ({ ...o, rayons: gabungRayon(o.rayon, t as { rayon: number }[] | null) } as Outlet))); setLoading(false)
     })()
   }, [me, rayon, kunci, tz])

@@ -6,6 +6,7 @@ import Icon from './Icon'
 import { Spinner } from './Loaders'
 import WilayahPilih from './WilayahPilih'
 import { susunAlamat, bedaDariTitik, type Wil } from '../lib/alamat'
+import { namaMirip } from '../lib/sisir'
 import { useDialog } from './Dialog'
 import { hapusOutlet } from '../lib/outlet'
 import { KATEGORI, ACCOUNTS, PREFIX, JENIS, HP_MENYUSUL } from '../lib/const'
@@ -71,6 +72,13 @@ export default function OutletForm({ me, rayon, rayonKunci, sisir, pos, outlet, 
       setTried(true); setErr(masalah[0].msg)
       const el = document.querySelector<HTMLElement>(`[data-f="${masalah[0].k}"]`); el?.scrollIntoView({ block: 'center', behavior: 'smooth' }); el?.focus({ preventScroll: true })
       return
+    }
+    // Sisir: cegah outlet dobel. Peringatkan bila ada outlet sendiri bernama mirip dalam ±50 m.
+    if (baru && sisir && la != null && lo != null) {
+      const { data: dekat } = await supabase.from('outlets').select('name').eq('kode_md', me.user_id).gte('lat', +la - 0.00045).lte('lat', +la + 0.00045).gte('long', +lo - 0.00045).lte('long', +lo + 0.00045)
+      const sama = (dekat || []).find((x: { name: string }) => namaMirip(x.name, f.name))
+      if (sama && !(await dlg.confirm({ title: 'Outlet ini mungkin sudah ada', okText: 'Tetap simpan', icon: 'info',
+        message: <><b>{sama.name}</b> sudah terdaftar di dekat titik ini. Batalkan, lalu panggil lewat <b>Outlet lama</b> atau pilihan <b>Rayon hari ini</b>.</> }))) return
     }
     setBusy(true)
     const n = (v: any) => (String(v).trim() ? String(v).trim() : null)

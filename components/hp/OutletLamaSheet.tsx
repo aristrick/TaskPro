@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import BottomSheet from '../ui/BottomSheet'
 import Icon from '../Icon'
 import { SkelRows } from '../Loaders'
+import { idOutletRayon } from '../../lib/sisir'
 import { supabase } from '../../lib/supabase'
 import { friendly } from '../../lib/friendly'
 import { useUndo } from '../UndoToast'
@@ -15,8 +16,8 @@ const TANPA = 'Tanpa kecamatan'
 const kecamatan = (o: Outlet) => rapiKecamatan(o.district as string | null) || TANPA
 
 // Sistem Sisir: memanggil outlet lama ke daftar hari ini (migrasi 47). Tampilan dan gerakannya sama dengan sheet outlet ganda rayon.
-export default function OutletLamaSheet({ me, tz, pos, diDaftar, dikunjungi, onClose, onChanged }: {
-  me: Me; tz: string; pos: Posisi | null; diDaftar: Set<number>; dikunjungi: Set<number>; onClose: () => void; onChanged: () => void }) {
+export default function OutletLamaSheet({ me, tz, pos, diDaftar, dikunjungi, rayonHariIni, onClose, onChanged }: {
+  me: Me; tz: string; pos: Posisi | null; diDaftar: Set<number>; dikunjungi: Set<number>; rayonHariIni: number[]; onClose: () => void; onChanged: () => void }) {
   const undo = useUndo()
   const [semua, setSemua] = useState<Outlet[] | null>(null)
   const [awal] = useState(() => new Set(diDaftar))   // isi daftar saat sheet dibuka, agar baris tidak lenyap sebelum animasinya selesai
@@ -43,13 +44,15 @@ export default function OutletLamaSheet({ me, tz, pos, diDaftar, dikunjungi, onC
         all = all.concat((data || []) as Outlet[])
       }
       const { data: d } = await supabase.from('daftar_sisir').select('outlet_id').eq('tanggal', hariIniDi(tz))
+      const diRayon = await idOutletRayon(me, rayonHariIni)   // outlet rayon hari ini ada di pilihan "Rayon hari ini"
+      all = all.filter(o => !diRayon.has(o.id))
       if (batal) return
       const dipanggil = new Set((d || []).map((x: { outlet_id: number }) => x.outlet_id))
       setSemua(all); setSudah(all.filter(o => dipanggil.has(o.id)))
     })()
     const t = jeda.current
     return () => { batal = true; t.forEach(clearTimeout) }
-  }, [me.user_id, tz])
+  }, [me.user_id, tz])   // eslint-disable-line react-hooks/exhaustive-deps
 
   function lipat(id: number, tutup: boolean) {
     clearTimeout(jeda.current.get(id))
