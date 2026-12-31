@@ -9,6 +9,7 @@ import { loadMe } from '../../lib/auth'
 import MenuAksi from '../../components/ui/MenuAksi'
 import SidePanel from '../../components/ui/SidePanel'
 import Pilih from '../../components/ui/Pilih'
+import { bacaTitik } from '../../lib/titik'
 
 const ZONA: [string, string][] = [['Asia/Jakarta', 'WIB'], ['Asia/Makassar', 'WITA'], ['Asia/Jayapura', 'WIT']]
 function Cabang() {
@@ -37,10 +38,13 @@ function Cabang() {
     load()
   }
   async function edit(r: any) {
-    const v = await dlg.form({ title: `Edit cabang ${r.kode}`, okText: 'Simpan', fields: [{ key: 'nama', label: 'Nama cabang', value: r.nama }, { key: 'alamat', label: 'Alamat', value: r.alamat }] })
+    const v = await dlg.form({ title: `Edit cabang ${r.kode}`, okText: 'Simpan', fields: [{ key: 'nama', label: 'Nama cabang', value: r.nama }, { key: 'alamat', label: 'Alamat', value: r.alamat }, { key: 'titik', label: 'Titik cabang (latitude, longitude)', value: r.lat == null ? '' : `${r.lat}, ${r.long}` }] })
     if (!v) return
     if (!v.nama.trim() || !v.alamat.trim()) return void dlg.alert({ title: 'Data belum lengkap', message: 'Nama dan alamat cabang wajib diisi.', tone: 'danger', icon: 'close' })
-    const { error } = await supabase.from('cabang').update({ nama: v.nama.trim(), alamat: v.alamat.trim() }).eq('id', r.id)
+    const titik = bacaTitik(v.titik || '')
+    if (!titik) return void dlg.alert({ title: 'Titik tidak valid', message: 'Tulis seperti -6.189037, 106.919500 (titik sebagai tanda desimal).', tone: 'danger', icon: 'close' })
+    const ubahTitik = titik.lat !== (r.lat ?? null) || titik.long !== (r.long ?? null)
+    const { error } = await supabase.from('cabang').update({ nama: v.nama.trim(), alamat: v.alamat.trim(), ...(ubahTitik ? titik : {}) }).eq('id', r.id)
     if (error) await dlg.alert({ title: 'Gagal menyimpan', message: error.message, tone: 'danger', icon: 'close' })
     load()
   }
@@ -77,9 +81,9 @@ function Cabang() {
       <div className="row" style={{ justifyContent: 'flex-end', margin: 0 }}><button className="ghost" onClick={() => setBuka(false)}>Batal</button><button onClick={add}><Icon name="plus" size={18} /> Tambah cabang</button></div>
     </SidePanel>}
     <div className="scroll"><table className="rc rc-2">
-      <thead><tr><th>Kode</th><th>Nama</th><th>Alamat</th><th>Zona waktu</th><th>MDS</th><th>RMDM</th><th /></tr></thead>
+      <thead><tr><th>Kode</th><th>Nama</th><th>Alamat</th><th>Titik</th><th>Zona waktu</th><th>MDS</th><th>RMDM</th><th /></tr></thead>
       <tbody>{rows.map(r => <tr key={r.id}>
-        <td className="nowrap">{r.kode}</td><td>{r.nama}</td><td>{r.alamat}</td>
+        <td className="nowrap">{r.kode}</td><td>{r.nama}</td><td>{r.alamat}</td><td>{r.lat == null ? <span className="muted">belum diisi</span> : `${r.lat}, ${r.long}`}</td>
         <td><Pilih value={r.tz || 'Asia/Jakarta'} aria-label={`Zona waktu ${r.kode}`} onChange={e => ubahTz(r, e.target.value)}>{ZONA.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</Pilih></td><td>{nm(r.mds_id)}</td>
         <td>{me?.role === 'mdm'
           ? <Pilih aria-label={`RMDM untuk cabang ${r.kode}`} value={r.rmdm_id || ''} onChange={e => setRmdm(r, e.target.value)}><option value="">-</option>{ppl.filter(x => x.role === 'rmdm').map(x => <option key={x.id} value={x.id}>{x.nama}</option>)}</Pilih>

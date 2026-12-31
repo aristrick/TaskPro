@@ -112,11 +112,11 @@ export default function OutletList({ tz, me, rayon, setRayon, rows, loading, vis
       <button type="button" onClick={() => { setRayon(saranJadwal); localStorage.setItem('rayon', String(saranJadwal)) }}>Pakai {kodeRayon(saranJadwal)}</button></div>}
     {bar}
     {err && <p className="err" role="alert" style={{ padding: '8px 16px', margin: 0 }}>{err}</p>}
-    {loading ? <SkelRows n={6} /> : list.length === 0 && luring ? <div className="empty"><b>Daftar outlet butuh sinyal</b><p className="muted">Check-in baru bisa dilakukan setelah sinyal kembali. Check-out yang tersimpan di HP akan terkirim otomatis.</p></div>
-      : terkunci && rayonJadwal.length === 0 ? <div className="empty"><b>Tidak ada jadwal kunjungan hari ini</b><p className="muted">Jadwal Anda dikunci oleh admin dan hari ini tidak ada rayon yang dijadwalkan. Hubungi MDS atau MDM jika ini keliru.</p></div>
-      : list.length === 0 && q.trim() ? <div className="empty"><b>Outlet tidak ditemukan</b><p className="muted">Tidak ada outlet di {namaRayon} yang cocok dengan “{q.trim()}”.</p></div>
-      : list.length === 0 && sisir ? <div className="empty"><b>Daftar hari ini masih kosong</b><p className="muted">Tekan tombol + untuk menambah outlet baru atau memanggil outlet lama.</p></div>
-      : list.length === 0 ? <div className="empty"><b>Belum ada outlet di rayon {namaRayon}</b><p className="muted">{terkunci ? 'Hubungi MDS atau MDM untuk menambahkan outlet di rayon jadwal Anda.' : 'Pilih rayon lain, atau tambah outlet baru dengan tombol + di kanan bawah.'}</p></div>
+    {loading ? <SkelRows n={6} /> : list.length === 0 && luring ? <div className="empty kosong-daftar"><b>Daftar outlet butuh sinyal</b><p className="muted">Check-in baru bisa dilakukan setelah sinyal kembali. Check-out yang tersimpan di HP akan terkirim otomatis.</p></div>
+      : terkunci && rayonJadwal.length === 0 ? <div className="empty kosong-daftar"><b>Tidak ada jadwal kunjungan hari ini</b><p className="muted">Jadwal Anda dikunci oleh admin dan hari ini tidak ada rayon yang dijadwalkan. Hubungi MDS atau MDM jika ini keliru.</p></div>
+      : list.length === 0 && q.trim() ? <div className="empty kosong-daftar"><b>Outlet tidak ditemukan</b><p className="muted">Tidak ada outlet di {namaRayon} yang cocok dengan “{q.trim()}”.</p></div>
+      : list.length === 0 && sisir ? <div className="empty kosong-daftar"><b>Daftar hari ini masih kosong</b><p className="muted">Tekan tombol + untuk menambah outlet baru atau memanggil outlet lama.</p></div>
+      : list.length === 0 ? <div className="empty kosong-daftar"><b>Belum ada outlet di rayon {namaRayon}</b><p className="muted">{terkunci ? 'Hubungi MDS atau MDM untuk menambahkan outlet di rayon jadwal Anda.' : 'Pilih rayon lain, atau tambah outlet baru dengan tombol + di kanan bawah.'}</p></div>
       : urut.map((r, i) => {
         const dekat = r.lat != null && r.d != null && r.d <= 50
         const rs = r.rayons || [], ganda = rs.length > 1

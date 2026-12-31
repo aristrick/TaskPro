@@ -121,4 +121,7 @@ Jalankan `48_migration.sql`. Di HP ada pilihan Rayon hari ini dan Sisir; outlet 
 Jalankan `49_migration.sql`. Schedule menampilkan kalender bulanan; klik tanggal untuk melihat outlet atau mengubah rayon dan kecamatan khusus tanggal itu.
 
 ## Migrasi 50 (setelah 49): penanda outlet Sisir
-Jalankan `50_migration.sql`. Outlet yang dibuat frontliner saat Sisir bertanda SISIR di halaman Outlet, bisa disaring (Hasil Sisir), dan ada di kolom Penanda serta Tanggal Sisir pada unduhan Excel.
+Jalankan `50_migration.sql`. Outlet yang dibuat frontliner saat Sisir bertanda titik hijau di halaman Outlet, bisa disaring (Hasil Sisir), dan ada di kolom Penanda serta Tanggal Sisir pada unduhan Excel.
+
+## Migrasi 51 (setelah 50): titik koordinat cabang
+Jalankan `51_migration.sql`. Isi titik di halaman Cabang (Edit cabang), lalu di halaman Outlet pilih cabang dan tekan **Dekat cabang**.

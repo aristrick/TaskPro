@@ -7,8 +7,8 @@ type O = { id: number; code: string; name: string; address: string | null; rayon
 type Pos = { lat: number; lng: number }
 
 // Outlet di sekitar lokasi sekarang: dikelompokkan rayon 1..24, lalu per frontliner (Kode MD), lalu jarak.
-export default function OutletDekat({ pos, ambil, nama, kunci, kepala, baris }: { pos: Pos; ambil: (kotak: [number, number, number, number]) => Promise<O[]>; nama: Record<string, string>; kunci: string; kepala: ReactNode; baris: (o: O) => ReactNode }) {
-  const [radius, setRadius] = useState(500)
+export default function OutletDekat({ pos, ambil, nama, kunci, kepala, baris, radiusAwal = 500 }: { radiusAwal?: number; pos: Pos; ambil: (kotak: [number, number, number, number]) => Promise<O[]>; nama: Record<string, string>; kunci: string; kepala: ReactNode; baris: (o: O) => ReactNode }) {
+  const [radius, setRadius] = useState(radiusAwal)
   const [data, setData] = useState<(O & { jarak: number })[] | null>(null), [galat, setGalat] = useState('')
   useEffect(() => {
     let batal = false
