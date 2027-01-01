@@ -5,7 +5,7 @@ export const MINGGU = [1, 2, 3, 4] as const
 export const RAYON = Array.from({ length: 24 }, (_, i) => i + 1)
 
 export type Baris = { id: string; minggu: number; hari: number; rayon: number }   // hari: 1 = Senin ... 6 = Sabtu
-export type JadwalHariIni = { locked: boolean; minggu: number | null; hari: number | null; rayon: number[]; sisir?: boolean; keluar?: string[] }
+export type JadwalHariIni = { locked: boolean; minggu: number | null; hari: number | null; rayon: number[]; sisir?: boolean; murni?: boolean; keluar?: string[] }
 
 export const kodeRayon = (r: number) => `R${String(r).padStart(2, '0')}`
 export const ringkasRayon = (r: number[]) => r.map(kodeRayon).join(', ')
@@ -63,7 +63,7 @@ export function bacaJadwalHariIni(x: unknown): JadwalHariIni | null {
   const rayon = Array.isArray(o.rayon) ? o.rayon.map(Number).filter(n => Number.isInteger(n) && n >= 1 && n <= 24) : []
   const angka = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null)
   const keluar = Array.isArray(o.keluar) ? o.keluar.filter((k): k is string => typeof k === 'string') : []
-  return { ...(keluar.length ? { keluar } : {}), locked: o.locked === true, minggu: angka(o.minggu), hari: angka(o.hari), rayon, ...(o.sistem === 'SISIR' ? { sisir: true } : {}) }
+  return { ...(keluar.length ? { keluar } : {}), locked: o.locked === true, minggu: angka(o.minggu), hari: angka(o.hari), rayon, ...(o.sistem === 'SISIR' ? { sisir: true } : {}), ...(o.murni === true ? { murni: true } : {}) }
 }
 
 // Nama kecamatan diseragamkan untuk saringan: "Kec. CAKUNG" dan "cakung" = "Cakung".

@@ -17,8 +17,8 @@ const TANPA = TANPA_KEC
 const kecamatan = (o: Outlet) => kecamatanOutlet(o.district)
 
 // Sistem Sisir: memanggil outlet lama ke daftar hari ini (migrasi 47). Tampilan dan gerakannya sama dengan sheet outlet ganda rayon.
-export default function OutletLamaSheet({ me, tz, pos, diDaftar, dikunjungi, rayonHariIni, keluar, onClose, onChanged }: {
-  me: Me; tz: string; pos: Posisi | null; diDaftar: Set<number>; dikunjungi: Set<number>; rayonHariIni: number[]; keluar: string[]; onClose: () => void; onChanged: () => void }) {
+export default function OutletLamaSheet({ murni, me, tz, pos, diDaftar, dikunjungi, rayonHariIni, keluar, onClose, onChanged }: {
+  murni: boolean; me: Me; tz: string; pos: Posisi | null; diDaftar: Set<number>; dikunjungi: Set<number>; rayonHariIni: number[]; keluar: string[]; onClose: () => void; onChanged: () => void }) {
   const undo = useUndo()
   const [semua, setSemua] = useState<Outlet[] | null>(null)
   const [awal] = useState(() => new Set(diDaftar))   // isi daftar saat sheet dibuka, agar baris tidak lenyap sebelum animasinya selesai
@@ -46,7 +46,7 @@ export default function OutletLamaSheet({ me, tz, pos, diDaftar, dikunjungi, ray
       }
       const { data: d } = await supabase.from('daftar_sisir').select('outlet_id').eq('tanggal', hariIniDi(tz))
       const diRayon = await idOutletRayon(me, rayonHariIni)   // outlet rayon hari ini ada di pilihan "Rayon hari ini"
-      all = all.filter(o => !diRayon.has(o.id) && !keluar.includes(kecamatan(o)))
+      all = all.filter(o => (!murni || o.sisir_pada) && !diRayon.has(o.id) && !keluar.includes(kecamatan(o)))
       if (batal) return
       const dipanggil = new Set((d || []).map((x: { outlet_id: number }) => x.outlet_id))
       setSemua(all); setSudah(all.filter(o => dipanggil.has(o.id)))
@@ -121,7 +121,7 @@ export default function OutletLamaSheet({ me, tz, pos, diDaftar, dikunjungi, ray
       <div className="olain-scroll">
         {err && <p className="err" role="alert">{err}</p>}
         {!semua ? <SkelRows n={5} /> : tab === 'cari' ? (!hasil.some(x => !lenyap.has(x.o.id))
-          ? <p className="muted olain-kosong">{k || kec ? 'Tidak ada outlet yang cocok.' : 'Semua outlet Anda sudah ada di daftar hari ini.'}</p>
+          ? <p className="muted olain-kosong">{k || kec ? 'Tidak ada outlet yang cocok.' : murni && !semua.length ? 'Belum ada outlet Sisir. Tambah lewat tombol + lalu Outlet baru.' : 'Semua outlet Anda sudah ada di daftar hari ini.'}</p>
           : <>
             <p className="olain-info" aria-live="polite">{kec || 'Semua kecamatan'} · {sisa(kec)} outlet · terdekat dulu</p>
             <ul className="olain-list" aria-label="Hasil pencarian">{hasil.slice(0, batas).map(({ o, d }) => {

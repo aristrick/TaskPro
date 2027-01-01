@@ -125,3 +125,7 @@ Jalankan `50_migration.sql`. Outlet yang dibuat frontliner saat Sisir bertanda t
 
 ## Migrasi 51 (setelah 50): titik koordinat cabang
 Jalankan `51_migration.sql`. Isi titik di halaman Cabang (Edit cabang), lalu di halaman Outlet pilih cabang dan tekan **Dekat cabang**.
+
+
+## Migrasi 52 (setelah 51): Rayon, Rayon + Sisir, Sisir
+Jalankan `52_migration.sql`, lalu deploy. Cabang "Sisir" lama otomatis menjadi Rayon + Sisir. Sisir saja: HP hanya menampilkan outlet Sisir (tanpa rayon) milik Kode MD tersebut.

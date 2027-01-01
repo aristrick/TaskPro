@@ -79,7 +79,7 @@ export default function OutletList({ tz, me, rayon, setRayon, rows, loading, vis
   const tambah = list.filter(diAtas), asli = list.filter(r => !diAtas(r))
   const baru = sisir ? list.filter(r => r.baru).sort((a, b) => (b.created_at || '').localeCompare(a.created_at || '')) : []
   const urut = sisir ? [...baru, ...list.filter(r => !r.baru)] : [...tambah, ...asli]
-  const done = jadwal?.sisir ? visited.size : rows.filter(r => visited.has(r.id)).length
+  const done = jadwal?.sisir && !jadwal.murni ? visited.size : rows.filter(r => visited.has(r.id)).length
   // Jadwal dikunci MDM/RMDM: rayon tidak bisa dipilih, daftar mengikuti rayon jadwal hari ini.
   const terkunci = !!jadwal?.locked, rayonJadwal = jadwal?.rayon || []
   const namaRayon = sisir ? 'Sisir' : terkunci ? (rayonJadwal.length ? ringkasRayon(rayonJadwal) : 'Tidak ada jadwal') : kodeRayon(rayon)
@@ -145,7 +145,7 @@ export default function OutletList({ tz, me, rayon, setRayon, rows, loading, vis
   const saranJadwal = !sisir && !terkunci && rayonJadwal.length > 0 && !rayonJadwal.includes(rayon) ? rayonJadwal[0] : null   // petunjuk saja: tidak mengubah pilihan sendiri
 
   return (<>
-    {form && <OutletForm me={me} sisir={sisir} rayon={terkunci && rayonJadwal.length ? rayonJadwal[0] : rayon} rayonKunci={terkunci} pos={pos} outlet={form === 'new' ? null : form} onClose={() => { sebelumEdit.current = null; setForm(null) }} onSaved={() => { const lama = sebelumEdit.current; sebelumEdit.current = null; if (lama) batalEdit.tampil(`${lama.name} diperbarui`, () => urungkanEdit(lama)); const id = form !== 'new' ? form?.id : null; setForm(null); onReload(true); onToast('Outlet tersimpan'); if (id) { setSavedId(id); setTimeout(() => setSavedId(null), 2000) } }}
+    {form && <OutletForm me={me} sisir={sisir} murni={!!jadwal?.murni} rayon={terkunci && rayonJadwal.length ? rayonJadwal[0] : rayon} rayonKunci={terkunci} pos={pos} outlet={form === 'new' ? null : form} onClose={() => { sebelumEdit.current = null; setForm(null) }} onSaved={() => { const lama = sebelumEdit.current; sebelumEdit.current = null; if (lama) batalEdit.tampil(`${lama.name} diperbarui`, () => urungkanEdit(lama)); const id = form !== 'new' ? form?.id : null; setForm(null); onReload(true); onToast('Outlet tersimpan'); if (id) { setSavedId(id); setTimeout(() => setSavedId(null), 2000) } }}
       onDeleted={(r: string) => { setForm(null); setEditMode(false); onReload(); onToast(r === 'deleted' ? 'Outlet dihapus' : 'Outlet dinonaktifkan') }} />}
     {menu && <div className={`drawer ${closingMenu ? 'out' : ''}`} onClick={closeMenu}><div onClick={e => e.stopPropagation()}>
       <h3>Menu</h3>
@@ -154,7 +154,7 @@ export default function OutletList({ tz, me, rayon, setRayon, rows, loading, vis
       <a onClick={() => { closeMenu(); dlg.alert({ title: 'TaskPro', message: 'Aplikasi kunjungan dan penjualan Taskforce.' }) }}><Icon name="info" size={20} /> About</a></div></div>}
     {sheetRayon && <RayonSheet rayon={rayon} jadwal={rayonJadwal} perRayon={perRayon} onPilih={r => { setRayon(r); localStorage.setItem('rayon', String(r)); buzz(10) }} onClose={() => setSheetRayon(false)} />}
     {sheetLain && tujuanLain.length > 0 && <OutletLainSheet me={me} targets={tujuanLain} onClose={() => setSheetLain(false)} onChanged={() => onReload(true)} onToast={onToast} />}
-    {sheetLama && <OutletLamaSheet me={me} tz={tz} pos={pos} diDaftar={new Set(rows.map(r => r.id))} dikunjungi={visited} rayonHariIni={jadwal?.rayon || []} keluar={keluar} onClose={() => setSheetLama(false)} onChanged={() => onReload(true)} />}
+    {sheetLama && <OutletLamaSheet murni={!!jadwal?.murni} me={me} tz={tz} pos={pos} diDaftar={new Set(rows.map(r => r.id))} dikunjungi={visited} rayonHariIni={jadwal?.rayon || []} keluar={keluar} onClose={() => setSheetLama(false)} onChanged={() => onReload(true)} />}
     <PullRefresh aktif={!editMode && !form && !sheetRayon && !sheetLain && !sheetLama && !pilihTambah} onRefresh={onSegarkan} />
     <div className={`ph-head light sambung ${editMode ? 'editing' : ''}`}>
       <div className="hrow">

@@ -192,7 +192,7 @@ function Schedule() {
     setCabang(l => l.map(x => (x.id === cab.id ? { ...x, schedule_start: v.tgl.trim() } : x))); setTab(null); segarkan()
   }
 
-  const sisir = cab?.sistem_kunjungan === 'SISIR'
+  const sisir = cab?.sistem_kunjungan === 'RAYON_SISIR', sisirSaja = cab?.sistem_kunjungan === 'SISIR'
 
   const efektif = tab ?? det?.posisi?.minggu ?? 1
   const hari = det && efektif > 0 ? hariSel ?? hariAwal(det.rows, efektif, det.posisi) : 1
@@ -215,6 +215,7 @@ function Schedule() {
 
     {fl && cab && <JadwalKalender key={fl.id} frontliner={fl} tz={cab.tz} awalSiklus={cab.schedule_start} />}
     {fl && sisir && <p className="muted">Jadwal rayon di bawah tampil di HP sebagai pilihan <b>Rayon hari ini</b>. Kunci jadwal tidak berlaku selama Sisir.</p>}
+    {fl && sisirSaja && <p className="muted">Cabang ini memakai sistem <b>Sisir</b>, jadi jadwal rayon di bawah tidak tampil di HP.</p>}
     {fl && <>
       <ProfilCard nama={fl.nama} userId={fl.user_id} project={projects.find(p => p.id === fl.project_id)?.name} checkin={det?.last || undefined} terkunci={fl.schedule_locked}
         bisaKunci={bisaKunci} onKunci={kunci} posisi={det?.posisi || null} awalSiklus={cab?.schedule_start || null} bisaAtur={bisaKunci} onAtur={aturSiklus} onIsi={isiUrut} bisaUbah={!!det} />

@@ -87,7 +87,8 @@ export function useOutlets(me: Me | null, visitId: string | undefined, tz: strin
           all = all.concat((data || []) as Outlet[])
         }
         if (no !== urutan.current) return
-        setRows(all.filter(o => idBaru.has(o.id) || !diRayon.has(o.id)).map(o => ({ ...o, baru: idBaru.has(o.id), dipanggil: idPanggil.has(o.id) }))); setLoading(false)
+        const murni = kunci.startsWith('sisir-saja')
+        setRows(all.filter(o => (!murni || o.sisir_pada) && (idBaru.has(o.id) || !diRayon.has(o.id))).map(o => ({ ...o, baru: idBaru.has(o.id), dipanggil: idPanggil.has(o.id) }))); setLoading(false)
       })()
       return
     }

@@ -13,7 +13,7 @@ import { KATEGORI, ACCOUNTS, PREFIX, JENIS, HP_MENYUSUL } from '../lib/const'
 import Pilih from './ui/Pilih'
 
 // Tambah/Edit outlet di HP. Nilai awal diisi otomatis (lokasi, alamat, kota/kecamatan/kelurahan, rayon aktif).
-export default function OutletForm({ me, rayon, rayonKunci, sisir, pos, outlet, onClose, onSaved, onDeleted }: any) {
+export default function OutletForm({ me, rayon, rayonKunci, sisir, murni, pos, outlet, onClose, onSaved, onDeleted }: any) {
   const dlg = useDialog()
   const baru = !outlet
   const wilayah = { province_name: '', city_name: '', district: '', village: '' }
@@ -75,10 +75,12 @@ export default function OutletForm({ me, rayon, rayonKunci, sisir, pos, outlet, 
     }
     // Sisir: cegah outlet dobel. Peringatkan bila ada outlet sendiri bernama mirip dalam ±50 m.
     if (baru && sisir && la != null && lo != null) {
-      const { data: dekat } = await supabase.from('outlets').select('name').eq('kode_md', me.user_id).gte('lat', +la - 0.00045).lte('lat', +la + 0.00045).gte('long', +lo - 0.00045).lte('long', +lo + 0.00045)
+      let cari = supabase.from('outlets').select('name').eq('kode_md', me.user_id).gte('lat', +la - 0.00045).lte('lat', +la + 0.00045).gte('long', +lo - 0.00045).lte('long', +lo + 0.00045)
+      if (murni) cari = cari.not('sisir_pada', 'is', null)
+      const { data: dekat } = await cari
       const sama = (dekat || []).find((x: { name: string }) => namaMirip(x.name, f.name))
       if (sama && !(await dlg.confirm({ title: 'Outlet ini mungkin sudah ada', okText: 'Tetap simpan', icon: 'info',
-        message: <><b>{sama.name}</b> sudah terdaftar di dekat titik ini. Batalkan, lalu panggil lewat <b>Outlet lama</b> atau pilihan <b>Rayon hari ini</b>.</> }))) return
+        message: <><b>{sama.name}</b> sudah terdaftar di dekat titik ini. Batalkan, lalu panggil lewat <b>Outlet lama</b>{murni ? '' : <> atau pilihan <b>Rayon hari ini</b></>}.</> }))) return
     }
     setBusy(true)
     const n = (v: any) => (String(v).trim() ? String(v).trim() : null)
