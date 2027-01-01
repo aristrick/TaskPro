@@ -174,10 +174,9 @@ export default function Frontliner() {
   // Tarik ke bawah: lokasi dan seluruh data (jadwal/sistem kunjungan, outlet, kunjungan, stok, rekap) dimuat ulang.
   async function segarkanSemua() {
     buzz(10); getPos()
-    if (snap || !navigator.onLine) return say('Tidak ada sinyal. Hanya lokasi yang diperbarui')
+    if (snap || !navigator.onLine) { say('Tidak ada sinyal. Hanya lokasi yang diperbarui'); return false }
     o.load(true); o.segarkanKunjungan(); stokH.segarkan(); setSegarRekap(n => n + 1)
     await jd.muat()   // terakhir: bila jadwal berubah, daftar outlet otomatis dimuat lagi mengikuti jadwal baru
-    say('Data diperbarui')
   }
 
   // ---- Check-out oleh atasan (34_migration.sql) ----
@@ -306,6 +305,7 @@ export default function Frontliner() {
       {cetakOn && struk && !prefOpen && <ReceiptDialog struk={struk} pref={pref} onClose={() => setStruk(null)} onDone={() => { if (struk) { simpanTerakhir(struk); setTerakhir(struk) } setStruk(null); say('Struk selesai') }} onSettings={() => setPrefOpen(true)} />}
       {cetakOn && prefOpen && <PrinterSettings pref={pref} onChange={setPref} onClose={() => setPrefOpen(false)} onToast={say} />}
       {overlays}
+      {tab !== 'sell' && !stokOpen && !prefOpen && !struk && <PullRefresh onRefresh={segarkanSemua} />}
       {tab === 'sell'
         ? <OutletList tz={tz} me={me} rayon={o.rayon} setRayon={o.setRayon} rows={o.rows} loading={o.loading} visited={o.visited} perRayon={o.perRayon} pos={pos} getPos={getPos} lokMuat={lokMuat}
             busy={busy} busyId={busyId} err={err} onMasuk={masuk} onReload={o.load} onToast={say} luring={!!snap}
@@ -323,7 +323,6 @@ export default function Frontliner() {
             {tab === 'profile' && <><div className="ph-head light sambung"><div className="hrow"><div className="ph-judul"><h1>Profile</h1></div></div></div>
               <div className="bigtitle lengkung" aria-hidden="true"><Ombak kunci="profile" /></div></>}
           </>}
-      {tab !== 'sell' && !stokOpen && !prefOpen && !struk && <PullRefresh onRefresh={segarkanSemua} />}
       {tab === 'rekap' && <RekapTab rk={rk} sel={sel} sub={sub} tz={tz} onPick={x => { setSub('fwd'); setSel(x) }} />}
       {tab === 'profile' && <ProfileTab nama={me.nama} userId={me.user_id} stokSum={stokSum} rayonHariIni={jd.jadwal?.sisir ? 'Sisir' : jd.jadwal?.rayon?.length ? ringkasRayon(jd.jadwal.rayon) : null} kunjunganHariIni={o.visited.size} penjualanHariIni={hariIni} onStok={() => setStokOpen(true)} onLogout={keluarAkun} onPasang={pasangApp} cetak={cetakOn} onPrinter={() => setPrefOpen(true)}
         onReprint={() => { const s = muatTerakhir(); if (s) setStruk({ ...s, cabang: s.cabang || cabangAlamat || undefined, cetakan: (s.cetakan || 1) + 1 }) }}   // cetak ulang: "Cetakan ke 2", dst.

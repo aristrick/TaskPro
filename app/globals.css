@@ -32,3 +32,19 @@
 @keyframes sw-lepas-intip { 35%, 60% { transform: translateX(-44px); } }
 .sw-lepas-petunjuk { margin: 0 16px 8px; font-size: 12px; color: #5b6478; }
 @media (prefers-reduced-motion: reduce) { .sw-lepas.contoh .sw-lepas-isi { animation: none; } .sw-lepas-isi { transition: none; } }
+
+/* Tarik untuk muat ulang: panel biru di atas header */
+.muatulang { position: relative; z-index: 6; flex: none; overflow: hidden; height: 0; background: var(--biru-b); color: #fff; transition: height .45s cubic-bezier(.34, 1.4, .64, 1), margin .45s; }
+.muatulang.f-tarik, .muatulang.f-muat, .muatulang.f-selesai { height: calc(env(safe-area-inset-top, 0px) + var(--t)); margin-bottom: calc(-1 * env(safe-area-inset-top, 0px)); }
+.muatulang.f-tarik { transition: none; }
+.muatulang-isi { position: absolute; left: 0; right: 0; bottom: 4px; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.muatulang-isi b { font-size: 12px; font-weight: 600; white-space: nowrap; }
+.muatulang-bulat { position: relative; width: 40px; height: 40px; display: grid; place-items: center; }
+.muatulang-bulat > svg { position: absolute; inset: 0; rotate: -90deg; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; }
+.muatulang-bulat i { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: rgba(255,255,255,.16); transition: background .2s, color .2s; }
+.muatulang.siap .muatulang-bulat i { background: #fff; color: #174a9f; animation: muatulang-membal .4s ease; }
+.muatulang.f-muat .muatulang-bulat > svg { animation: muatulang-putar .8s linear infinite; }
+.muatulang.f-selesai .muatulang-bulat i { background: #22a565; color: #fff; }
+@keyframes muatulang-membal { 45% { transform: scale(1.3); } }
+@keyframes muatulang-putar { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .muatulang { transition: none; } }
