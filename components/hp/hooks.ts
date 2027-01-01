@@ -13,7 +13,7 @@ import { tahanMin } from '../../lib/hp'
 
 export type Qty = Record<string, number>
 const draftKey = (id: string) => `taskpro-draft-${id}`
-const SEL_GANDA = '*,outlet_rayon_tambahan(rayon)'
+const SEL_GANDA = '*,outlet_rayon_tambahan(rayon,created_by)'
 export { draftKey }
 
 // Izin dan posisi GPS.
@@ -128,7 +128,7 @@ export function useOutlets(me: Me | null, visitId: string | undefined, tz: strin
         }
       }
       if (no !== urutan.current) return
-      setRows(all.map(({ outlet_rayon_tambahan: t, ...o }) => ({ ...o, rayons: gabungRayon(o.rayon, t as { rayon: number }[] | null) } as Outlet))); setLoading(false)
+      setRows(all.map(({ outlet_rayon_tambahan: t, ...o }) => ({ ...o, rayons: gabungRayon(o.rayon, t as { rayon: number }[] | null), tambahan: t || [] } as Outlet))); setLoading(false)
     })()
   }, [me, rayon, kunci, tz])
   useEffect(() => { load() }, [load])

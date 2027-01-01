@@ -11,6 +11,8 @@ import OutletLainSheet from './OutletLainSheet'
 import OutletLamaSheet from './OutletLamaSheet'
 import RayonBulat from '../RayonBulat'
 import PullRefresh from './PullRefresh'
+import GeserLepas from './GeserLepas'
+import { supabase } from '../../lib/supabase'
 import { kecamatanOutlet } from '../../lib/kalender'
 import { kodeRayon, labelHari, ringkasRayon, type JadwalHariIni } from '../../lib/jadwal'
 import type { Me, Outlet, Posisi } from '../../lib/types'
@@ -18,8 +20,9 @@ import type { Me, Outlet, Posisi } from '../../lib/types'
 type Baris = Outlet & { d: number | null }
 
 // Tab "Input": judul, pencarian dan rayon, progres kunjungan, lalu daftar outlet (terdekat dulu). Mode Edit Outlet dan menu ada di sini.
-export default function OutletList({ tz, me, rayon, setRayon, rows, loading, visited, perRayon, pos, getPos, lokMuat, busy, busyId, err, onMasuk, onReload, onToast, bar, luring, jadwal, pilihan, tanpaTambah }: {
-  pilihan?: React.ReactNode; tanpaTambah?: boolean; tz: string; me: Me; rayon: number; setRayon: (r: number) => void; rows: Outlet[]; loading: boolean; visited: Set<number>; perRayon: Record<number, number>; pos: Posisi | null; getPos: () => void; lokMuat?: boolean
+export default function OutletList({ tz, me, rayon, setRayon, rows, loading, visited, perRayon, pos, getPos, lokMuat, busy, busyId, err, onMasuk, onReload, onToast, bar, luring, jadwal, pilihan, dariSisir }: {
+  pilihan?: React.ReactNode; dariSisir?: boolean;   // daftar "Rayon hari ini" di cabang Sisir
+  tz: string; me: Me; rayon: number; setRayon: (r: number) => void; rows: Outlet[]; loading: boolean; visited: Set<number>; perRayon: Record<number, number>; pos: Posisi | null; getPos: () => void; lokMuat?: boolean
   busy: boolean; busyId: number | null; err: string; onMasuk: (r: Outlet) => void; onReload: (keep?: boolean) => void; onToast: (t: string) => void; bar?: ReactNode; luring?: boolean; jadwal?: JadwalHariIni | null }) {
   const dlg = useDialog()
   const [q, setQ] = useState('')
@@ -72,7 +75,20 @@ export default function OutletList({ tz, me, rayon, setRayon, rows, loading, vis
     document.addEventListener('keydown', k); return () => document.removeEventListener('keydown', k)
   }, [pilihTambah])
   // Tombol +: bila outlet dari rayon lain tidak bisa dipakai (luring / tidak ada jadwal), langsung buka form outlet baru.
-  const tekanTambah = () => { if (!bisaLain) return setForm('new'); buzz(10); setPilihTambah(v => !v) }
+  const tekanTambah = () => {
+    if (dariSisir && !rayonJadwal.length) return onToast('Tidak ada jadwal rayon hari ini. Tambah outlet lewat tab Sisir.')
+    if (!bisaLain) return setForm('new'); buzz(10); setPilihTambah(v => !v)
+  }
+  // Lepas rayon tambahan dengan menggeser baris outlet ke kiri. Frontliner hanya bisa melepas tambahan buatannya sendiri (dijaga juga di database).
+  async function lepasRayon(o: Outlet, r: number) {
+    if (luring) return onToast('Lepas rayon butuh sinyal')
+    if (!(await dlg.confirm({ title: `Lepas dari ${kodeRayon(r)}?`, tone: 'danger', okText: 'Lepas', icon: 'minus', message: <><b>{o.name}</b> tidak lagi tampil di <b>{kodeRayon(r)}</b>. Outlet dan riwayatnya tetap ada di rayon lain.</> }))) return
+    const { error } = await supabase.rpc('outlet_rayon_lepas', { p_outlets: [o.id], p_rayon: r })
+    if (error) return onToast('Rayon belum bisa dilepas. Coba lagi.')
+    onReload(true); onToast(`Dilepas dari ${kodeRayon(r)}`)
+  }
+  const bisaLepas = (r: Outlet) => editMode || r.klon ? [] : (r.tambahan || []).filter(t => t.created_by === me.id).map(t => t.rayon).sort((a, b) => a - b)
+  const contohId = urut.find(r => bisaLepas(r).length)?.id
   const saranJadwal = !sisir && !terkunci && rayonJadwal.length > 0 && !rayonJadwal.includes(rayon) ? rayonJadwal[0] : null   // petunjuk saja: tidak mengubah pilihan sendiri
 
   return (<>
@@ -118,16 +134,12 @@ export default function OutletList({ tz, me, rayon, setRayon, rows, loading, vis
       : terkunci && rayonJadwal.length === 0 ? <div className="empty kosong-daftar"><b>Tidak ada jadwal kunjungan hari ini</b><p className="muted">Jadwal Anda dikunci oleh admin dan hari ini tidak ada rayon yang dijadwalkan. Hubungi MDS atau MDM jika ini keliru.</p></div>
       : list.length === 0 && q.trim() ? <div className="empty kosong-daftar"><b>Outlet tidak ditemukan</b><p className="muted">Tidak ada outlet di {namaRayon} yang cocok dengan “{q.trim()}”.</p></div>
       : list.length === 0 && sisir ? <div className="empty kosong-daftar"><b>Daftar hari ini masih kosong</b><p className="muted">Tekan tombol + untuk menambah outlet baru atau memanggil outlet lama.</p></div>
-      : list.length === 0 ? <div className="empty kosong-daftar"><b>Belum ada outlet di rayon {namaRayon}</b><p className="muted">{terkunci ? 'Hubungi MDS atau MDM untuk menambahkan outlet di rayon jadwal Anda.' : 'Pilih rayon lain, atau tambah outlet baru dengan tombol + di kanan bawah.'}</p></div>
+      : list.length === 0 ? <div className="empty kosong-daftar"><b>Belum ada outlet di rayon {namaRayon}</b><p className="muted">{terkunci && !dariSisir ? 'Hubungi MDS atau MDM untuk menambahkan outlet di rayon jadwal Anda.' : dariSisir ? 'Tambah outlet dengan tombol + di kanan bawah.' : 'Pilih rayon lain, atau tambah outlet baru dengan tombol + di kanan bawah.'}</p></div>
       : urut.map((r, i) => {
         const dekat = r.lat != null && r.d != null && r.d <= 50
         const rs = r.rayons || [], ganda = rs.length > 1
-        return <Fragment key={r.id}>
-          {baru.length > 0 && i === 0 && <div className="sec-lbl lain" role="heading" aria-level={2}>Outlet baru hari ini <span>{baru.length}</span></div>}
-          {sisir && i === baru.length && <div className="sec-lbl asli" role="heading" aria-level={2}>Outlet lama hari ini <span>{urut.length - baru.length}</span></div>}
-          {tambah.length > 0 && i === 0 && <div className="sec-lbl lain" role="heading" aria-level={2}>Outlet ganda <span>{tambah.length}</span></div>}
-          {tambah.length > 0 && asli.length > 0 && i === tambah.length && <div className="sec-lbl asli" role="heading" aria-level={2}>Outlet rayon {namaRayon} <span>{asli.length}</span></div>}
-          <div className={`item ${r.lat == null ? 'nolat-row' : ''} ${savedId === r.id ? 'flash' : ''}`} style={{ ['--i' as string]: Math.min(i, 10) }} onClick={() => !busy && (editMode ? setForm(r) : onMasuk(r))}>
+        const lepas = bisaLepas(r)
+        const baris = <div className={`item ${r.lat == null ? 'nolat-row' : ''} ${savedId === r.id ? 'flash' : ''}`} style={{ ['--i' as string]: Math.min(i, 10) }} onClick={() => !busy && (editMode ? setForm(r) : onMasuk(r))}>
           <div className={`dist ${r.lat == null ? 'nolat' : dekat ? 'near' : ''}`} title={r.lat == null ? 'Lokasi outlet belum ada' : undefined}>{busyId === r.id ? <span className="spinner" /> : r.lat == null ? <Icon name="alert" size={24} /> : r.d == null ? '?' : fmt(r.d)}</div>
           <div className="grow"><span className="onama"><b className="oname">{r.name}</b>
             {ganda && <span className="ralur">{r.rayon && <><span className="rasal" role="img" aria-label={`Rayon asal ${kodeRayon(r.rayon)}`}>{kodeRayon(r.rayon)}</span><span className="rpanah" aria-hidden="true">→</span></>}<RayonBulat rayons={rs} utama={r.rayon} /></span>}{r.klon && <span className="badge" title="Outlet ini juga dicover frontliner lain (cloning)">CLONING</span>}{visited.has(r.id) && <span className="badge ok"><Icon name="check" size={12} /> SUDAH</span>}</span>
@@ -136,7 +148,14 @@ export default function OutletList({ tz, me, rayon, setRayon, rows, loading, vis
           {editMode ? <span className="rowact edit" aria-hidden="true"><Icon name="edit" size={18} /></span>
             : dekat ? <button type="button" className="masuk" disabled={busy} onClick={e => { e.stopPropagation(); onMasuk(r) }}>Masuk</button>
             : r.lat != null && <a className="rute" aria-label={`Rute ke ${r.name}`} target="_blank" rel="noreferrer" onClick={e => e.stopPropagation()} href={`https://www.google.com/maps/dir/?api=1&destination=${r.lat},${r.long}`}><Icon name="nav" size={16} /> Rute</a>}
-        </div></Fragment>
+        </div>
+        return <Fragment key={r.id}>
+          {baru.length > 0 && i === 0 && <div className="sec-lbl lain" role="heading" aria-level={2}>Outlet baru hari ini <span>{baru.length}</span></div>}
+          {sisir && i === baru.length && <div className="sec-lbl asli" role="heading" aria-level={2}>Outlet lama hari ini <span>{urut.length - baru.length}</span></div>}
+          {tambah.length > 0 && i === 0 && <div className="sec-lbl lain" role="heading" aria-level={2}>Outlet ganda <span>{tambah.length}</span></div>}
+          {i === 0 && tambah.length > 0 && contohId != null && <p className="sw-lepas-petunjuk">Geser outlet ke kiri untuk melepas dari rayon tambahan</p>}
+          {tambah.length > 0 && asli.length > 0 && i === tambah.length && <div className="sec-lbl asli" role="heading" aria-level={2}>Outlet rayon {namaRayon} <span>{asli.length}</span></div>}
+          {lepas.length ? <GeserLepas rayons={lepas} nama={r.name} contoh={r.id === contohId} onLepas={x => lepasRayon(r, x)}>{baris}</GeserLepas> : baris}</Fragment>
       })}
     {pilihTambah && bisaLain && <>
       <div className="fab-latar" aria-hidden="true" onClick={() => setPilihTambah(false)} />
@@ -145,6 +164,6 @@ export default function OutletList({ tz, me, rayon, setRayon, rows, loading, vis
         <button type="button" autoFocus onClick={() => { setPilihTambah(false); setForm('new') }}><Icon name="plus" size={20} /> Outlet baru</button>
       </div>
     </>}
-    {!editMode && !tanpaTambah && <button type="button" className={`fab ${pilihTambah && bisaLain ? 'buka' : ''}`} aria-label="Tambah outlet" aria-expanded={bisaLain ? pilihTambah : undefined} onClick={tekanTambah}><Icon name="plus" size={26} /></button>}
+    {!editMode && <button type="button" className={`fab ${pilihTambah && bisaLain ? 'buka' : ''}`} aria-label="Tambah outlet" aria-expanded={bisaLain ? pilihTambah : undefined} onClick={tekanTambah}><Icon name="plus" size={26} /></button>}
   </>)
 }

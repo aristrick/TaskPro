@@ -298,7 +298,7 @@ export default function Frontliner() {
       {tab === 'sell'
         ? <OutletList tz={tz} me={me} rayon={o.rayon} setRayon={o.setRayon} rows={o.rows} loading={o.loading} visited={o.visited} perRayon={o.perRayon} pos={pos} getPos={getPos} lokMuat={lokMuat}
             busy={busy} busyId={busyId} err={err} onMasuk={masuk} onReload={o.load} onToast={say} luring={!!snap}
-            jadwal={lihatRayon ? { ...jd.jadwal!, sisir: false, locked: true, minggu: null, hari: null } : jd.jadwal} tanpaTambah={lihatRayon}
+            jadwal={lihatRayon ? { ...jd.jadwal!, sisir: false, locked: true, minggu: null, hari: null } : jd.jadwal} dariSisir={lihatRayon}
             pilihan={modeSisir ? <div className="seg pilih-daftar" role="group" aria-label="Pilih daftar outlet">
               <button type="button" className={lihatRayon ? 'on' : ''} aria-pressed={lihatRayon} onClick={() => pilihDaftar('rayon')}>Rayon hari ini</button>
               <button type="button" className={lihatRayon ? '' : 'on'} aria-pressed={!lihatRayon} onClick={() => pilihDaftar('sisir')}>Sisir</button></div> : null}
