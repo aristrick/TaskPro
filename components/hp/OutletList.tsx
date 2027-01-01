@@ -11,10 +11,12 @@ import OutletLainSheet from './OutletLainSheet'
 import OutletLamaSheet from './OutletLamaSheet'
 import RayonBulat from '../RayonBulat'
 import PullRefresh from './PullRefresh'
-import GeserLepas from './GeserLepas'
+import GeserAksi, { type AksiGeser } from './GeserAksi'
+import { useTunda } from './useTunda'
+import { useUndo } from '../UndoToast'
 import { supabase } from '../../lib/supabase'
 import { kecamatanOutlet } from '../../lib/kalender'
-import { kodeRayon, labelHari, ringkasRayon, type JadwalHariIni } from '../../lib/jadwal'
+import { hariIniDi, kodeRayon, labelHari, ringkasRayon, type JadwalHariIni } from '../../lib/jadwal'
 import type { Me, Outlet, Posisi } from '../../lib/types'
 
 type Baris = Outlet & { d: number | null }
@@ -35,6 +37,10 @@ export default function OutletList({ tz, me, rayon, setRayon, rows, loading, vis
   const [sheetLain, setSheetLain] = useState(false)   // sheet "Outlet dari rayon lain"
   const [pilihTambah, setPilihTambah] = useState(false)   // pilihan di atas tombol + (outlet baru / dari rayon lain)
   const [savedId, setSavedId] = useState<number | null>(null)
+  const tunda = useTunda(rows, () => muatUlang.current(true), t => onToast(t))
+  const muatUlang = useRef(onReload); muatUlang.current = onReload
+  const batalEdit = useUndo()   // "Urungkan" setelah menyimpan hasil edit
+  const sebelumEdit = useRef<Outlet | null>(null)   // isi outlet sebelum diedit lewat geser
   const closeMenu = () => { setClosingMenu(true); setTimeout(() => { setMenu(false); setClosingMenu(false) }, 200) }
   const sedangMuat = useRef(false)
   useEffect(() => {   // menu "Perbarui lokasi" tetap terbuka selama loading, lalu menutup sendiri setelah selesai
@@ -47,7 +53,18 @@ export default function OutletList({ tz, me, rayon, setRayon, rows, loading, vis
   const terkunciAwal = !!jadwal?.locked, rayonJadwalAwal = jadwal?.rayon || []
   const sisir = !!jadwal?.sisir
   const keluar = jadwal?.keluar || []   // kecamatan yang dikeluarkan admin dari jadwal hari ini (kalender Schedule)
-  const list: Baris[] = rows
+  // Terapkan aksi yang masih menunggu (bisa diurungkan) ke tampilan
+  const aktif = tunda.daftar
+  const rayonTampil = jadwal?.locked ? jadwal.rayon : [rayon]
+  const dilepas = (id: number) => aktif.filter(t => t.id === id && t.jenis === 'rayon').map(t => t.rayon!)
+  const tampilan = rows
+    .filter(r => !aktif.some(t => t.id === r.id && t.jenis !== 'rayon'))
+    .filter(r => !dilepas(r.id).length || [r.rayon, ...(r.rayons || [])].some(x => x != null && !dilepas(r.id).includes(x) && rayonTampil.includes(x)))
+    .map(r => {
+      const l = dilepas(r.id)
+      return l.length ? { ...r, rayons: r.rayons?.filter(x => !l.includes(x)), tambahan: r.tambahan?.filter(x => !l.includes(x.rayon)) } : r
+    })
+  const list: Baris[] = tampilan
     .filter(r => sisir || !(r.rayon != null && jadwal?.rayon.includes(r.rayon) && keluar.includes(kecamatanOutlet(r.district))))
     .map(r => ({ ...r, d: r.lat == null || !pos ? null : meters(pos.lat, pos.lng, r.lat, r.long as number) }))
     .filter(r => !q.trim() || (r.name + ' ' + r.address).toLowerCase().includes(q.trim().toLowerCase()))
@@ -79,20 +96,55 @@ export default function OutletList({ tz, me, rayon, setRayon, rows, loading, vis
     if (dariSisir && !rayonJadwal.length) return onToast('Tidak ada jadwal rayon hari ini. Tambah outlet lewat tab Sisir.')
     if (!bisaLain) return setForm('new'); buzz(10); setPilihTambah(v => !v)
   }
-  // Lepas rayon tambahan dengan menggeser baris outlet ke kiri. Frontliner hanya bisa melepas tambahan buatannya sendiri (dijaga juga di database).
-  async function lepasRayon(o: Outlet, r: number) {
-    if (luring) return onToast('Lepas rayon butuh sinyal')
-    if (!(await dlg.confirm({ title: `Lepas dari ${kodeRayon(r)}?`, tone: 'danger', okText: 'Lepas', icon: 'minus', message: <><b>{o.name}</b> tidak lagi tampil di <b>{kodeRayon(r)}</b>. Outlet dan riwayatnya tetap ada di rayon lain.</> }))) return
-    const { error } = await supabase.rpc('outlet_rayon_lepas', { p_outlets: [o.id], p_rayon: r })
-    if (error) return onToast('Rayon belum bisa dilepas. Coba lagi.')
-    onReload(true); onToast(`Dilepas dari ${kodeRayon(r)}`)
+  // Aksi geser pada tiap baris. Selalu dikonfirmasi dulu, lalu bisa diurungkan.
+  const tanya = (title: string, okText: string, message: ReactNode, bahaya = true) => {
+    if (luring) { onToast('Aksi ini butuh sinyal'); return Promise.resolve(false) }
+    return dlg.confirm({ title, okText, message, tone: bahaya ? 'danger' : undefined, icon: 'info' })
   }
-  const bisaLepas = (r: Outlet) => editMode || r.klon ? [] : (r.tambahan || []).filter(t => t.created_by === me.id).map(t => t.rayon).sort((a, b) => a - b)
-  const contohId = urut.find(r => bisaLepas(r).length)?.id
+  async function editOutlet(o: Outlet) {
+    if (!(await tanya('Edit outlet ini?', 'Edit', <>Anda akan mengubah data <b>{o.name}</b>.</>, false))) return
+    const { data, error } = await supabase.from('outlets').select('*').eq('id', o.id).single()
+    if (error || !data) return onToast('Data outlet belum bisa dibaca. Coba lagi.')
+    sebelumEdit.current = data as Outlet; setForm(data as Outlet)
+  }
+  async function urungkanEdit(o: Outlet) {
+    const kolom = ['name', 'address', 'lat', 'long', 'category', 'account', 'owner', 'phone', 'status', 'province_name', 'city_name', 'district', 'village', ...(sisir ? [] : ['rayon'])]
+    const { error } = await supabase.from('outlets').update(Object.fromEntries(kolom.map(k => [k, (o as Record<string, unknown>)[k]]))).eq('id', o.id)
+    muatUlang.current(true); onToast(error ? 'Perubahan belum bisa diurungkan' : 'Perubahan diurungkan')
+  }
+  async function hapus(o: Outlet) {
+    if (!(await tanya('Hapus outlet ini?', 'Hapus', <><b>{o.name}</b> akan dihapus. Jika sudah punya riwayat kunjungan, outlet hanya dinonaktifkan agar laporan tetap utuh.</>))) return
+    tunda.jadwalkan({ key: `hapus-${o.id}`, id: o.id, jenis: 'hapus' }, `${o.name} dihapus`, async () => {
+      const { data, error } = await supabase.from('outlets').delete().eq('id', o.id).select('id')
+      if (error?.code === '23503') return (await supabase.from('outlets').update({ status: 'INAKTIF' }).eq('id', o.id)).error ? 'Outlet belum bisa dinonaktifkan' : null
+      return error || !data?.length ? 'Outlet tidak bisa dihapus. Periksa izin atau sinyal.' : null
+    })
+  }
+  async function lepasSisir(o: Outlet) {
+    if (!(await tanya('Lepas outlet dari daftar hari ini?', 'Lepas', <><b>{o.name}</b> dikeluarkan dari daftar Sisir hari ini. Outletnya tidak dihapus.</>))) return
+    tunda.jadwalkan({ key: `sisir-${o.id}`, id: o.id, jenis: 'sisir' }, `${o.name} dilepas dari daftar`, async () => {
+      const { error } = await supabase.from('daftar_sisir').delete().eq('outlet_id', o.id).eq('tanggal', hariIniDi(tz))
+      return error ? 'Outlet belum bisa dilepas' : null
+    })
+  }
+  async function lepasRayon(o: Outlet, r: number) {
+    if (!(await tanya(`Lepas dari ${kodeRayon(r)}?`, 'Lepas', <><b>{o.name}</b> tidak lagi tampil di <b>{kodeRayon(r)}</b>. Outlet dan riwayatnya tetap ada di rayon lain.</>))) return
+    tunda.jadwalkan({ key: `rayon-${o.id}-${r}`, id: o.id, jenis: 'rayon', rayon: r }, `${o.name} dilepas dari ${kodeRayon(r)}`, async () => {
+      const { error } = await supabase.rpc('outlet_rayon_lepas', { p_outlets: [o.id], p_rayon: r })
+      return error ? 'Rayon belum bisa dilepas' : null
+    })
+  }
+  const aksiBaris = (r: Outlet): AksiGeser[] => {
+    if (editMode || r.klon) return []   // outlet cloning milik frontliner lain
+    const lepas: AksiGeser[] = sisir
+      ? (r.dipanggil && !r.baru && !visited.has(r.id) ? [{ label: 'Lepas', icon: 'minus', warna: 'jingga', jalan: () => lepasSisir(r) }] : [])
+      : (r.tambahan || []).filter(t => t.created_by === me.id).map(t => ({ label: `Lepas ${kodeRayon(t.rayon)}`, icon: 'minus', warna: 'jingga', jalan: () => lepasRayon(r, t.rayon) }))
+    return [{ label: 'Edit', icon: 'edit', warna: 'biru', jalan: () => editOutlet(r) }, ...lepas, { label: 'Hapus', icon: 'trash', warna: 'merah', jalan: () => hapus(r) }]
+  }
   const saranJadwal = !sisir && !terkunci && rayonJadwal.length > 0 && !rayonJadwal.includes(rayon) ? rayonJadwal[0] : null   // petunjuk saja: tidak mengubah pilihan sendiri
 
   return (<>
-    {form && <OutletForm me={me} sisir={sisir} rayon={terkunci && rayonJadwal.length ? rayonJadwal[0] : rayon} rayonKunci={terkunci} pos={pos} outlet={form === 'new' ? null : form} onClose={() => setForm(null)} onSaved={() => { const id = form !== 'new' ? form?.id : null; setForm(null); onReload(true); onToast('Outlet tersimpan'); if (id) { setSavedId(id); setTimeout(() => setSavedId(null), 2000) } }}
+    {form && <OutletForm me={me} sisir={sisir} rayon={terkunci && rayonJadwal.length ? rayonJadwal[0] : rayon} rayonKunci={terkunci} pos={pos} outlet={form === 'new' ? null : form} onClose={() => { sebelumEdit.current = null; setForm(null) }} onSaved={() => { const lama = sebelumEdit.current; sebelumEdit.current = null; if (lama) batalEdit.tampil(`${lama.name} diperbarui`, () => urungkanEdit(lama)); const id = form !== 'new' ? form?.id : null; setForm(null); onReload(true); onToast('Outlet tersimpan'); if (id) { setSavedId(id); setTimeout(() => setSavedId(null), 2000) } }}
       onDeleted={(r: string) => { setForm(null); setEditMode(false); onReload(); onToast(r === 'deleted' ? 'Outlet dihapus' : 'Outlet dinonaktifkan') }} />}
     {menu && <div className={`drawer ${closingMenu ? 'out' : ''}`} onClick={closeMenu}><div onClick={e => e.stopPropagation()}>
       <h3>Menu</h3>
@@ -138,7 +190,7 @@ export default function OutletList({ tz, me, rayon, setRayon, rows, loading, vis
       : urut.map((r, i) => {
         const dekat = r.lat != null && r.d != null && r.d <= 50
         const rs = r.rayons || [], ganda = rs.length > 1
-        const lepas = bisaLepas(r)
+        const aksi = aksiBaris(r)
         const baris = <div className={`item ${r.lat == null ? 'nolat-row' : ''} ${savedId === r.id ? 'flash' : ''}`} style={{ ['--i' as string]: Math.min(i, 10) }} onClick={() => !busy && (editMode ? setForm(r) : onMasuk(r))}>
           <div className={`dist ${r.lat == null ? 'nolat' : dekat ? 'near' : ''}`} title={r.lat == null ? 'Lokasi outlet belum ada' : undefined}>{busyId === r.id ? <span className="spinner" /> : r.lat == null ? <Icon name="alert" size={24} /> : r.d == null ? '?' : fmt(r.d)}</div>
           <div className="grow"><span className="onama"><b className="oname">{r.name}</b>
@@ -153,9 +205,9 @@ export default function OutletList({ tz, me, rayon, setRayon, rows, loading, vis
           {baru.length > 0 && i === 0 && <div className="sec-lbl lain" role="heading" aria-level={2}>Outlet baru hari ini <span>{baru.length}</span></div>}
           {sisir && i === baru.length && <div className="sec-lbl asli" role="heading" aria-level={2}>Outlet lama hari ini <span>{urut.length - baru.length}</span></div>}
           {tambah.length > 0 && i === 0 && <div className="sec-lbl lain" role="heading" aria-level={2}>Outlet ganda <span>{tambah.length}</span></div>}
-          {i === 0 && tambah.length > 0 && contohId != null && <p className="sw-lepas-petunjuk">Geser outlet ke kiri untuk melepas dari rayon tambahan</p>}
+          {i === 0 && !editMode && <p className="sw-lepas-petunjuk">Geser outlet ke kiri untuk aksi lainnya</p>}
           {tambah.length > 0 && asli.length > 0 && i === tambah.length && <div className="sec-lbl asli" role="heading" aria-level={2}>Outlet rayon {namaRayon} <span>{asli.length}</span></div>}
-          {lepas.length ? <GeserLepas rayons={lepas} nama={r.name} contoh={r.id === contohId} onLepas={x => lepasRayon(r, x)}>{baris}</GeserLepas> : baris}</Fragment>
+          {aksi.length ? <GeserAksi aksi={aksi} nama={r.name} contoh={i === 0}>{baris}</GeserAksi> : baris}</Fragment>
       })}
     {pilihTambah && bisaLain && <>
       <div className="fab-latar" aria-hidden="true" onClick={() => setPilihTambah(false)} />
@@ -164,6 +216,7 @@ export default function OutletList({ tz, me, rayon, setRayon, rows, loading, vis
         <button type="button" autoFocus onClick={() => { setPilihTambah(false); setForm('new') }}><Icon name="plus" size={20} /> Outlet baru</button>
       </div>
     </>}
+    {tunda.node}{batalEdit.node}
     {!editMode && <button type="button" className={`fab ${pilihTambah && bisaLain ? 'buka' : ''}`} aria-label="Tambah outlet" aria-expanded={bisaLain ? pilihTambah : undefined} onClick={tekanTambah}><Icon name="plus" size={26} /></button>}
   </>)
 }

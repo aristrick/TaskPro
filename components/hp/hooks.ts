@@ -78,6 +78,7 @@ export function useOutlets(me: Me | null, visitId: string | undefined, tz: strin
           supabase.from('daftar_sisir').select('outlet_id').eq('tanggal', hariIni),
           supabase.from('visits').select('outlet_id').eq('frontliner_id', me.id).gte('checkin_at', mulai)])
         const idBaru = new Set((baru.data || []).map((x: { id: number }) => x.id))
+        const idPanggil = new Set((dipanggil.data || []).map((x: { outlet_id: number }) => x.outlet_id))
         const ids = [...new Set([...idBaru, ...[...(dipanggil.data || []), ...(kunjungan.data || [])].map((x: { outlet_id: number }) => x.outlet_id)])]
         let all: Outlet[] = []
         for (let i = 0; i < ids.length; i += 150) {
@@ -85,7 +86,7 @@ export function useOutlets(me: Me | null, visitId: string | undefined, tz: strin
           all = all.concat((data || []) as Outlet[])
         }
         if (no !== urutan.current) return
-        setRows(all.filter(o => idBaru.has(o.id) || !diRayon.has(o.id)).map(o => ({ ...o, baru: idBaru.has(o.id) }))); setLoading(false)
+        setRows(all.filter(o => idBaru.has(o.id) || !diRayon.has(o.id)).map(o => ({ ...o, baru: idBaru.has(o.id), dipanggil: idPanggil.has(o.id) }))); setLoading(false)
       })()
       return
     }
