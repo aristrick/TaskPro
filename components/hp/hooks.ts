@@ -64,6 +64,7 @@ export function useOutlets(me: Me | null, visitId: string | undefined, tz: strin
   const [visited, setVisited] = useState<Set<number>>(new Set())
   const [perRayon, setPerRayon] = useState<Record<number, number>>({})   // jumlah outlet yang sudah dikunjungi hari ini, per rayon
   const urutan = useRef(0)
+  const [segar, setSegar] = useState(0)   // naik tiap tarik-muat-ulang: penanda kunjungan hari ini dibaca ulang
   useEffect(() => { setRows([]) }, [kunci])
   const load = useCallback((keep?: boolean) => {
     if (!me || kunci === undefined) return
@@ -143,8 +144,8 @@ export function useOutlets(me: Me | null, visitId: string | undefined, tz: strin
         const c: Record<number, number> = {}; (o || []).forEach((r: { rayon: number | null }) => { if (r.rayon) c[r.rayon] = (c[r.rayon] || 0) + 1 })
         setPerRayon(c)
       })
-  }, [me, visitId, tz])
-  return { rayon, setRayon, rows, loading, load, visited, perRayon }
+  }, [me, visitId, tz, segar])
+  return { rayon, setRayon, rows, loading, load, visited, perRayon, segarkanKunjungan: () => setSegar(n => n + 1) }
 }
 
 // Stok pembawaan hari ini. Penjualan tidak boleh melebihi stok (dijaga juga di database). `cadangan`: salinan terakhir jika sedang offline.

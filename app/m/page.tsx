@@ -1,6 +1,7 @@
 'use client'
 // Layar frontliner (HP). Halaman ini hanya mengatur alur: login, GPS, check-in, check-out, antrean kirim, dan tab.
 // Tampilannya ada di components/hp/*, pengambilan datanya di components/hp/hooks.ts, antrean sinyal lemah di lib/outbox.ts.
+import PullRefresh from '../../components/hp/PullRefresh'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '../../lib/supabase'
@@ -44,6 +45,7 @@ export default function Frontliner() {
   const [visitSiap, setVisitSiap] = useState(false)       // true setelah status kunjungan berjalan diketahui (dari server atau salinan)
   const [qty, setQty] = useState<Qty>({})
   const [rk, setRk] = useState<Record<string, any> | null>(null)
+  const [segarRekap, setSegarRekap] = useState(0)
   const [sel, setSel] = useState('')
   const [sub, setSub] = useState('')
   const [anim, setAnim] = useState('')
@@ -167,7 +169,16 @@ export default function Frontliner() {
       if (!error && data) return setRk(rapikanRekap(data))
       try { setRk(rekap(await fetchAll((a, b) => supabase.from('visits').select(VSEL).eq('frontliner_id', me.id).gte('checkin_at', startOfDay(tz, 35)).order('checkin_at').range(a, b)))) } catch { setRk({}) }
     })
-  }, [tab, me, tz])    
+  }, [tab, me, tz, segarRekap])
+
+  // Tarik ke bawah: lokasi dan seluruh data (jadwal/sistem kunjungan, outlet, kunjungan, stok, rekap) dimuat ulang.
+  async function segarkanSemua() {
+    buzz(10); getPos()
+    if (snap || !navigator.onLine) return say('Tidak ada sinyal. Hanya lokasi yang diperbarui')
+    o.load(true); o.segarkanKunjungan(); stokH.segarkan(); setSegarRekap(n => n + 1)
+    await jd.muat()   // terakhir: bila jadwal berubah, daftar outlet otomatis dimuat lagi mengikuti jadwal baru
+    say('Data diperbarui')
+  }
 
   // ---- Check-out oleh atasan (34_migration.sql) ----
   const diberitahu = useRef('')
@@ -298,7 +309,7 @@ export default function Frontliner() {
       {tab === 'sell'
         ? <OutletList tz={tz} me={me} rayon={o.rayon} setRayon={o.setRayon} rows={o.rows} loading={o.loading} visited={o.visited} perRayon={o.perRayon} pos={pos} getPos={getPos} lokMuat={lokMuat}
             busy={busy} busyId={busyId} err={err} onMasuk={masuk} onReload={o.load} onToast={say} luring={!!snap}
-            jadwal={lihatRayon ? { ...jd.jadwal!, sisir: false, locked: true, minggu: null, hari: null } : jd.jadwal} dariSisir={lihatRayon}
+            jadwal={lihatRayon ? { ...jd.jadwal!, sisir: false, locked: true, minggu: null, hari: null } : jd.jadwal} dariSisir={lihatRayon} onSegarkan={segarkanSemua}
             pilihan={modeSisir ? <div className="seg pilih-daftar" role="group" aria-label="Pilih daftar outlet">
               <button type="button" className={lihatRayon ? 'on' : ''} aria-pressed={lihatRayon} onClick={() => pilihDaftar('rayon')}>Rayon hari ini</button>
               <button type="button" className={lihatRayon ? '' : 'on'} aria-pressed={!lihatRayon} onClick={() => pilihDaftar('sisir')}>Sisir</button></div> : null}
@@ -312,6 +323,7 @@ export default function Frontliner() {
             {tab === 'profile' && <><div className="ph-head light sambung"><div className="hrow"><div className="ph-judul"><h1>Profile</h1></div></div></div>
               <div className="bigtitle lengkung" aria-hidden="true"><Ombak kunci="profile" /></div></>}
           </>}
+      {tab !== 'sell' && !stokOpen && !prefOpen && !struk && <PullRefresh onRefresh={segarkanSemua} />}
       {tab === 'rekap' && <RekapTab rk={rk} sel={sel} sub={sub} tz={tz} onPick={x => { setSub('fwd'); setSel(x) }} />}
       {tab === 'profile' && <ProfileTab nama={me.nama} userId={me.user_id} stokSum={stokSum} rayonHariIni={jd.jadwal?.sisir ? 'Sisir' : jd.jadwal?.rayon?.length ? ringkasRayon(jd.jadwal.rayon) : null} kunjunganHariIni={o.visited.size} penjualanHariIni={hariIni} onStok={() => setStokOpen(true)} onLogout={keluarAkun} onPasang={pasangApp} cetak={cetakOn} onPrinter={() => setPrefOpen(true)}
         onReprint={() => { const s = muatTerakhir(); if (s) setStruk({ ...s, cabang: s.cabang || cabangAlamat || undefined, cetakan: (s.cetakan || 1) + 1 }) }}   // cetak ulang: "Cetakan ke 2", dst.

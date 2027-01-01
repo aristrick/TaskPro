@@ -22,7 +22,8 @@ import type { Me, Outlet, Posisi } from '../../lib/types'
 type Baris = Outlet & { d: number | null }
 
 // Tab "Input": judul, pencarian dan rayon, progres kunjungan, lalu daftar outlet (terdekat dulu). Mode Edit Outlet dan menu ada di sini.
-export default function OutletList({ tz, me, rayon, setRayon, rows, loading, visited, perRayon, pos, getPos, lokMuat, busy, busyId, err, onMasuk, onReload, onToast, bar, luring, jadwal, pilihan, dariSisir }: {
+export default function OutletList({ tz, me, rayon, setRayon, rows, loading, visited, perRayon, pos, getPos, lokMuat, busy, busyId, err, onMasuk, onReload, onToast, bar, luring, jadwal, pilihan, dariSisir, onSegarkan }: {
+  onSegarkan: () => Promise<void>;
   pilihan?: React.ReactNode; dariSisir?: boolean;   // daftar "Rayon hari ini" di cabang Sisir
   tz: string; me: Me; rayon: number; setRayon: (r: number) => void; rows: Outlet[]; loading: boolean; visited: Set<number>; perRayon: Record<number, number>; pos: Posisi | null; getPos: () => void; lokMuat?: boolean
   busy: boolean; busyId: number | null; err: string; onMasuk: (r: Outlet) => void; onReload: (keep?: boolean) => void; onToast: (t: string) => void; bar?: ReactNode; luring?: boolean; jadwal?: JadwalHariIni | null }) {
@@ -154,7 +155,7 @@ export default function OutletList({ tz, me, rayon, setRayon, rows, loading, vis
     {sheetRayon && <RayonSheet rayon={rayon} jadwal={rayonJadwal} perRayon={perRayon} onPilih={r => { setRayon(r); localStorage.setItem('rayon', String(r)); buzz(10) }} onClose={() => setSheetRayon(false)} />}
     {sheetLain && tujuanLain.length > 0 && <OutletLainSheet me={me} targets={tujuanLain} onClose={() => setSheetLain(false)} onChanged={() => onReload(true)} onToast={onToast} />}
     {sheetLama && <OutletLamaSheet me={me} tz={tz} pos={pos} diDaftar={new Set(rows.map(r => r.id))} dikunjungi={visited} rayonHariIni={jadwal?.rayon || []} keluar={keluar} onClose={() => setSheetLama(false)} onChanged={() => onReload(true)} />}
-    <PullRefresh aktif={!editMode && !form && !sheetRayon && !sheetLain && !sheetLama && !pilihTambah} onRefresh={() => { getPos(); onReload(true); buzz(10) }} />
+    <PullRefresh aktif={!editMode && !form && !sheetRayon && !sheetLain && !sheetLama && !pilihTambah} onRefresh={onSegarkan} />
     <div className={`ph-head light sambung ${editMode ? 'editing' : ''}`}>
       <div className="hrow">
         <button className="icon" aria-label="Menu" onClick={() => setMenu(true)}><Icon name="dots" /></button>
